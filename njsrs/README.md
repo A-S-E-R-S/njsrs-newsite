@@ -1,6 +1,6 @@
-# asers.org
+# njsrs.org
 
-Website for the **American Science and Engineering Research Symposium**, the national
+Website for the **New Jersey Science Research Symposium**, the national
 umbrella organization for local state chapters, including New Jersey.
 
 Built with Next.js (App Router) and deployed to **Cloudflare Workers** via
@@ -25,8 +25,8 @@ npx opennextjs-cloudflare build
 npx wrangler dev --port 8788 --local-upstream localhost:8788
 ```
 
-`--local-upstream` matters: because `wrangler.jsonc` has `asers.org` routes, plain
-`wrangler dev` rewrites requests to `asers.org`, so server-action redirects (login,
+`--local-upstream` matters: because `wrangler.jsonc` has `njsrs.org` routes, plain
+`wrangler dev` rewrites requests to `njsrs.org`, so server-action redirects (login,
 registration) fetch the *live* site instead of your local build.
 
 ## Deploy
@@ -39,19 +39,19 @@ npm run deploy             # builds with OpenNext and deploys the Worker
 
 First deploy only:
 
-1. **Database.** `npx wrangler d1 create asers`, paste the printed `database_id` into
+1. **Database.** `npx wrangler d1 create njsrs`, paste the printed `database_id` into
    the `d1_databases` entry in `wrangler.jsonc`, then `npm run db:migrate:remote`.
-2. **First admin.** `npm run admin:create -- --email you@asers.org --first Your --last Name --remote`
+2. **First admin.** `npm run admin:create -- --email you@njsrs.org --first Your --last Name --remote`
    prints a temporary password. Log in at `/login` and change it at `/account`. Every other
    admin is added from the admin panel.
-3. **Email.** Onboard the sending domain: `npx wrangler email sending enable asers.org`.
+3. **Email.** Onboard the sending domain: `npx wrangler email sending enable njsrs.org`.
    Until then, emails fail and are logged instead (check `npx wrangler tail`), so nobody
    gets a verification code. In the meantime, admins can "Mark email verified" on a
    registration.
 
-### Hooking up asers.org
+### Hooking up njsrs.org
 
-1. Add the `asers.org` zone to the Cloudflare account (Dashboard → **Add a domain**)
+1. Add the `njsrs.org` zone to the Cloudflare account (Dashboard → **Add a domain**)
    and point the domain's nameservers at Cloudflare.
 2. Uncomment the `routes` block in `wrangler.jsonc`.
 3. `npm run deploy` again. Cloudflare provisions DNS + certs for each custom domain
@@ -59,14 +59,14 @@ First deploy only:
 
 ### Chapter subdomains
 
-`<chapter>.asers.org` → **301** → `asers.org/chapters/<chapter>`
+`<chapter>.njsrs.org` → **301** → `njsrs.org/chapters/<chapter>`
 
 How it works:
 
 - Chapters live in the D1 `chapters` table and are managed from `/admin` (national admins
   create chapters, set the subdomain, and publish; chapter admins edit their own page and
   registration settings).
-- [src/middleware.ts](src/middleware.ts) 301s `<sub>.asers.org` to `/chapters/<sub>`, and
+- [src/middleware.ts](src/middleware.ts) 301s `<sub>.njsrs.org` to `/chapters/<sub>`, and
   the chapter page resolves the subdomain to the chapter's slug.
 - The subdomain must also reach this Worker: list it as a `custom_domain` route in
   `wrangler.jsonc` and redeploy.
@@ -76,7 +76,7 @@ To add a new chapter (e.g. New York):
 1. `/admin` → **New chapter** (slug `new-york`, subdomain `ny`). It starts as a draft.
 2. Fill in **Chapter page** and **Settings**, add chapter admins under **Admins**, then
    tick **Published**.
-3. Add `{ "pattern": "ny.asers.org", "custom_domain": true }` to `routes` in
+3. Add `{ "pattern": "ny.njsrs.org", "custom_domain": true }` to `routes` in
    `wrangler.jsonc` and `npm run deploy`.
 
 ## Registration & admin
@@ -116,6 +116,6 @@ pages under `src/app/{register,dashboard,admin}`, form components in `src/compon
 - [ ] Photos from past NJSRS fairs → `public/images/` (placeholders are on the
       homepage and chapter pages)
 - [ ] Real impact numbers → `impactStats` in `src/data/chapters.ts`
-- [ ] Turn on email sending for asers.org (see Deploy step 3)
+- [ ] Turn on email sending for njsrs.org (see Deploy step 3)
 - [ ] Confirm national leadership team → `src/app/about/page.tsx`
-- [ ] Set up `contact@asers.org` mail (referenced in footer/donate/about pages)
+- [ ] Set up `contact@njsrs.org` mail (referenced in footer/donate/about pages)

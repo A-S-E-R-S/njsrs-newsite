@@ -11,7 +11,7 @@ export async function appUrl(): Promise<string> {
   const h = await headers();
   const host = h.get("host") ?? "";
   if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}`;
-  return (env().APP_URL || "https://asers.org").replace(/\/$/, "");
+  return (env().APP_URL || "https://njsrs.org").replace(/\/$/, "");
 }
 
 export type Message = { to: string; subject: string; text: string; html?: string; replyTo?: string };
@@ -23,9 +23,9 @@ export async function sendEmail(msg: Message): Promise<boolean> {
   try {
     if (!e.EMAIL) throw new Error("EMAIL binding not configured");
     await e.EMAIL.send({
-      from: { email: e.EMAIL_FROM || "registration@asers.org", name: e.EMAIL_FROM_NAME || "ASERS Registration" },
+      from: { email: e.EMAIL_FROM || "registration@njsrs.org", name: e.EMAIL_FROM_NAME || "NJSRS Registration" },
       to: msg.to,
-      replyTo: msg.replyTo || "contact@asers.org",
+      replyTo: msg.replyTo || "contact@njsrs.org",
       subject: msg.subject,
       text: msg.text,
       html,
@@ -67,11 +67,11 @@ function layout(title: string, body: string): string {
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-top:6px solid #21388b">
 <tr><td style="padding:28px 32px">
-<p style="margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#21388b">ASERS</p>
+<p style="margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#21388b">NJSRS</p>
 <h1 style="margin:0 0 20px;font-size:22px">${escapeHtml(title)}</h1>
 <div style="font-size:15px;line-height:1.6">${body}</div>
 </td></tr></table>
-<p style="font-size:12px;color:#2b3038">American Science and Engineering Research Symposium · asers.org</p>
+<p style="font-size:12px;color:#2b3038">New Jersey Science Research Symposium · njsrs.org</p>
 </td></tr></table></body></html>`;
 }
 
@@ -79,16 +79,16 @@ export function verificationEmail(to: string, code: string, replyTo?: string): M
   return {
     to,
     replyTo,
-    subject: `Your ASERS verification code: ${code}`,
-    text: `Your ASERS verification code is ${code}.\n\nEnter it on the verification page to finish setting up your account. The code expires in 30 minutes.\n\nIf you didn't create an ASERS account, you can ignore this email.`,
+    subject: `Your NJSRS verification code: ${code}`,
+    text: `Your NJSRS verification code is ${code}.\n\nEnter it on the verification page to finish setting up your account. The code expires in 30 minutes.\n\nIf you didn't create an NJSRS account, you can ignore this email.`,
   };
 }
 
 export function resetEmail(to: string, link: string): Message {
   return {
     to,
-    subject: "Reset your ASERS password",
-    text: `Someone (hopefully you) asked to reset the password for your ASERS account.\n\nSet a new password here (the link expires in 1 hour):\n${link}\n\nIf you didn't ask for this, you can ignore this email; your password won't change.`,
+    subject: "Reset your NJSRS password",
+    text: `Someone (hopefully you) asked to reset the password for your NJSRS account.\n\nSet a new password here (the link expires in 1 hour):\n${link}\n\nIf you didn't ask for this, you can ignore this email; your password won't change.`,
   };
 }
 
@@ -104,7 +104,7 @@ export function partnerInviteEmail(
     to,
     replyTo,
     subject: `${partnerName} added you to a ${chapterName} team project`,
-    text: `${partnerName} registered your team project "${projectTitle}" for ${chapterName} and listed you as their team partner.\n\nSet a password to access your ASERS dashboard (the link expires in 7 days):\n${link}\n\nIf this wasn't expected, contact your chapter or reply to ${partnerName}.`,
+    text: `${partnerName} registered your team project "${projectTitle}" for ${chapterName} and listed you as their team partner.\n\nSet a password to access your NJSRS dashboard (the link expires in 7 days):\n${link}\n\nIf this wasn't expected, contact your chapter or reply to ${partnerName}.`,
   };
 }
 
@@ -112,8 +112,8 @@ export function accountInviteEmail(to: string, inviter: string, what: string, li
   return {
     to,
     replyTo,
-    subject: "You've been given an ASERS account",
-    text: `${inviter} set up an ASERS account for you (${what}).\n\nSet your password here (the link expires in 7 days):\n${link}\n\nThen log in at the same site with this email address.`,
+    subject: "You've been given an NJSRS account",
+    text: `${inviter} set up an NJSRS account for you (${what}).\n\nSet your password here (the link expires in 7 days):\n${link}\n\nThen log in at the same site with this email address.`,
   };
 }
 

@@ -4,7 +4,7 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "asers",
+	"name": "njsrs",
 	"main": ".open-next/worker.js",
 	"workers_dev": true,
 	"compatibility_date": "2026-07-03",
@@ -26,7 +26,7 @@
 			// Self-reference service binding, the service name must match the worker name
 			// see https://opennext.js.org/cloudflare/caching
 			"binding": "WORKER_SELF_REFERENCE",
-			"service": "asers"
+			"service": "njsrs"
 		}
 	],
 	"observability": {
@@ -43,45 +43,45 @@
 	 * Registration + admin data. Schema lives in ./migrations.
 	 *   Local:  npm run db:migrate:local
 	 *   Remote: npm run db:migrate:remote
-	 * Before the first deploy: `npx wrangler d1 create asers` and add the
+	 * Before the first deploy: `npx wrangler d1 create njsrs` and add the
 	 * printed "database_id" below.
 	 */
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "asers",
-			"database_id": "76ec8f62-c043-4225-b147-ee88193ce7cd",
+			"database_name": "njsrs",
+			"database_id": "1388e53d-2610-4140-b45b-9d8282b3aef9",
 			"migrations_dir": "migrations"
 		}
 	],
 
 	/**
 	 * Transactional email (verification codes, password resets, approvals).
-	 * asers.org must be onboarded: `npx wrangler email sending enable asers.org`.
+	 * njsrs.org must be onboarded: `npx wrangler email sending enable njsrs.org`.
 	 * If sending fails, the message is logged instead (see src/lib/email.ts).
 	 */
 	"send_email": [{ "name": "EMAIL" }],
 
 	"vars": {
-		"APP_URL": "https://asers.org",
-		"EMAIL_FROM": "registration@asers.org",
-		"EMAIL_FROM_NAME": "ASERS Registration"
+		"APP_URL": "https://njsrs.org",
+		"EMAIL_FROM": "registration@njsrs.org",
+		"EMAIL_FROM_NAME": "NJSRS Registration"
 	},
 
 	/**
-	 * Custom domains — uncomment once the asers.org zone is added to the
+	 * Custom domains — uncomment once the njsrs.org zone is added to the
 	 * Cloudflare account (Dashboard → Add a domain), otherwise deploy fails.
 	 *
 	 * Chapter subdomains can be listed here if they are enabled later; the
-	 * public chapter pages live at asers.org/chapters/<slug>.
+	 * public chapter pages live at njsrs.org/chapters/<slug>.
 	 */
 	"routes": [
 		{
-			"pattern": "asers.org",
+			"pattern": "njsrs.org",
 			"custom_domain": true
 		},
 		{
-			"pattern": "www.asers.org",
+			"pattern": "www.njsrs.org",
 			"custom_domain": true
 		},
 	]

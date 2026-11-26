@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { getAllChapters } from "@/lib/chapters";
 
-export const metadata: Metadata = { title: { default: "Admin", template: "%s | ASERS Admin" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "Admin", template: "%s | NJSRS Admin" }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { scope } = await requireAdmin();

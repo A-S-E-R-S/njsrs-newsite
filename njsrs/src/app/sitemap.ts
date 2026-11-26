@@ -25,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   return [...routes, ...chapterRoutes].map((route) => ({
-    url: "https://asers.org" + route,
+    url: "https://njsrs.org" + route,
     lastModified: new Date(),
     changeFrequency: route === "" ? "weekly" : "monthly",
     priority: route === "" ? 1 : 0.7,

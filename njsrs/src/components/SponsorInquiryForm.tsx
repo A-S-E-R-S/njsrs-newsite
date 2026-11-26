@@ -58,7 +58,7 @@ export default function SponsorInquiryForm({
         Message
         <textarea required name="message" maxLength={3000} rows={5} className="mt-2 block w-full resize-y border-2 border-brand-pale px-3 py-2 font-normal" />
       </label>
-      <p className="text-sm font-light leading-[1.6] text-ink-soft">Donations are made directly to and legally benefit ASERS. A chapter-specific link simply helps ASERS track which chapter referred the donor. It does not create a separate chapter fund, earmark the donation for that chapter, or direct funds to a local chapter account.</p>
+      <p className="text-sm font-light leading-[1.6] text-ink-soft">Donations are made directly to and legally benefit NJSRS. A chapter-specific link simply helps NJSRS track which chapter referred the donor. It does not create a separate chapter fund, earmark the donation for that chapter, or direct funds to a local chapter account.</p>
       <button type="button" disabled className="bg-brand px-6 py-3 font-medium text-white opacity-60">
         Inquiry form coming soon
       </button>

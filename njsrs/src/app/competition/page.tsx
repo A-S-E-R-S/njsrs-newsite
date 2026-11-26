@@ -4,7 +4,7 @@ import { getPublishedChapters } from "@/lib/chapters";
 
 export const metadata: Metadata = {
   title: "Competition",
-  description: "How students present, defend, and improve original research at an ASERS symposium.",
+  description: "How students present, defend, and improve original research at an NJSRS symposium.",
   alternates: { canonical: "/competition" },
 };
 
@@ -20,7 +20,7 @@ export default async function CompetitionPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Competition</p>
-      <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">Compete at ASERS</h1>
+      <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">Compete at NJSRS</h1>
       <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">Bring original research, explain how you did it, and get useful questions and feedback from scientists.</p>
 
       <section className="mt-12 border-2 border-brand-pale bg-strip px-6 py-7">
@@ -40,7 +40,7 @@ export default async function CompetitionPage() {
 
       <section className="mt-8 border-l-4 border-brand bg-strip px-5 py-5">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">A conference-style research event</h2>
-        <p className="mt-3 font-light leading-[1.7]">ASERS is a presentation and evaluation venue, similar to a scientific conference. We do not design, fund, supervise, or approve a student&apos;s research. Students, parents or guardians, advisors, schools, and research institutions remain responsible for the work and the approvals it requires.</p>
+        <p className="mt-3 font-light leading-[1.7]">NJSRS is a presentation and evaluation venue, similar to a scientific conference. We do not design, fund, supervise, or approve a student&apos;s research. Students, parents or guardians, advisors, schools, and research institutions remain responsible for the work and the approvals it requires.</p>
         <p className="mt-3 font-light leading-[1.7]">Students may enter before every approval document has been collected. A project cannot be accepted for the symposium until required institutional documentation is submitted and verified. The full rules explain what may be required and what can be displayed.</p>
         <Link href="/competition/rules#research-approval" className="mt-4 inline-block font-medium text-brand underline">Read the research and display rules →</Link>
       </section>

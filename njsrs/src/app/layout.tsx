@@ -17,9 +17,9 @@ const ubuntuCondensed = Ubuntu_Condensed({
 });
 
 export const metadata: Metadata = {
-	metadataBase: new URL("https://asers.org"),
-	applicationName: "ASERS",
-	creator: "American Science and Engineering Research Symposium",
+	metadataBase: new URL("https://njsrs.org"),
+	applicationName: "NJSRS",
+	creator: "New Jersey Science Research Symposium",
 	keywords: [
 		"student science competition",
 		"high school research symposium",
@@ -28,19 +28,19 @@ export const metadata: Metadata = {
 		"STEM research competition",
 	],
 	title: {
-		default: "ASERS | High School Research Symposium",
-		template: "%s | ASERS",
+		default: "NJSRS | High School Research Symposium",
+		template: "%s | NJSRS",
 	},
 	description:
-		"ASERS is a student-led national network of high school research symposia where students present original work and receive feedback from scientists.",
+		"NJSRS is a student-led national network of high school research symposia where students present original work and receive feedback from scientists.",
 	alternates: {
 		canonical: "/",
 	},
 	openGraph: {
 		type: "website",
-		url: "https://asers.org",
-		siteName: "ASERS",
-		title: "ASERS | High School Research Symposium",
+		url: "https://njsrs.org",
+		siteName: "NJSRS",
+		title: "NJSRS | High School Research Symposium",
 		description:
 			"A student-led research symposium where high school students present original work and receive feedback from scientists and engineers.",
 		images: [
@@ -48,13 +48,13 @@ export const metadata: Metadata = {
 				url: "/images/display/optimized/1.jpg",
 				width: 4032,
 				height: 3024,
-				alt: "A student presenting research at an ASERS symposium",
+				alt: "A student presenting research at an NJSRS symposium",
 			},
 		],
 	},
 	twitter: {
 		card: "summary_large_image",
-		title: "ASERS | High School Research Symposium",
+		title: "NJSRS | High School Research Symposium",
 		description:
 			"A student-led research symposium where high school students present original work and receive feedback from scientists and engineers.",
 		images: ["/images/display/optimized/1.jpg"],
@@ -79,7 +79,7 @@ export default function RootLayout({
 	return (
 		<html lang="en">
 			<head>
-				<link rel="icon" href="/images/asers.png" type="image/png" sizes="549x455"></link>
+				<link rel="icon" href="/njsrs-icon-only.png" type="image/png" sizes="1024x1024"></link>
 			</head>
 			<body className={`${ubuntu.variable} ${ubuntuCondensed.variable} antialiased`}>
 				<Nav />
@@ -91,11 +91,11 @@ export default function RootLayout({
 						__html: JSON.stringify({
 							"@context": "https://schema.org",
 							"@type": "Organization",
-							name: "American Science and Engineering Research Symposium",
-							alternateName: "ASERS",
-							url: "https://asers.org",
-							logo: "https://asers.org/images/asers.png",
-							email: "contact@asers.org",
+							name: "New Jersey Science Research Symposium",
+							alternateName: "NJSRS",
+							url: "https://njsrs.org",
+							logo: "https://njsrs.org/njsrs-icon-only.png",
+							email: "contact@njsrs.org",
 				description:
 							"A student-led national network of high school research symposia where students present original work and receive feedback from scientists.",
 							sameAs: [],

@@ -54,7 +54,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
               <Field label="Short name" required hint="e.g. NJSRS">
                 <Input name="shortName" defaultValue={c.shortName} required maxLength={20} />
               </Field>
-              <Field label="Subdomain" hint={`<sub>.asers.org (also add it to wrangler.jsonc routes)`}>
+              <Field label="Subdomain" hint={`<sub>.njsrs.org (also add it to wrangler.jsonc routes)`}>
                 <Input name="subdomain" defaultValue={c.subdomain ?? ""} maxLength={30} />
               </Field>
             </div>
@@ -85,7 +85,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
               ]}
             />
             <p className="mt-4 text-xs font-light text-ink-soft">
-              Ask a national admin (contact@asers.org) to change these.
+              Ask a national admin (contact@njsrs.org) to change these.
             </p>
           </>
         )}

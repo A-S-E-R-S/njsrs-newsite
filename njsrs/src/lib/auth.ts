@@ -6,7 +6,7 @@ import { all, first, run } from "@/lib/db";
 import { randomCode, randomToken, sha256Hex } from "@/lib/crypto";
 import { appUrl, sendEmail, verificationEmail } from "@/lib/email";
 
-const SESSION_COOKIE = "asers_session";
+const SESSION_COOKIE = "njsrs_session";
 const SESSION_DAYS = 30;
 const VERIFY_TTL_MS = 30 * 60 * 1000;
 const MAX_CODE_ATTEMPTS = 5;

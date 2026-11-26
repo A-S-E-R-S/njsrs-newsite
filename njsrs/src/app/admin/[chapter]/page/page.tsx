@@ -14,7 +14,7 @@ export default async function ChapterPageEditor({ params }: Props) {
       <p className="mb-6 text-sm font-light">
         Everything here appears on{" "}
         <a href={`/chapters/${slug}`} className="text-brand underline">
-          asers.org/chapters/{slug}
+          njsrs.org/chapters/{slug}
         </a>
         , on registration pages, and on registrants&apos; dashboards.
       </p>

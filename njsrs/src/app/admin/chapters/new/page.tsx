@@ -13,7 +13,7 @@ export default async function NewChapterPage() {
         <p className="mb-6 text-sm font-light">
           New chapters start as unpublished drafts. Fill in the page, add chapter admins, then publish it from the
           chapter&apos;s Settings tab. For the subdomain to work, also add{" "}
-          <code className="bg-strip px-1">{"{ \"pattern\": \"<sub>.asers.org\", \"custom_domain\": true }"}</code> to the
+          <code className="bg-strip px-1">{"{ \"pattern\": \"<sub>.njsrs.org\", \"custom_domain\": true }"}</code> to the
           routes in wrangler.jsonc and redeploy.
         </p>
         <ActionForm action={createChapterAction} className="space-y-5">
@@ -29,10 +29,10 @@ export default async function NewChapterPage() {
             <Input name="fullName" required maxLength={150} />
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="URL slug" required hint="asers.org/chapters/<slug>, e.g. new-york. Can't be changed later.">
+            <Field label="URL slug" required hint="njsrs.org/chapters/<slug>, e.g. new-york. Can't be changed later.">
               <Input name="slug" required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" />
             </Field>
-            <Field label="Subdomain" hint="e.g. ny for ny.asers.org">
+            <Field label="Subdomain" hint="e.g. ny for ny.njsrs.org">
               <Input name="subdomain" maxLength={30} pattern="[a-z0-9]+(-[a-z0-9]+)*" />
             </Field>
           </div>

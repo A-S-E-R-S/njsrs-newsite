@@ -22,7 +22,7 @@ export default async function ChapterRulesPage({ params }: Props) {
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">{chapter.shortName}</p>
         <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">Local rules</h1>
         {rules.length ? <div className="mt-8 space-y-4 text-[17px] font-light leading-[1.7]">{rules.map((rule, i) => <p key={i} className="whitespace-pre-line">{rule}</p>)}</div> : <p className="mt-8 font-light">Local rules have not been published yet. See the national <Link href="/competition/rules" className="font-medium text-brand underline">competition rules</Link> in the meantime.</p>}
-        <p className="mt-10 border-l-4 border-brand bg-strip px-5 py-4 font-light leading-[1.7]">These local rules supplement the national ASERS rules. If there is a conflict, national standards apply.</p>
+        <p className="mt-10 border-l-4 border-brand bg-strip px-5 py-4 font-light leading-[1.7]">These local rules supplement the national NJSRS rules. If there is a conflict, national standards apply.</p>
       </main>
     </>
   );

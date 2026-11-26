@@ -11,7 +11,7 @@ const chaptersInDevelopment = [
 
 export const metadata: Metadata = {
   title: "Chapters",
-  description: "ASERS state chapters: find your local symposium or start a new chapter.",
+  description: "NJSRS state chapters: find your local symposium or start a new chapter.",
   alternates: { canonical: "/chapters" },
 };
 
@@ -25,7 +25,7 @@ export default async function ChaptersPage() {
       </h1>
       <p className="mt-4 text-[19px] font-light leading-[1.6]">
         Chapters run local research symposia with support and shared standards from
-        ASERS.
+        NJSRS.
       </p>
 
       <div className="mt-10 space-y-6">
@@ -69,7 +69,7 @@ export default async function ChaptersPage() {
           work you would like to help with.
         </p>
         <a
-          href="mailto:contact@asers.org?subject=Help%20organize%20an%20ASERS%20chapter"
+          href="mailto:contact@njsrs.org?subject=Help%20organize%20an%20NJSRS%20chapter"
           className="mt-6 inline-block bg-brand px-[22px] py-[12px] font-condensed text-[22px] uppercase tracking-tight text-white transition hover:bg-brand-dark"
         >
           Register your interest

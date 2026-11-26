@@ -6,7 +6,7 @@ import { ROLES, ROLE_BLURBS, ROLE_LABELS } from "@/lib/options";
 
 export const metadata: Metadata = {
   title: "Register",
-  description: "Register for an ASERS chapter symposium as a student, Science Research Advisor, or judge.",
+  description: "Register for an NJSRS chapter symposium as a student, Science Research Advisor, or judge.",
   alternates: { canonical: "/register" },
 };
 
@@ -24,7 +24,7 @@ export default async function RegisterPage({ searchParams }: Props) {
       eyebrow="Register"
       title="Register for a symposium"
       width="max-w-4xl"
-      intro="Each ASERS chapter runs its own symposium and registration. Pick your chapter, then register as a student, Science Research Advisor (SRA), or judge."
+      intro="Each NJSRS chapter runs its own symposium and registration. Pick your chapter, then register as a student, Science Research Advisor (SRA), or judge."
     >
       <div className="grid gap-4 sm:grid-cols-3">
         {ROLES.map((role) => (

@@ -6,9 +6,9 @@ interface __BaseEnv_Env {
 	EMAIL: SendEmail;
 	IMAGES: ImagesBinding;
 	ASSETS: Fetcher;
-	APP_URL: "https://asers.org";
-	EMAIL_FROM: "registration@asers.org";
-	EMAIL_FROM_NAME: "ASERS Registration";
+	APP_URL: "https://njsrs.org";
+	EMAIL_FROM: "registration@njsrs.org";
+	EMAIL_FROM_NAME: "NJSRS Registration";
 	NEXTJS_ENV: string;
 	WORKER_SELF_REFERENCE: Service<typeof import("./.open-next/worker").default>;
 }

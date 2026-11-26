@@ -120,7 +120,7 @@ export default async function RegisterFormPage({ params }: Props) {
       {body}
       {!user && !existing && (
         <p className="mt-10 border-t-2 border-brand-pale pt-6 text-sm font-light">
-          Already have an ASERS account?{" "}
+          Already have an NJSRS account?{" "}
           <Link
             href={`/login?next=${encodeURIComponent(`/register/${chapter.slug}/${role}`)}`}
             className="font-medium text-brand underline"

@@ -2,8 +2,8 @@
 // Creates (or promotes) a national admin account. Use this once to bootstrap;
 // after that, national admins can add other admins from /admin.
 //
-//   npm run admin:create -- --email you@asers.org --first Ada --last Lovelace           (local D1)
-//   npm run admin:create -- --email you@asers.org --first Ada --last Lovelace --remote  (production D1)
+//   npm run admin:create -- --email you@njsrs.org --first Ada --last Lovelace           (local D1)
+//   npm run admin:create -- --email you@njsrs.org --first Ada --last Lovelace --remote  (production D1)
 //
 // Pass --password to choose one; otherwise a random password is generated and printed.
 // Hash format must match src/lib/crypto.ts.

@@ -8,7 +8,7 @@ import { getPublishedChapters } from "@/lib/chapters";
 export const metadata: Metadata = {
   title: "Donate",
   description:
-    "Sponsor an ASERS symposium. Donations fund logistics, printing, display materials, and student awards.",
+    "Sponsor an NJSRS symposium. Donations fund logistics, printing, display materials, and student awards.",
   alternates: { canonical: "/donate" },
 };
 
@@ -66,7 +66,7 @@ export default async function DonatePage() {
           ["$50", "can help cover a student's poster or event materials."],
           // Temporarily hidden while Nationals is paused for this year.
           ["$500", "can support awards or operating costs for a regional symposium."],
-          ["$1,000+", "can help launch or expand an ASERS chapter."],
+          ["$1,000+", "can help launch or expand an NJSRS chapter."],
         ].map(([amount, impact]) => (
           <div key={amount} className="border-2 border-brand-pale p-5">
             <p className="font-condensed text-2xl text-brand">{amount}</p>
@@ -126,7 +126,7 @@ export default async function DonatePage() {
             ) : (
               <div className="border-2 border-t-0 border-dashed border-strip-border px-6 py-6 text-sm font-light">
                 Your organization here.{" "}
-                <a className="font-medium text-brand underline" href="mailto:contact@asers.org">
+                <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">
                   Become a {tier.name} sponsor
                 </a>
                 .
@@ -145,7 +145,7 @@ export default async function DonatePage() {
       <section id="special-awards" className="mt-14 scroll-mt-8">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">Sponsor a special award</h2>
         <p className="mt-3 font-light leading-[1.6]">Organizations can propose a named award recognizing strong research in an area connected to their mission. Special awards typically begin at $250, with most of the contribution supporting the student prize.</p>
-        <p className="mt-3 font-light leading-[1.6]">The sponsoring organization&apos;s name is included in the award title for that fair. Sponsors may help define the scientific focus and nominate qualified judges. ASERS reviews all criteria, judge assignments, and conflicts of interest before judging. Special-award sponsors do not select Grand Award winners.</p>
+        <p className="mt-3 font-light leading-[1.6]">The sponsoring organization&apos;s name is included in the award title for that fair. Sponsors may help define the scientific focus and nominate qualified judges. NJSRS reviews all criteria, judge assignments, and conflicts of interest before judging. Special-award sponsors do not select Grand Award winners.</p>
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
           {["Excellence in Artificial Intelligence", "Cancer Research Award", "Environmental Sustainability Award", "Biomedical Innovation Award", "Statistical Methods Award", "Engineering Design Award", "Computational Science Award", "Scientific Communication Award"].map((award) => <div key={award} className="border border-brand-pale px-4 py-3 text-sm font-light">{award}</div>)}
         </div>
@@ -163,7 +163,7 @@ export default async function DonatePage() {
       <h2 id="contact" className="mt-12 scroll-mt-8 text-2xl font-bold tracking-[-0.015em]">How to donate</h2>
       <p className="mt-3 font-light leading-[1.6]">
         Tell us what you have in mind and we&apos;ll follow up with the right next step.
-        Donations are processed by ASERS, not by local chapters.
+        Donations are processed by NJSRS, not by local chapters.
       </p>
       <Suspense>
       <SponsorInquiryForm chapters={chapters} />

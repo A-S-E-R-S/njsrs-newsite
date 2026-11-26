@@ -5,9 +5,9 @@ import { getPublishedChapters } from "@/lib/chapters";
 import HeroCarousel from "@/components/HeroCarousel";
 
 export const metadata: Metadata = {
-  title: { absolute: "ASERS | High School Research Symposium" },
+  title: { absolute: "NJSRS | High School Research Symposium" },
   description:
-    "ASERS is a student-led research symposium where high school students present original work, answer questions from scientists, and receive detailed feedback.",
+    "NJSRS is a student-led research symposium where high school students present original work, answer questions from scientists, and receive detailed feedback.",
   alternates: { canonical: "/" },
 };
 
@@ -29,7 +29,7 @@ export default async function Home() {
             Bring your research to a room of scientists.
           </h1>
           <p className="mb-[26px] text-[19px] font-light leading-[1.6] text-ink-soft [text-wrap:pretty]">
-            ASERS is a student-led symposium for high school researchers. Submit a
+            NJSRS is a student-led symposium for high school researchers. Submit a
             paper, present your project in an oral session and poster session, and
             get detailed questions and feedback from scientists and engineers.
           </p>
@@ -49,7 +49,7 @@ export default async function Home() {
             rel="noopener noreferrer"
             className="mt-5 inline-block text-sm font-medium text-brand underline hover:text-brand-dark"
           >
-            Join the ASERS community on Discord →
+            Join the NJSRS community on Discord →
           </a>
         </div>
       </section>
@@ -80,7 +80,7 @@ export default async function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_auto]">
           <div>
             <p className="font-condensed text-lg uppercase tracking-tight text-brand">New for 2027</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">Regional ASERS → National ASERS</h2>
+            <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">Regional NJSRS → National NJSRS</h2>
             <p className="mt-4 max-w-2xl text-[19px] font-light leading-[1.6]">We are planning our first National Symposium. Regional finalists will have time to respond to feedback, strengthen their work, and defend it in front of a national panel.</p>
           </div>
           <Link href="/national-symposium" className="whitespace-nowrap bg-brand px-[22px] py-[12px] font-condensed text-[22px] uppercase tracking-tight text-white transition hover:bg-brand-dark">Explore Nationals</Link>
@@ -88,14 +88,14 @@ export default async function Home() {
       </section>
       */}
 
-      {/* What is ASERS */}
+      {/* What is NJSRS */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">
           What we do
         </p>
           <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">Local events, shared standards</h2>
           <div className="mt-6 space-y-5 text-[19px] font-light leading-[1.6]">
-            <p>Each ASERS chapter runs a full-day symposium with oral presentations, posters, questions, and awards. Chapters share the same basic standards for judging, research integrity, and event structure.</p>
+            <p>Each NJSRS chapter runs a full-day symposium with oral presentations, posters, questions, and awards. Chapters share the same basic standards for judging, research integrity, and event structure.</p>
             <p>Students run the chapters and invite scientists, engineers, faculty, and other STEM professionals to judge. The result is local competition with a common set of expectations. <Link href="/about" className="font-medium text-brand underline">Learn more about us</Link>.</p>
           </div>
       </section>
@@ -129,9 +129,9 @@ export default async function Home() {
               href="/chapters#start"
               className="flex flex-col items-center justify-center border-2 border-dashed border-brand p-6 text-center transition hover:bg-brand hover:text-white"
             >
-              <p className="text-xl font-bold">Bring ASERS to your state</p>
+              <p className="text-xl font-bold">Bring NJSRS to your state</p>
               <p className="mt-2 text-sm font-light">
-                Interested in bringing ASERS to your state? Start a chapter.
+                Interested in bringing NJSRS to your state? Start a chapter.
               </p>
             </Link>
           </div>

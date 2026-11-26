@@ -120,7 +120,7 @@ export default async function SraDashboard({
           {students.length === 0 ? (
             <p className="font-light">
               No students have registered yet. Share this link with them:{" "}
-              <span className="break-all font-medium">asers.org/register/{chapter.slug}/student</span>
+              <span className="break-all font-medium">njsrs.org/register/{chapter.slug}/student</span>
             </p>
           ) : (
             <div className="-mx-5 overflow-x-auto sm:-mx-6">

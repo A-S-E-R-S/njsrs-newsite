@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Judging",
-  description: "How ASERS evaluates student research with multiple reviewers, structured feedback, and measurable judging practices.",
+  description: "How NJSRS evaluates student research with multiple reviewers, structured feedback, and measurable judging practices.",
   alternates: { canonical: "/judging" },
 };
 
@@ -75,7 +75,7 @@ export default function JudgingPage() {
       <p className="mt-3 font-light leading-[1.7]">After judging, students should receive a clear strength, limitation, alternative explanation, possible next analysis or experiment, and question worth pursuing.</p>
 
       <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">How scores are reviewed</h2>
-      <p className="mt-3 font-light leading-[1.7]">Judges naturally use scales differently. Where the judging design and data support it, ASERS uses statistical review—including <strong className="font-medium">Many-Facet Rasch Measurement (MFRM)</strong>—to study how strictly different judges score and make comparisons across panels more consistent.</p>
+      <p className="mt-3 font-light leading-[1.7]">Judges naturally use scales differently. Where the judging design and data support it, NJSRS uses statistical review—including <strong className="font-medium">Many-Facet Rasch Measurement (MFRM)</strong>—to study how strictly different judges score and make comparisons across panels more consistent.</p>
       <details className="mt-5 border border-brand-pale p-5">
         <summary className="cursor-pointer font-medium text-brand">Technical details</summary>
         <div className="mt-4 space-y-3 font-light leading-[1.7]">
@@ -95,7 +95,7 @@ export default function JudgingPage() {
         <div className="mt-3 space-y-3 font-light leading-[1.7]">
           <p>Parents and legal guardians may not judge at a symposium where their student is competing. A student&apos;s current research mentor, advisor, principal investigator, direct supervisor, or anyone who substantially supervised or contributed to the project may not judge at that symposium.</p>
           <p>Other relationships that could reasonably affect impartiality must be disclosed before judging. This includes teachers, former research mentors, collaborators, relatives, close family friends, and other personal, academic, or professional relationships. Judges with a conflict may not evaluate, score, rank, or deliberate on the affected student&apos;s project.</p>
-          <p>All prospective ASERS judges undergo <strong className="font-medium">identity, qualification, conflict-of-interest, and background screening</strong> before approval. ASERS may verify credentials, review disclosed and independently identified conflicts, and conduct appropriate background checks. Judges may be reassigned or deemed ineligible when a safety, integrity, qualification, or conflict concern is identified.</p>
+          <p>All prospective NJSRS judges undergo <strong className="font-medium">identity, qualification, conflict-of-interest, and background screening</strong> before approval. NJSRS may verify credentials, review disclosed and independently identified conflicts, and conduct appropriate background checks. Judges may be reassigned or deemed ineligible when a safety, integrity, qualification, or conflict concern is identified.</p>
         </div>
       </section>
 
@@ -106,11 +106,11 @@ export default function JudgingPage() {
       </section>
 
       <section id="judge-registration" className="mt-14 border-2 border-dashed border-brand p-7">
-        <h2 className="text-2xl font-bold tracking-[-0.015em]">Register as an ASERS judge</h2>
+        <h2 className="text-2xl font-bold tracking-[-0.015em]">Register as an NJSRS judge</h2>
         <p className="mt-3 font-light leading-[1.7]">We are bringing together scientists, engineers, faculty, graduate researchers, and other qualified STEM professionals to work with local chapters. Judges register through the chapter they want to judge for, and remote judges can sign up with more than one chapter using the same account.</p>
         <Link href="/register/judge" className="mt-5 inline-block bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-dark">Register as a judge</Link>
       </section>
-      <div className="mt-8"><Link href="/about" className="font-medium text-brand underline">Questions? Learn more about ASERS</Link></div>
+      <div className="mt-8"><Link href="/about" className="font-medium text-brand underline">Questions? Learn more about NJSRS</Link></div>
     </div>
   );
 }

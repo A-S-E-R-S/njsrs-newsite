@@ -18,15 +18,15 @@ export default async function Nav() {
     <header>
       {/* Main nav */}
       <div className="flex w-full flex-col gap-5 bg-brand px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-10 md:px-[56px] md:py-[26px]">
-        <Link href="/" aria-label="ASERS home" className="flex min-w-0 items-center">
+        <Link href="/" aria-label="NJSRS home" className="flex min-w-0 items-center">
           <span className="flex h-[92px] w-[190px] items-center sm:h-[100px] sm:w-[215px] md:h-[108px] md:w-[240px]">
             <Image
-              src="/images/aserswide.png"
-              alt="American Science and Engineering Research Symposium"
-              width={666}
-              height={375}
+              src="/njsrs_logo.png"
+              alt="New Jersey Science Research Symposium"
+              width={1820}
+              height={850}
               priority
-              className="block h-auto w-full brightness-0 invert"
+              className="block h-auto w-full"
             />
           </span>
         </Link>

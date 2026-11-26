@@ -110,7 +110,7 @@ export async function resendPartnerInviteAction(_prev: ActionState, fd: FormData
     ? `${await appUrl()}/dashboard/${chapterSlug}`
     : await issueResetLink(partnerId, 7 * 24 * 60 * 60 * 1000);
   await sendEmail(
-    partnerInviteEmail(partner.email, `${user.firstName} ${user.lastName}`, chapter?.fullName ?? "ASERS", partner.title, link)
+    partnerInviteEmail(partner.email, `${user.firstName} ${user.lastName}`, chapter?.fullName ?? "NJSRS", partner.title, link)
   );
   return { message: `Invite sent to ${partner.email}.` };
 }
@@ -170,7 +170,7 @@ export async function sraSetStudentStatusAction(_prev: ActionState, fd: FormData
         student.email,
         student.first_name,
         ROLE_LABELS.student,
-        chapter?.shortName ?? "ASERS",
+        chapter?.shortName ?? "NJSRS",
         status,
         `${await appUrl()}/dashboard/${chapterSlug}`,
         chapter?.email ?? undefined

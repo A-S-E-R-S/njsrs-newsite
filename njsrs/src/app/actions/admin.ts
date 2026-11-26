@@ -107,7 +107,7 @@ export async function setRegistrationStatusAction(_prev: ActionState, fd: FormDa
         reg.email,
         reg.first_name,
         ROLE_LABELS[reg.role],
-        chapter?.shortName ?? "ASERS",
+        chapter?.shortName ?? "NJSRS",
         status,
         `${await appUrl()}/dashboard/${ctx.slug}`,
         chapter?.email ?? undefined
@@ -282,7 +282,7 @@ export async function sendPasswordLinkAction(_prev: ActionState, fd: FormData): 
       accountInviteEmail(
         target.email,
         `${ctx.user.firstName} ${ctx.user.lastName}`,
-        chapter?.shortName ?? "ASERS",
+        chapter?.shortName ?? "NJSRS",
         await issueResetLink(userId, SEVEN_DAYS),
         chapter?.email ?? undefined
       )
@@ -346,7 +346,7 @@ export async function addJudgeAction(_prev: ActionState, fd: FormData): Promise<
       accountInviteEmail(
         email,
         `${ctx.user.firstName} ${ctx.user.lastName}`,
-        `judge for ${chapter?.shortName ?? "ASERS"}`,
+        `judge for ${chapter?.shortName ?? "NJSRS"}`,
         await issueResetLink(u.id, SEVEN_DAYS),
         chapter?.email ?? undefined
       )
@@ -587,7 +587,7 @@ export async function createChapterAction(_prev: ActionState, fd: FormData): Pro
       name,
       shortName,
       fullName,
-      `${fullName} is the ${name} chapter of ASERS.`,
+      `${fullName} is the ${name} chapter of NJSRS.`,
       JSON.stringify(["In Person (Full Day)", "In Person (Morning Only)", "Remote (Morning Only)"])
     );
   } catch {
@@ -661,7 +661,7 @@ export async function addChapterAdminAction(_prev: ActionState, fd: FormData): P
     await sendEmail({
       to: email,
       subject: `You're now an admin for ${chapter?.shortName ?? slug}`,
-      text: `${user.firstName} ${user.lastName} made you an admin for ${chapter?.fullName ?? slug} on ASERS.\n\nOpen the admin panel: ${await appUrl()}/admin/${slug}\n\nIf this is unexpected, contact contact@asers.org.`,
+      text: `${user.firstName} ${user.lastName} made you an admin for ${chapter?.fullName ?? slug} on NJSRS.\n\nOpen the admin panel: ${await appUrl()}/admin/${slug}\n\nIf this is unexpected, contact contact@njsrs.org.`,
     });
   }
   if (u.created) {
@@ -720,13 +720,13 @@ export async function addNationalAdminAction(_prev: ActionState, fd: FormData): 
   if (!u.created) {
     await sendEmail({
       to: email,
-      subject: "You're now an ASERS national admin",
-      text: `${user.firstName} ${user.lastName} made you a national admin on ASERS.\n\nOpen the admin panel: ${await appUrl()}/admin\n\nIf this is unexpected, contact contact@asers.org.`,
+      subject: "You're now an NJSRS national admin",
+      text: `${user.firstName} ${user.lastName} made you a national admin on NJSRS.\n\nOpen the admin panel: ${await appUrl()}/admin\n\nIf this is unexpected, contact contact@njsrs.org.`,
     });
   }
   if (u.created) {
     await sendEmail(
-      accountInviteEmail(email, `${user.firstName} ${user.lastName}`, "ASERS national admin", await issueResetLink(u.id, SEVEN_DAYS))
+      accountInviteEmail(email, `${user.firstName} ${user.lastName}`, "NJSRS national admin", await issueResetLink(u.id, SEVEN_DAYS))
     );
   }
   await audit(user.id, null, "national_admin.grant", u.id, email);
@@ -768,7 +768,7 @@ export async function nationalUserActionsAction(_prev: ActionState, fd: FormData
     await sendEmail(
       target.password_hash
         ? resetEmail(target.email, link)
-        : accountInviteEmail(target.email, `${user.firstName} ${user.lastName}`, "ASERS", link)
+        : accountInviteEmail(target.email, `${user.firstName} ${user.lastName}`, "NJSRS", link)
     );
     await audit(user.id, null, "user.password_link", userId, target.email);
     return { message: `Sent a password link to ${target.email}.` };

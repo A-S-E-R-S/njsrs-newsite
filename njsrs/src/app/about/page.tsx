@@ -5,7 +5,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "ASERS is a student-run national network of science research symposia, founded to expand access to research competition, mentorship, and community.",
+    "NJSRS is a student-run national network of science research symposia, founded to expand access to research competition, mentorship, and community.",
   alternates: { canonical: "/about" },
 };
 
@@ -22,10 +22,10 @@ export default function AboutPage() {
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">About</p>
       <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">
-        About ASERS
+        About NJSRS
       </h1>
       <p className="mt-4 text-[19px] font-light leading-[1.6]">
-        ASERS is a student-run science research competition. At our symposia, students
+        NJSRS is a student-run science research competition. At our symposia, students
         present original work, answer questions from scientists and engineers, get
         detailed feedback, and compete for recognition.
       </p>
@@ -33,10 +33,10 @@ export default function AboutPage() {
       <section id="mission" className="mt-12 scroll-mt-8 border-2 border-brand bg-strip p-6 sm:p-8">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Our mission</p>
         <p className="mt-3 text-[19px] font-light leading-[1.7]">
-          ASERS is a nonprofit organization dedicated to expanding access to research
+          NJSRS is a nonprofit organization dedicated to expanding access to research
           opportunities for high school students across the United States. Through
           student research competitions, poster presentations, professional judging,
-          and educational workshops, ASERS helps young researchers develop scientific
+          and educational workshops, NJSRS helps young researchers develop scientific
           communication skills, receive expert feedback, and connect with STEM
           professionals. Our mission is to make student research more accessible,
           equitable, and educational for all participants.
@@ -66,13 +66,13 @@ export default function AboutPage() {
         </dl>
         <p className="mt-5 text-sm font-light leading-[1.6]">
           For official correspondence, legal notices, or nonprofit documentation,
-          contact <a className="font-medium text-brand underline" href="mailto:contact@asers.org">contact@asers.org</a>.
+          contact <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">contact@njsrs.org</a>.
         </p>
       </section>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Our story</h2>
       <p className="mt-3 font-light leading-[1.6]">
-        ASERS began with the New Jersey Science Research Symposium in 2026, after the
+        NJSRS began with the New Jersey Science Research Symposium in 2026, after the
         suspension of JSHS left student researchers in our area without one of the
         major opportunities we had expected to compete in. Having gone through science
         fairs ourselves, including JSHS and ISEF, we decided to build a symposium so
@@ -84,7 +84,7 @@ export default function AboutPage() {
         student, including the ones who do not win?
       </p>
       <p className="mt-3 font-light leading-[1.6]">
-        That question became the foundation for ASERS.
+        That question became the foundation for NJSRS.
       </p>
       <p className="mt-3 font-light leading-[1.6]">
         We use more than one evaluation, match judges to the subject when possible,
@@ -93,14 +93,14 @@ export default function AboutPage() {
         receive feedback they can use to improve the work.
       </p>
       <p className="mt-3 font-light leading-[1.6]">
-        ASERS started as a response to a temporary gap in research opportunities. It is
+        NJSRS started as a response to a temporary gap in research opportunities. It is
         now growing into a national network of student-led chapters with shared
         standards and a simple goal: evaluate student research as carefully as possible.
       </p>
 
-      <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Students run ASERS</h2>
+      <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Students run NJSRS</h2>
       <p className="mt-3 font-light leading-[1.6]">
-        ASERS is planned and run by high school and undergraduate students across judging, outreach,
+        NJSRS is planned and run by high school and undergraduate students across judging, outreach,
         technology, logistics, fundraising, marketing, and chapter development.
       </p>
       <p className="mt-3 font-light leading-[1.6]">
@@ -128,8 +128,8 @@ export default function AboutPage() {
       <p className="mt-3 font-light leading-[1.6]">
         Questions about competing, judging, sponsoring, or starting a chapter in your
         state?{" "}
-        <a className="font-medium text-brand underline" href="mailto:contact@asers.org">
-          contact@asers.org
+        <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">
+          contact@njsrs.org
         </a>
       </p>
       <p className="mt-6">

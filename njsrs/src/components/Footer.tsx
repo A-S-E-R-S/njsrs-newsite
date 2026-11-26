@@ -7,9 +7,9 @@ export default async function Footer() {
     <footer className="bg-brand text-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
-          <p className="font-condensed text-[22px] uppercase tracking-tight">ASERS</p>
+          <p className="font-condensed text-[22px] uppercase tracking-tight">NJSRS</p>
           <p className="mt-2 text-sm font-light leading-relaxed text-brand-pale">
-            American Science and Engineering Research Symposium. Student-run research
+            New Jersey Science Research Symposium. Student-run research
             competitions with shared standards.
           </p>
         </div>
@@ -47,11 +47,11 @@ export default async function Footer() {
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              <a className="hover:underline" href="mailto:contact@asers.org">contact@asers.org</a>
+              <a className="hover:underline" href="mailto:contact@njsrs.org">contact@njsrs.org</a>
             </li>
             <li>
-              <a className="hover:underline" href="mailto:newjersey@asers.org">
-                newjersey@asers.org (NJ)
+              <a className="hover:underline" href="mailto:newjersey@njsrs.org">
+                newjersey@njsrs.org (NJ)
               </a>
             </li>
             <li>
@@ -67,7 +67,7 @@ export default async function Footer() {
             <li>
               <a
                 className="hover:underline"
-                href="https://www.instagram.com/asers_official"
+                href="https://www.instagram.com/njsrs_official"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -78,7 +78,7 @@ export default async function Footer() {
         </div>
       </div>
       <div className="border-t border-white/20 py-4 text-center text-xs text-brand-pale">
-        © {new Date().getFullYear()} American Science and Engineering Research Symposium · 501(c)(3) public charity · EIN 42-4737346
+        © {new Date().getFullYear()} New Jersey Science Research Symposium · 501(c)(3) public charity · EIN 42-4737346
       </div>
     </footer>
   );

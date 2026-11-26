@@ -68,7 +68,7 @@ export default async function ChapterAdminsPage({ params }: Props) {
           </ActionForm>
         </Card>
       ) : (
-        <p className="text-sm font-light">To add or remove admins, contact a national admin at contact@asers.org.</p>
+        <p className="text-sm font-light">To add or remove admins, contact a national admin at contact@njsrs.org.</p>
       )}
     </div>
   );

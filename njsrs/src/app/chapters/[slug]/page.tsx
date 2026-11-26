@@ -22,7 +22,7 @@ export default async function ChapterPage({ params }: Props) {
   const { slug } = await params;
   let chapter = await getChapter(slug);
   if (!chapter) {
-    // <subdomain>.asers.org redirects here as /chapters/<subdomain>.
+    // <subdomain>.njsrs.org redirects here as /chapters/<subdomain>.
     const bySubdomain = await getChapterBySubdomain(slug);
     if (bySubdomain?.published) permanentRedirect(`/chapters/${bySubdomain.slug}`);
     notFound();
@@ -64,7 +64,7 @@ export default async function ChapterPage({ params }: Props) {
         </div>
       )}
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">
-        ASERS Chapter
+        NJSRS Chapter
       </p>
       <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">
         {chapter.fullName} ({chapter.shortName})
