@@ -20,8 +20,8 @@ export default async function RegisterChapterPage({ params }: Props) {
     const chapters = (await getPublishedChapters()).filter((c) => c.regOpen[param]);
     if (chapters.length === 1) redirect(`/register/${chapters[0].slug}/${param}`);
     return (
-      <PageShell eyebrow="Register" title={`Register as ${param === "sra" ? "an SRA" : `a ${ROLE_LABELS[param].toLowerCase()}`}`} intro="Choose your chapter.">
-        {chapters.length === 0 && <p className="font-light">Registration isn&apos;t open in any chapter right now.</p>}
+      <PageShell eyebrow="Register" title={`Register as ${param === "sra" ? "an SRA" : `a ${ROLE_LABELS[param].toLowerCase()}`}`} intro="Choose a registration role for NJSRS.">
+        {chapters.length === 0 && <p className="font-light">Registration isn&apos;t open right now.</p>}
         <div className="space-y-3">
           {chapters.map((c) => (
             <Link

@@ -4,7 +4,7 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "njsrs",
+	"name": "njsrs-newsite",
 	"main": ".open-next/worker.js",
 	"workers_dev": true,
 	"compatibility_date": "2026-07-03",

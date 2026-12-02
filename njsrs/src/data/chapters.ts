@@ -6,5 +6,5 @@ export const impactStats = [
   { value: "60+", label: "Student researchers" },
   { value: "50+", label: "STEM professional judges" },
   { value: "$4,700+", label: "Awarded in prizes" },
-  { value: "1", label: "State chapter (and growing)" },
+  { value: "1", label: "NJSRS event" },
 ];

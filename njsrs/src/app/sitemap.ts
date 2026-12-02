@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { getPublishedChapters } from "@/lib/chapters";
 
 const routes = [
   "",
@@ -8,7 +7,6 @@ const routes = [
   "/competition/rules",
   "/judging",
   // Temporarily hidden while Nationals is paused for this year.
-  "/chapters",
   "/register",
   "/donate",
 ];
@@ -16,15 +14,7 @@ const routes = [
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const chapters = await getPublishedChapters();
-  const chapterRoutes = chapters.flatMap((c) => [
-    `/chapters/${c.slug}`,
-    `/chapters/${c.slug}/event`,
-    `/chapters/${c.slug}/rules`,
-    `/chapters/${c.slug}/photos`,
-  ]);
-
-  return [...routes, ...chapterRoutes].map((route) => ({
+  return routes.map((route) => ({
     url: "https://njsrs.org" + route,
     lastModified: new Date(),
     changeFrequency: route === "" ? "weekly" : "monthly",

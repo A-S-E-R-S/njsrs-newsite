@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "About",
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 
 const team = [
   { name: "Subhi Stephan", role: "Technology Committee Chair", image: "/images/people/subhi_stephan.png" },
-  { name: "Paridhi Tyagi", role: "Secretary, Chapter Development Chair", image: "/images/people/pari_tyagi.jpg" },
+  { name: "Paridhi Tyagi", role: "Secretary, Event Development Chair", image: "/images/people/pari_tyagi.jpg" },
   { name: "Daniel Han", role: "Treasurer, Finance Chair", image: "/images/people/daniel_han.jpg" },
   { name: "Ahisha Ravi", role: "President, Logistics Chair", image: "/images/people/ahisha_ravi.jpg" },
   { name: "Aaron Yu", role: "Judging Outreach Chair", image: "/images/people/aaron_yu.jpg" },
@@ -33,40 +32,13 @@ export default function AboutPage() {
       <section id="mission" className="mt-12 scroll-mt-8 border-2 border-brand bg-strip p-6 sm:p-8">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Our mission</p>
         <p className="mt-3 text-[19px] font-light leading-[1.7]">
-          NJSRS is a nonprofit organization dedicated to expanding access to research
-          opportunities for high school students across the United States. Through
+          NJSRS is dedicated to expanding access to research opportunities for high
+          school students across the United States. Through
           student research competitions, poster presentations, professional judging,
           and educational workshops, NJSRS helps young researchers develop scientific
           communication skills, receive expert feedback, and connect with STEM
           professionals. Our mission is to make student research more accessible,
           equitable, and educational for all participants.
-        </p>
-      </section>
-
-      <section className="mt-12 border-y-2 border-brand-pale py-6">
-        <h2 className="text-2xl font-bold tracking-[-0.015em]">Nonprofit status</h2>
-        <p className="mt-3 font-light leading-[1.6]">
-          American Science and Engineering Research Symposium is recognized by the
-          Internal Revenue Service as a tax-exempt 501(c)(3) public charity. Donations
-          may be tax-deductible as permitted by law.
-        </p>
-        <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="font-medium text-brand">Employer Identification Number</dt>
-            <dd className="mt-1 font-light">42-4737346</dd>
-          </div>
-          <div>
-            <dt className="font-medium text-brand">Service area</dt>
-            <dd className="mt-1 font-light">High school students throughout the United States</dd>
-          </div>
-          <div>
-            <dt className="font-medium text-brand">Mailing address</dt>
-            <dd className="mt-1 font-light">82 Great Oak Drive<br />Short Hills, NJ 07078-3428</dd>
-          </div>
-        </dl>
-        <p className="mt-5 text-sm font-light leading-[1.6]">
-          For official correspondence, legal notices, or nonprofit documentation,
-          contact <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">contact@njsrs.org</a>.
         </p>
       </section>
 
@@ -94,14 +66,14 @@ export default function AboutPage() {
       </p>
       <p className="mt-3 font-light leading-[1.6]">
         NJSRS started as a response to a temporary gap in research opportunities. It is
-        now growing into a national network of student-led chapters with shared
-        standards and a simple goal: evaluate student research as carefully as possible.
+        now growing into a student-led research event with shared standards and a simple
+        goal: evaluate student research as carefully as possible.
       </p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Students run NJSRS</h2>
       <p className="mt-3 font-light leading-[1.6]">
         NJSRS is planned and run by high school and undergraduate students across judging, outreach,
-        technology, logistics, fundraising, marketing, and chapter development.
+        technology, logistics, fundraising, marketing, and event development.
       </p>
       <p className="mt-3 font-light leading-[1.6]">
         Researchers, faculty, graduate students, engineers, physicians, and other STEM
@@ -126,16 +98,10 @@ export default function AboutPage() {
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Get in touch</h2>
       <p className="mt-3 font-light leading-[1.6]">
-        Questions about competing, judging, sponsoring, or starting a chapter in your
-        state?{" "}
+        Questions about competing, judging, or sponsoring NJSRS?{" "}
         <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">
           contact@njsrs.org
         </a>
-      </p>
-      <p className="mt-6">
-        <Link className="font-medium text-brand underline" href="/chapters">
-          Meet our chapters
-        </Link>
       </p>
     </div>
   );

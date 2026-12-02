@@ -3,7 +3,7 @@ import Image from "next/image";
 import { getAdminScope, getCurrentUser, isAnyAdmin } from "@/lib/auth";
 
 const navLinks = [
-  { href: "/chapters", label: "Chapters" },
+  { href: "/competition", label: "Competition" },
   // Temporarily hidden while Nationals is paused for this year.
   { href: "/judging", label: "Judging" },
   { href: "/donate", label: "Donate" },
@@ -16,8 +16,9 @@ export default async function Nav() {
 
   return (
     <header>
+      <div className="h-3 bg-brand" aria-hidden="true" />
       {/* Main nav */}
-      <div className="flex w-full flex-col gap-5 bg-brand px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-10 md:px-[56px] md:py-[26px]">
+      <div className="flex w-full flex-col gap-5 border-b border-brand-pale bg-white px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-10 md:px-[56px] md:py-[26px]">
         <Link href="/" aria-label="NJSRS home" className="flex min-w-0 items-center">
           <span className="flex h-[92px] w-[190px] items-center sm:h-[100px] sm:w-[215px] md:h-[108px] md:w-[240px]">
             <Image
@@ -35,7 +36,7 @@ export default async function Nav() {
             <Link
               key={l.href}
               href={l.href}
-              className="font-condensed text-[18px] uppercase tracking-[0.02em] text-white hover:text-brand-pale sm:text-[20px] md:text-[22px]"
+              className="font-condensed text-[18px] uppercase tracking-[0.02em] text-foreground hover:text-brand sm:text-[20px] md:text-[22px]"
             >
               {l.label}
             </Link>
@@ -46,21 +47,21 @@ export default async function Nav() {
                 {admin ? (
                   <Link
                     href="/admin"
-                    className="inline-flex min-h-12 items-center justify-center border-2 border-white px-4 font-condensed text-[17px] uppercase tracking-[0.02em] text-white transition hover:bg-white hover:text-brand sm:px-5 sm:text-[19px]"
+                    className="inline-flex min-h-12 items-center justify-center border-2 border-brand px-4 font-condensed text-[17px] uppercase tracking-[0.02em] text-brand transition hover:bg-brand hover:text-white sm:px-5 sm:text-[19px]"
                   >
                     Admin
                   </Link>
                 ) : (
                   <Link
                     href="/dashboard"
-                    className="inline-flex min-h-12 items-center justify-center bg-white px-4 font-condensed text-[17px] uppercase tracking-[0.02em] text-brand transition hover:bg-brand-pale sm:px-5 sm:text-[19px]"
+                    className="inline-flex min-h-12 items-center justify-center bg-brand px-4 font-condensed text-[17px] uppercase tracking-[0.02em] text-white transition hover:bg-brand-dark sm:px-5 sm:text-[19px]"
                   >
                     Dashboard
                   </Link>
                 )}
                 <Link
                   href="/account"
-                  className="hidden text-sm font-medium text-white hover:text-brand-pale sm:inline"
+                  className="hidden text-sm font-medium text-foreground hover:text-brand sm:inline"
                 >
                   {user.firstName}
                 </Link>
@@ -69,13 +70,13 @@ export default async function Nav() {
               <>
                 <Link
                   href="/login"
-                  className="inline-flex min-h-12 items-center justify-center bg-white px-5 font-condensed text-[19px] uppercase tracking-[0.02em] text-brand transition hover:bg-brand-pale sm:px-7 sm:text-[21px]"
+                  className="inline-flex min-h-12 items-center justify-center bg-brand px-5 font-condensed text-[19px] uppercase tracking-[0.02em] text-white transition hover:bg-brand-dark sm:px-7 sm:text-[21px]"
                 >
                   Log in
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex min-h-12 items-center justify-center border-2 border-white px-5 font-condensed text-[19px] uppercase tracking-[0.02em] text-white transition hover:bg-white hover:text-brand sm:px-7 sm:text-[21px]"
+                  className="inline-flex min-h-12 items-center justify-center border-2 border-brand px-5 font-condensed text-[19px] uppercase tracking-[0.02em] text-brand transition hover:bg-brand hover:text-white sm:px-7 sm:text-[21px]"
                 >
                   Register
                 </Link>

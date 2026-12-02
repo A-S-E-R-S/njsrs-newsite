@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { impactStats } from "@/data/chapters";
-import { getPublishedChapters } from "@/lib/chapters";
 import HeroCarousel from "@/components/HeroCarousel";
 
 export const metadata: Metadata = {
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const chapters = await getPublishedChapters();
   return (
     <>
       {/* Hero */}
@@ -43,14 +41,14 @@ export default async function Home() {
             </Link>
             <span className="font-light text-ink-soft">.</span>
           </p>
-          <a
+          {/*<a
             href="https://discord.gg/ZTDKEAS2hB"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-5 inline-block text-sm font-medium text-brand underline hover:text-brand-dark"
           >
             Join the NJSRS community on Discord →
-          </a>
+          </a>*/}
         </div>
       </section>
 
@@ -93,49 +91,11 @@ export default async function Home() {
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">
           What we do
         </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">Local events, shared standards</h2>
+          <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">One event, rigorous standards</h2>
           <div className="mt-6 space-y-5 text-[19px] font-light leading-[1.6]">
-            <p>Each NJSRS chapter runs a full-day symposium with oral presentations, posters, questions, and awards. Chapters share the same basic standards for judging, research integrity, and event structure.</p>
-            <p>Students run the chapters and invite scientists, engineers, faculty, and other STEM professionals to judge. The result is local competition with a common set of expectations. <Link href="/about" className="font-medium text-brand underline">Learn more about us</Link>.</p>
+            <p>NJSRS is a full-day research symposium with oral presentations, posters, questions, and awards. The event follows clear standards for judging, research integrity, and presentation.</p>
+            <p>Students organize NJSRS and invite scientists, engineers, faculty, and other STEM professionals to judge. The result is a focused competition built around useful feedback. <Link href="/about" className="font-medium text-brand underline">Learn more about us</Link>.</p>
           </div>
-      </section>
-
-      {/* Chapters */}
-      <section className="border-t-[10px] border-brand-pale">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <p className="font-condensed text-lg uppercase tracking-tight text-brand">
-            Our chapters
-          </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">
-            Chapters close to home, a network beyond them
-          </h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {chapters.map((c) => (
-              <Link
-                key={c.slug}
-                href={`/chapters/${c.slug}`}
-                className="group border-2 border-brand p-6 transition hover:bg-brand hover:text-white"
-              >
-                <p className="font-condensed text-lg uppercase tracking-tight text-brand group-hover:text-white">
-                  {c.shortName}
-                </p>
-                <p className="mt-1 text-xl font-bold">{c.name}</p>
-                <p className="mt-2 line-clamp-3 text-sm font-light leading-relaxed">
-                  {c.description}
-                </p>
-              </Link>
-            ))}
-            <Link
-              href="/chapters#start"
-              className="flex flex-col items-center justify-center border-2 border-dashed border-brand p-6 text-center transition hover:bg-brand hover:text-white"
-            >
-              <p className="text-xl font-bold">Bring NJSRS to your state</p>
-              <p className="mt-2 text-sm font-light">
-                Interested in bringing NJSRS to your state? Start a chapter.
-              </p>
-            </Link>
-          </div>
-        </div>
       </section>
 
       {/* Donate CTA */}

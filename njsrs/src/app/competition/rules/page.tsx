@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 };
 
 const requirements = [
-  ["Grades", "9–12 through a participating NJSRS chapter."],
-  ["Projects", "Individual or team projects meeting the local chapter's eligibility requirements."],
+  ["Grades", "9–12 through NJSRS."],
+  ["Projects", "Individual or team projects meeting NJSRS eligibility requirements."],
   ["Research", "Original experimental, computational, engineering, or theoretical work."],
   ["Required materials", "A 1–2 page research article, oral presentation, and scientific poster."],
-  ["Registration", "Through the student's local NJSRS chapter."],
+  ["Registration", "Through the NJSRS registration portal."],
 ];
 
 export default function RulesPage() {
@@ -20,7 +20,7 @@ export default function RulesPage() {
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Competition</p>
       <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">Rules &amp; Eligibility</h1>
-      <p className="mt-4 text-[19px] font-light leading-[1.6]">These are the national rules for NJSRS symposia. Local chapters may add policies within the limits described below.</p>
+      <p className="mt-4 text-[19px] font-light leading-[1.6]">These are the rules for the NJSRS symposium. Event policies and schedules are published through the NJSRS registration portal.</p>
 
       <div className="mt-8 grid gap-3 border-2 border-brand-pale bg-strip p-6 sm:grid-cols-2">
         {requirements.map(([label, value]) => <p key={label} className="text-sm font-light leading-[1.6]"><strong className="font-medium">{label}:</strong> {value}</p>)}
@@ -34,11 +34,11 @@ export default function RulesPage() {
       <p className="mt-3 font-light leading-[1.7]">NJSRS is a conference-style presentation and evaluation venue. We do not design, fund, supervise, or approve student research, and we do not replace the school, mentor, university, IRB, SRC, IACUC, or other responsible review body.</p>
       <p className="mt-3 font-light leading-[1.7]">Students submit the required approval documentation when they register for the symposium. Required approvals must still be obtained before the research begins, where applicable, and the documentation must be submitted and verified before the project is accepted.</p>
       <p className="mt-3 font-light leading-[1.7]">Students, parents or guardians, advisors, schools, and research institutions remain responsible for planning, supervising, and approving the research. For university-based human-subjects research, students must provide the university&apos;s official IRB approval or exemption documentation. Student-created summaries or informal mentor letters do not replace official institutional records.</p>
-      <p className="mt-3 font-light leading-[1.7]">Chapters may conduct an eligibility or safety review and may set additional requirements. Students should submit the required documentation with their symposium registration.</p>
+      <p className="mt-3 font-light leading-[1.7]">NJSRS may conduct an eligibility or safety review and may set additional requirements. Students should submit the required documentation with their symposium registration.</p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Participation responsibilities</h2>
       <p className="mt-3 font-light leading-[1.7]">Before a project is accepted, NJSRS may require separate acknowledgments from the student, a parent or legal guardian, and the teacher or research mentor. These acknowledgments may address supervision, research approvals, venue rules, emergency procedures, and the student&apos;s responsibilities during the symposium.</p>
-      <p className="mt-3 font-light leading-[1.7]">The registration portal and required forms are being prepared. Until they are available, chapter-specific instructions control the documents students must provide.</p>
+      <p className="mt-3 font-light leading-[1.7]">The registration portal and required forms are being prepared. Until they are available, NJSRS instructions control the documents students must provide.</p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Student contribution</h2>
       <p className="mt-3 font-light leading-[1.7]">Students may conduct research with mentors, universities, companies, or research laboratories. The work submitted to NJSRS must clearly represent the student&apos;s own contribution.</p>
@@ -56,7 +56,7 @@ export default function RulesPage() {
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Poster and display safety</h2>
       <p className="mt-3 font-light leading-[1.7]">Students prepare a scientific poster for the poster session. Posters should distinguish student-generated work from material obtained elsewhere and properly credit figures, images, data, and outside sources.</p>
       <p className="mt-3 font-light leading-[1.7]">Physical prototypes, robotics, engineering builds, and interactive computer demonstrations may be displayed when they can be operated safely. At check-in, event volunteers may conduct a brief visual safety check of table setups, including shielding for moving parts and safe electrical connections.</p>
-      <p className="mt-3 font-light leading-[1.7]">Live biological cultures, unsealed chemicals, open flames, and unshielded high-voltage equipment may not be brought into the venue. Projects involving these hazards must use photos, charts, video, or other approved records instead. Chapters may publish additional Display &amp; Safety Rules covering poster dimensions, equipment, biological materials, and other on-site requirements.</p>
+      <p className="mt-3 font-light leading-[1.7]">Live biological cultures, unsealed chemicals, open flames, and unshielded high-voltage equipment may not be brought into the venue. Projects involving these hazards must use photos, charts, video, or other approved records instead. NJSRS may publish additional Display &amp; Safety Rules covering poster dimensions, equipment, biological materials, and other on-site requirements.</p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Research integrity</h2>
       <p className="mt-3 font-light leading-[1.7]">Students are expected to present their research honestly and accurately. Fabrication, falsification, plagiarism, misrepresentation of student contribution, undisclosed conflicts, or intentionally misleading presentation of results may result in disqualification or removal from award consideration.</p>
@@ -65,11 +65,11 @@ export default function RulesPage() {
       <p className="mt-3 font-light leading-[1.7]">AI tools may be used as research tools where appropriate, but students remain responsible for the accuracy, originality, and understanding of everything they submit or present. Any substantial use of AI in the research process should be disclosed where relevant.</p>
 
       <div className="mt-14 border-l-4 border-brand bg-brand-pale/40 p-5 font-light leading-[1.7]">
-        <strong className="font-medium">Local Chapter Policies:</strong> NJSRS chapters must follow all national competition, judging, eligibility, and safety standards. Chapters may establish local deadlines, administrative forms, schedules, venue requirements, and reasonable display restrictions. Chapters may impose additional safety requirements when required by their venue, institution, or applicable law, but may not waive national standards or introduce rules that materially affect competitive fairness without approval from NJSRS National.
+        <strong className="font-medium">Event Policies:</strong> NJSRS follows its competition, judging, eligibility, and safety standards. NJSRS may establish deadlines, forms, schedules, venue requirements, and reasonable display restrictions, and may impose additional safety requirements when required by the venue, institution, or applicable law.
       </div>
       <div className="mt-8 flex flex-wrap gap-4">
         <Link href="/competition" className="bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-dark">Back to competition</Link>
-        <Link href="/chapters" className="border-2 border-brand px-6 py-3 font-medium text-brand transition hover:bg-brand hover:text-white">Find your chapter</Link>
+        <Link href="/register" className="border-2 border-brand px-6 py-3 font-medium text-brand transition hover:bg-brand hover:text-white">Register for NJSRS</Link>
       </div>
     </div>
   );

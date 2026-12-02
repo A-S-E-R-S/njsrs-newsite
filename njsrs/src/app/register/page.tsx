@@ -6,7 +6,7 @@ import { ROLES, ROLE_BLURBS, ROLE_LABELS } from "@/lib/options";
 
 export const metadata: Metadata = {
   title: "Register",
-  description: "Register for an NJSRS chapter symposium as a student, Science Research Advisor, or judge.",
+  description: "Register for the NJSRS symposium as a student, Science Research Advisor, or judge.",
   alternates: { canonical: "/register" },
 };
 
@@ -24,7 +24,7 @@ export default async function RegisterPage({ searchParams }: Props) {
       eyebrow="Register"
       title="Register for a symposium"
       width="max-w-4xl"
-      intro="Each NJSRS chapter runs its own symposium and registration. Pick your chapter, then register as a student, Science Research Advisor (SRA), or judge."
+      intro="Register for the NJSRS symposium as a student, Science Research Advisor (SRA), or judge."
     >
       <div className="grid gap-4 sm:grid-cols-3">
         {ROLES.map((role) => (
@@ -36,10 +36,10 @@ export default async function RegisterPage({ searchParams }: Props) {
       </div>
 
       <div className="mt-12 flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-[-0.015em]">{selectedChapter ? `Register for ${selectedChapter.shortName}` : "Choose your chapter"}</h2>
-        {selectedChapter && <Link href="/register" className="text-sm font-medium text-brand underline">Choose another chapter</Link>}
+        <h2 className="text-2xl font-bold tracking-[-0.015em]">{selectedChapter ? `Register for ${selectedChapter.shortName}` : "Choose a registration role"}</h2>
+        {selectedChapter && <Link href="/register" className="text-sm font-medium text-brand underline">Choose another role</Link>}
       </div>
-      {visibleChapters.length === 0 && <p className="mt-4 font-light">No chapters are open yet. Check back soon.</p>}
+      {visibleChapters.length === 0 && <p className="mt-4 font-light">Registration is not open yet. Check back soon.</p>}
       <div className="mt-5 space-y-4">
         {visibleChapters.map((c) => {
           const open = ROLES.filter((r) => c.regOpen[r]);
@@ -49,8 +49,8 @@ export default async function RegisterPage({ searchParams }: Props) {
                 <p className="text-xl font-bold">
                   {c.name} <span className="font-light">({c.shortName})</span>
                 </p>
-                <Link href={`/chapters/${c.slug}`} className="text-sm font-medium text-brand underline">
-                  About this chapter
+                <Link href="/competition" className="text-sm font-medium text-brand underline">
+                  Event details
                 </Link>
               </div>
               {open.length === 0 ? (
@@ -75,7 +75,7 @@ export default async function RegisterPage({ searchParams }: Props) {
 
       <p className="mt-10 text-sm font-light">
         Already registered? <Link href="/login" className="font-medium text-brand underline">Log in</Link>. Registering
-        for a second chapter? Log in first and use the same account.
+        for another registration role? Log in first and use the same account.
       </p>
     </PageShell>
   );

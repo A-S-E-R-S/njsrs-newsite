@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       eyebrow="Account"
       title="Log in"
       width="max-w-md"
-      intro="Students, Science Research Advisors, judges, and chapter admins all log in here."
+      intro="Students, Science Research Advisors, judges, and NJSRS administrators all log in here."
     >
       <ActionForm action={loginAction}>
         <input type="hidden" name="next" value={next} />

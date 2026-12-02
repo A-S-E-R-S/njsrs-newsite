@@ -3,7 +3,6 @@ import Image from "next/image";
 import { sponsorTiers } from "@/data/sponsors";
 import { Suspense } from "react"
 import SponsorInquiryForm from "@/components/SponsorInquiryForm";
-import { getPublishedChapters } from "@/lib/chapters";
 
 export const metadata: Metadata = {
   title: "Donate",
@@ -13,7 +12,6 @@ export const metadata: Metadata = {
 };
 
 export default async function DonatePage() {
-  const chapters = (await getPublishedChapters()).map((c) => ({ slug: c.slug, name: c.name, shortName: c.shortName }));
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Donate</p>
@@ -36,8 +34,8 @@ export default async function DonatePage() {
       </nav>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         {[
-          ["Sponsor the organization", "Support regional symposia, national programming, student access, judging, awards, and chapter growth."],
-          ["Sponsor an event or program", "Fund a poster session, awards ceremony, judge training, student networking, travel support, or chapter launch."],
+          ["Sponsor the organization", "Support NJSRS, student access, judging, awards, and event operations."],
+          ["Sponsor an event or program", "Fund a poster session, awards ceremony, judge training, student networking, travel support, or event operations."],
           ["Sponsor a special award", "Create a named award recognizing strong research in a field connected to your organization's mission."],
         ].map(([title, body]) => (
           <div key={title} className="border-2 border-brand p-5">
@@ -66,7 +64,7 @@ export default async function DonatePage() {
           ["$50", "can help cover a student's poster or event materials."],
           // Temporarily hidden while Nationals is paused for this year.
           ["$500", "can support awards or operating costs for a regional symposium."],
-          ["$1,000+", "can help launch or expand an NJSRS chapter."],
+          ["$1,000+", "can help expand student access and event programming."],
         ].map(([amount, impact]) => (
           <div key={amount} className="border-2 border-brand-pale p-5">
             <p className="font-condensed text-2xl text-brand">{amount}</p>
@@ -155,7 +153,7 @@ export default async function DonatePage() {
         <h2 className="text-2xl font-bold tracking-[-0.015em]">Sponsor a program or event</h2>
         <p className="mt-3 font-light leading-[1.6]">We welcome support for specific event components and access programs, including:</p>
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-          {["Student Access Sponsor", "Travel Support Sponsor", "School Access Sponsor", "Chapter Launch Sponsor", "Poster Session Sponsor", "Awards Ceremony Sponsor", "Judge Training Sponsor", "Student Networking Sponsor", "Printing or Photography Sponsor", "In-kind venue, food, software, or transportation partner"].map((item) => <li key={item} className="border border-brand-pale px-4 py-3 text-sm font-light">{item}</li>)}
+          {["Student Access Sponsor", "Travel Support Sponsor", "School Access Sponsor", "Event Operations Sponsor", "Poster Session Sponsor", "Awards Ceremony Sponsor", "Judge Training Sponsor", "Student Networking Sponsor", "Printing or Photography Sponsor", "In-kind venue, food, software, or transportation partner"].map((item) => <li key={item} className="border border-brand-pale px-4 py-3 text-sm font-light">{item}</li>)}
         </ul>
         <p className="mt-4 font-light leading-[1.6]">Program sponsors receive recognition connected to what they make possible. Sponsors do not control judge assignments or award selection.</p>
       </section>
@@ -163,10 +161,10 @@ export default async function DonatePage() {
       <h2 id="contact" className="mt-12 scroll-mt-8 text-2xl font-bold tracking-[-0.015em]">How to donate</h2>
       <p className="mt-3 font-light leading-[1.6]">
         Tell us what you have in mind and we&apos;ll follow up with the right next step.
-        Donations are processed by NJSRS, not by local chapters.
+        Donations are processed by NJSRS and support the NJSRS event.
       </p>
       <Suspense>
-      <SponsorInquiryForm chapters={chapters} />
+      <SponsorInquiryForm />
       </Suspense>
     </div>
   );

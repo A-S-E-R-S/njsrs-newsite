@@ -49,7 +49,7 @@ export default function JudgingPage() {
       <p className="mt-4 font-light leading-[1.7]">Oral and poster judges score independently before seeing the other group&apos;s evaluations.</p>
 
       <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">Scoring rubric</h2>
-      <p className="mt-3 font-light leading-[1.7]">Judges score each project on a consistent five-part rubric. Chapters may publish additional local scoring details, but the national criteria are:</p>
+      <p className="mt-3 font-light leading-[1.7]">Judges score each project on a consistent five-part rubric. The NJSRS criteria are:</p>
       <div className="mt-5 divide-y-2 divide-brand-pale border-y-2 border-brand-pale">
         {[
           ["Research question and significance", "Is the question clear, meaningful, and appropriate for the project?"],
@@ -107,7 +107,7 @@ export default function JudgingPage() {
 
       <section id="judge-registration" className="mt-14 border-2 border-dashed border-brand p-7">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">Register as an NJSRS judge</h2>
-        <p className="mt-3 font-light leading-[1.7]">We are bringing together scientists, engineers, faculty, graduate researchers, and other qualified STEM professionals to work with local chapters. Judges register through the chapter they want to judge for, and remote judges can sign up with more than one chapter using the same account.</p>
+        <p className="mt-3 font-light leading-[1.7]">We bring together scientists, engineers, faculty, graduate researchers, and other qualified STEM professionals to judge NJSRS. Judges register through the NJSRS event and receive assignments based on their expertise.</p>
         <Link href="/register/judge" className="mt-5 inline-block bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-dark">Register as a judge</Link>
       </section>
       <div className="mt-8"><Link href="/about" className="font-medium text-brand underline">Questions? Learn more about NJSRS</Link></div>

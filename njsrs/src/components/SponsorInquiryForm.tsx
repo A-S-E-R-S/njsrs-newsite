@@ -1,29 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
-
-export default function SponsorInquiryForm({
-  chapters,
-}: {
-  chapters: { slug: string; name: string; shortName: string }[];
-}) {
-  const searchParams = useSearchParams();
-  const requestedChapter = searchParams.get("chapter") ?? "";
-  const chapter = useMemo(
-    () => chapters.find((item) => item.slug === requestedChapter),
-    [requestedChapter, chapters]
-  );
+export default function SponsorInquiryForm() {
   return (
     <form onSubmit={(event) => event.preventDefault()} className="mt-6 space-y-5">
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
-      <input type="hidden" name="chapter" value={chapter?.slug ?? ""} />
-      {chapter && (
-        <div className="border-2 border-brand-pale bg-white px-4 py-3">
-          <p className="text-sm font-light text-ink-soft">Supporting chapter</p>
-          <p className="font-medium">{chapter.name} ({chapter.shortName})</p>
-        </div>
-      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Name
@@ -50,7 +30,7 @@ export default function SponsorInquiryForm({
             <option>Student access</option>
             <option>Travel support</option>
             <option>Awards</option>
-            <option>Event or chapter support</option>
+            <option>Event support</option>
           </select>
         </label>
       </div>
@@ -58,7 +38,7 @@ export default function SponsorInquiryForm({
         Message
         <textarea required name="message" maxLength={3000} rows={5} className="mt-2 block w-full resize-y border-2 border-brand-pale px-3 py-2 font-normal" />
       </label>
-      <p className="text-sm font-light leading-[1.6] text-ink-soft">Donations are made directly to and legally benefit NJSRS. A chapter-specific link simply helps NJSRS track which chapter referred the donor. It does not create a separate chapter fund, earmark the donation for that chapter, or direct funds to a local chapter account.</p>
+      <p className="text-sm font-light leading-[1.6] text-ink-soft">Donations and sponsorship inquiries support the NJSRS event, including student access, judging, awards, materials, and event logistics.</p>
       <button type="button" disabled className="bg-brand px-6 py-3 font-medium text-white opacity-60">
         Inquiry form coming soon
       </button>

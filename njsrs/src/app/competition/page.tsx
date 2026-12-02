@@ -16,7 +16,7 @@ const stages = [
 ];
 
 export default async function CompetitionPage() {
-  const chapters = await getPublishedChapters();
+  const event = (await getPublishedChapters())[0];
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Competition</p>
@@ -34,7 +34,7 @@ export default async function CompetitionPage() {
           <p><strong className="font-medium">Research:</strong> Original experimental, computational, engineering, or theoretical work</p>
           <p><strong className="font-medium">Required:</strong> 1–2 page research article, oral presentation, and poster</p>
           <p><strong className="font-medium">Safety review:</strong> Required where applicable</p>
-          <p><strong className="font-medium">Registration:</strong> Through your local chapter</p>
+          <p><strong className="font-medium">Registration:</strong> Through NJSRS</p>
         </div>
       </section>
 
@@ -62,18 +62,18 @@ export default async function CompetitionPage() {
         <p className="mt-3 border-y-2 border-brand py-4 text-center font-condensed text-xl uppercase tracking-wide text-brand">Submit → present → get feedback → improve → defend again</p>
       </section>
 
-      <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">Find your chapter</h2>
-      <p className="mt-3 font-light leading-[1.6]">Registration and local eligibility details are handled by each chapter.</p>
+      <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">Register for NJSRS</h2>
+      <p className="mt-3 font-light leading-[1.6]">Registration details and eligibility information are provided through the NJSRS registration portal.</p>
       <div className="mt-4 divide-y divide-brand-pale border-y border-brand-pale">
-        {chapters.map((chapter) => (
-          <div key={chapter.slug} className="flex flex-wrap items-center justify-between gap-3 py-4">
-            <span>{chapter.name} ({chapter.shortName})</span>
-            {chapter.regOpen.student ? <Link className="font-medium text-brand underline" href={`/register/${chapter.slug}/student`}>Register</Link> : <span className="text-sm font-light">Registration opening soon</span>}
+        {event ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <span>NJSRS</span>
+            {event.regOpen.student ? <Link className="font-medium text-brand underline" href={`/register/${event.slug}/student`}>Register</Link> : <span className="text-sm font-light">Registration opening soon</span>}
           </div>
-        ))}
+        ) : <p className="py-4 font-light">Registration opening soon.</p>}
       </div>
       <div className="mt-8 flex flex-wrap gap-4">
-        <Link href="/chapters" className="bg-brand px-[22px] py-[12px] font-condensed text-[22px] uppercase tracking-tight text-white transition hover:bg-brand-dark">Find your chapter</Link>
+        <Link href="/register" className="bg-brand px-[22px] py-[12px] font-condensed text-[22px] uppercase tracking-tight text-white transition hover:bg-brand-dark">Register for NJSRS</Link>
         <Link href="/judging" className="border-2 border-brand px-[22px] py-[12px] font-condensed text-[22px] uppercase tracking-tight text-brand transition hover:bg-brand hover:text-white">See how judging works</Link>
       </div>
     </div>
