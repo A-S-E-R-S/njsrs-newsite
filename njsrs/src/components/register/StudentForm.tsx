@@ -6,7 +6,7 @@ import FormField from "@/components/FormField";
 import SubmitButton from "@/components/SubmitButton";
 import AccountFields, { type AccountUser } from "@/components/register/AccountFields";
 import ProjectFields from "@/components/register/ProjectFields";
-import { Alert, Input, Select } from "@/components/ui";
+import { Alert, Input, Select, Textarea } from "@/components/ui";
 import { registerStudentAction } from "@/app/actions/register";
 import { GRADES, SHIRT_SIZES } from "@/lib/options";
 
@@ -35,6 +35,7 @@ export default function StudentForm({
   categories: string[];
 }) {
   const [isTeam, setIsTeam] = useState(false);
+  const [mentorInvolved, setMentorInvolved] = useState(false);
 
   if (schools.length === 0) {
     return (
@@ -152,9 +153,69 @@ export default function StudentForm({
         <ProjectFields categories={categories} />
       </Section>
 
+      <Section title="Statement of Outside Assistance">
+        <Alert tone="info">
+          Complete this electronic SOA before submitting. Each student must have their own student, parent/guardian,
+          and teacher signatures. A supervising mentor signs only when one was involved. Typing a full name is an
+          electronic signature and records the submission time. The attached paper form is being replaced by this
+          online form.
+        </Alert>
+        <FormField name="soaStudentContribution" label="What did you personally do on this project?" required>
+          <Textarea name="soaStudentContribution" rows={4} required maxLength={5000} />
+        </FormField>
+        <FormField name="soaOutsideAssistance" label="What outside assistance did you receive?" required hint="Write N/A if none.">
+          <Textarea name="soaOutsideAssistance" rows={3} required maxLength={5000} />
+        </FormField>
+        <FormField name="soaAiDisclosure" label="AI or generative-tool disclosure" required hint="Describe any use, or write N/A.">
+          <Textarea name="soaAiDisclosure" rows={3} required maxLength={3000} />
+        </FormField>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField name="soaTeacherName" label="Teacher name" required>
+            <Input name="soaTeacherName" required maxLength={160} />
+          </FormField>
+          <FormField name="soaTeacherSignature" label="Teacher electronic signature" required>
+            <Input name="soaTeacherSignature" required maxLength={160} placeholder="Type full name" />
+          </FormField>
+        </div>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="mentorInvolved" checked={mentorInvolved} onChange={(e) => setMentorInvolved(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />
+          A supervising research mentor was involved
+        </label>
+        {mentorInvolved && (
+          <div className="grid gap-5 border-l-4 border-brand-pale pl-4 sm:grid-cols-2">
+            <FormField name="soaMentorName" label="Mentor name" required>
+              <Input name="soaMentorName" required={mentorInvolved} maxLength={160} />
+            </FormField>
+            <FormField name="soaMentorSignature" label="Mentor electronic signature" required>
+              <Input name="soaMentorSignature" required={mentorInvolved} maxLength={160} placeholder="Type full name" />
+            </FormField>
+          </div>
+        )}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField name="soaParentName" label="Parent/guardian name" required>
+            <Input name="soaParentName" required maxLength={160} />
+          </FormField>
+          <FormField name="soaParentSignature" label="Parent/guardian electronic signature" required>
+            <Input name="soaParentSignature" required maxLength={160} placeholder="Type full name" />
+          </FormField>
+        </div>
+        <FormField name="soaStudentSignature" label="Student electronic signature" required hint="Type your full name to sign.">
+          <Input name="soaStudentSignature" required maxLength={160} />
+        </FormField>
+      </Section>
+
+      <Section title="Photo release">
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="photoReleaseOptOut" required className="mt-0.5 h-4 w-4 accent-brand" />
+          I do not want NJSRS to use photos or video of me. <span className="text-ink-soft">Photo release coming soon.</span>
+        </label>
+      </Section>
+
       <div className="border-t-2 border-brand-pale pt-6">
         <p className="mb-5 text-sm font-light">
-          After you register, your Science Research Advisor reviews and approves your registration.
+          Your registration is submitted immediately after your SRA registers your school; SRA approval is not required
+          for student registration. Registration does not guarantee a place at the fair: preliminary judging selects the
+          projects displayed at the event. Complete payment in advance and keep your SOA signatures current.
         </p>
         <SubmitButton pendingText="Registering...">Register as a student</SubmitButton>
       </div>

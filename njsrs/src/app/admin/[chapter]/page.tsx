@@ -3,6 +3,9 @@ import { getChapterCounts, listRegistrations, requireChapterAdmin } from "@/lib/
 import { formatDate } from "@/lib/chapters";
 import { ROLE_PLURAL, type Role } from "@/lib/options";
 import { Card, StatusBadge } from "@/components/ui";
+import ActionForm from "@/components/ActionForm";
+import SubmitButton from "@/components/SubmitButton";
+import { sendPaymentRemindersAction } from "@/app/actions/admin";
 
 type Props = { params: Promise<{ chapter: string }> };
 
@@ -46,6 +49,14 @@ export default async function ChapterOverview({ params }: Props) {
         </p>
       </div>
 
+      <Card title="Payment follow-up">
+        <p className="mb-3 text-sm font-light">Send a reminder to every active student registration without a recorded payment. Payment is due {chapter.paymentDeadline ?? "the configured payment deadline"}.</p>
+        <ActionForm action={sendPaymentRemindersAction}>
+          <input type="hidden" name="chapter" value={slug} />
+          <SubmitButton>Send payment reminders</SubmitButton>
+        </ActionForm>
+      </Card>
+
       {[
         { title: "SRAs awaiting your approval", rows: pendingSras, role: "sra" as Role },
         { title: "Judges awaiting your approval", rows: pendingJudges, role: "judge" as Role },
@@ -80,9 +91,9 @@ export default async function ChapterOverview({ params }: Props) {
         </Card>
       ))}
 
-      <Card title={`Students awaiting SRA approval (${pendingStudents.length})`}>
+      <Card title={`Student registrations (${pendingStudents.length} pending)`}>
         <p className="text-sm font-light">
-          Students are approved by the SRA at their school. You can also approve them yourself from the{" "}
+          Students do not need SRA approval to register. Review project limits, SOA completion, payment, and preliminary judging from the{" "}
           <Link href={`/admin/${slug}/students?status=pending`} className="text-brand underline">
             students list
           </Link>

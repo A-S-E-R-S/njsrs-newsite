@@ -1,0 +1,14 @@
+ALTER TABLE registrations ADD COLUMN soa_student_signature TEXT;
+ALTER TABLE registrations ADD COLUMN soa_parent_name TEXT;
+ALTER TABLE registrations ADD COLUMN soa_parent_signature TEXT;
+ALTER TABLE registrations ADD COLUMN soa_teacher_name TEXT;
+ALTER TABLE registrations ADD COLUMN soa_teacher_signature TEXT;
+ALTER TABLE registrations ADD COLUMN soa_mentor_involved INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE registrations ADD COLUMN soa_mentor_name TEXT;
+ALTER TABLE registrations ADD COLUMN soa_mentor_signature TEXT;
+ALTER TABLE registrations ADD COLUMN soa_student_contribution TEXT;
+ALTER TABLE registrations ADD COLUMN soa_outside_assistance TEXT;
+ALTER TABLE registrations ADD COLUMN soa_ai_disclosure TEXT;
+ALTER TABLE registrations ADD COLUMN soa_completed_at TEXT;
+ALTER TABLE registrations ADD COLUMN photo_release_opt_out INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE registrations ADD COLUMN payment_reminder_sent_at TEXT;

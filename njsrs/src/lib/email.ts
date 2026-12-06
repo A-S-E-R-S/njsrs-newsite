@@ -104,7 +104,7 @@ export function partnerInviteEmail(
     to,
     replyTo,
     subject: `${partnerName} added you to a ${chapterName} team project`,
-    text: `${partnerName} registered your team project "${projectTitle}" for ${chapterName} and listed you as their team partner.\n\nSet a password to access your NJSRS dashboard (the link expires in 7 days):\n${link}\n\nIf this wasn't expected, contact your chapter or reply to ${partnerName}.`,
+    text: `${partnerName} registered your team project "${projectTitle}" for ${chapterName} and listed you as their team partner.\n\nSet a password to access your NJSRS dashboard (the link expires in 7 days):\n${link}\n\nIf this wasn't expected, contact NJSRS or reply to ${partnerName}.`,
   };
 }
 
@@ -139,6 +139,24 @@ export function statusEmail(
   };
 }
 
+export function projectRemovedEmail(to: string, firstName: string, chapterName: string, dashboardUrl: string, replyTo?: string): Message {
+  return {
+    to,
+    replyTo,
+    subject: `Update on your ${chapterName} registration`,
+    text: `Hi ${firstName},\n\nYour project or registration was removed from ${chapterName}. This may happen when a school exceeds its project limit, required paperwork is missing, or payment was not received by the deadline.\n\nReview your dashboard or contact the chapter if you have questions:\n${dashboardUrl}`,
+  };
+}
+
+export function paymentReminderEmail(to: string, firstName: string, chapterName: string, dueDate: string, dashboardUrl: string, replyTo?: string): Message {
+  return {
+    to,
+    replyTo,
+    subject: `${chapterName} payment reminder`,
+    text: `Hi ${firstName},\n\nOur records show that your ${chapterName} entry fee has not been marked received. Payment is due by ${dueDate}. Unpaid registrations may be removed after the deadline.\n\nCheck your dashboard or contact your SRA:\n${dashboardUrl}`,
+  };
+}
+
 export function newStudentForSraEmail(
   to: string,
   sraFirstName: string,
@@ -150,7 +168,7 @@ export function newStudentForSraEmail(
   return {
     to,
     replyTo,
-    subject: `New ${chapterName} student registration to review`,
-    text: `Hi ${sraFirstName},\n\n${studentNames} just registered for ${chapterName} from your school and ${studentNames.includes(" and ") ? "are" : "is"} waiting for your approval.\n\nReview and approve students on your SRA dashboard:\n${dashboardUrl}`,
+    subject: `New ${chapterName} student registration`,
+    text: `Hi ${sraFirstName},\n\n${studentNames} just registered for ${chapterName} from your school. Review the registration, project limit, SOA completion, and payment status on your SRA dashboard:\n${dashboardUrl}`,
   };
 }

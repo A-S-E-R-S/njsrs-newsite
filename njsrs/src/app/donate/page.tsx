@@ -83,7 +83,7 @@ export default async function DonatePage() {
             <div
               className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4"
               style={{
-                background: `linear-gradient(90deg, ${tier.from}, ${tier.to})`,
+                backgroundColor: tier.from,
                 color: tier.text,
               }}
             >

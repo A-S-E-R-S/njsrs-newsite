@@ -21,6 +21,13 @@ export type ChapterRow = {
   event_date: string | null;
   event_details: string;
   registration_deadline: string | null;
+  registration_open_date: string | null;
+  preliminary_judging_start: string | null;
+  preliminary_judging_end: string | null;
+  payment_deadline: string | null;
+  internal_review_deadline: string | null;
+  event_schedule: string | null;
+  special_awards: string | null;
   student_fee: string;
   student_reg_open: number;
   sra_reg_open: number;
@@ -53,6 +60,13 @@ export type Chapter = {
   eventDate: string | null;
   eventDetails: string;
   registrationDeadline: string | null;
+  registrationOpenDate: string | null;
+  preliminaryJudgingStart: string | null;
+  preliminaryJudgingEnd: string | null;
+  paymentDeadline: string | null;
+  internalReviewDeadline: string | null;
+  eventSchedule: string | null;
+  specialAwards: string | null;
   studentFee: string;
   regOpen: { student: boolean; sra: boolean; judge: boolean };
   judgeAvailability: string[];
@@ -94,6 +108,13 @@ export function toChapter(r: ChapterRow): Chapter {
     eventDate: r.event_date,
     eventDetails: r.event_details,
     registrationDeadline: r.registration_deadline,
+    registrationOpenDate: r.registration_open_date,
+    preliminaryJudgingStart: r.preliminary_judging_start,
+    preliminaryJudgingEnd: r.preliminary_judging_end,
+    paymentDeadline: r.payment_deadline,
+    internalReviewDeadline: r.internal_review_deadline,
+    eventSchedule: r.event_schedule,
+    specialAwards: r.special_awards,
     studentFee: r.student_fee,
     regOpen: {
       student: !!r.student_reg_open,

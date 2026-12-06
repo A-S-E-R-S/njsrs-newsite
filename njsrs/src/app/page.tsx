@@ -1,6 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
-import { impactStats } from "@/data/chapters";
+import { formatDate, getPublishedChapters, type Chapter } from "@/lib/chapters";
+import { sponsorTiers } from "@/data/sponsors";
+import { EVENT_DATES } from "@/lib/event";
 import HeroCarousel from "@/components/HeroCarousel";
 
 export const metadata: Metadata = {
@@ -11,6 +14,14 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
+  let event: Chapter | null = null;
+  try {
+    event = (await getPublishedChapters())[0] ?? null;
+  } catch {
+    // Keep the public homepage available while the event database is being initialized.
+  }
+  const sponsors = sponsorTiers.flatMap((tier) => tier.sponsors.map((sponsor) => ({ ...sponsor, tier: tier.name })));
+
   return (
     <>
       {/* Hero */}
@@ -31,16 +42,26 @@ export default async function Home() {
             paper, present your project in an oral session and poster session, and
             get detailed questions and feedback from scientists and engineers.
           </p>
-          <p className="text-[19px] font-medium">
-            <Link href="/competition" className="text-brand underline hover:text-brand-dark">
-              Learn how to compete
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/competition"
+              className="inline-flex min-h-12 items-center justify-center bg-brand px-6 font-condensed text-[20px] uppercase tracking-[0.02em] text-white transition hover:bg-brand-dark"
+            >
+              Compete at NJSRS
             </Link>
-            <span className="font-light text-ink-soft"> and </span>
-            <Link href="/judging" className="text-brand underline hover:text-brand-dark">
-              become a judge
+            <Link
+              href="/register/judge"
+              className="inline-flex min-h-12 items-center justify-center border-2 border-brand px-6 font-condensed text-[20px] uppercase tracking-[0.02em] text-brand transition hover:bg-brand-pale"
+            >
+              Become a judge
             </Link>
-            <span className="font-light text-ink-soft">.</span>
-          </p>
+            <Link
+              href="/register"
+              className="inline-flex min-h-12 items-center justify-center border-2 border-brand-pale px-6 font-condensed text-[20px] uppercase tracking-[0.02em] text-foreground transition hover:border-brand hover:text-brand"
+            >
+              Register
+            </Link>
+          </div>
           {/*<a
             href="https://discord.gg/ZTDKEAS2hB"
             target="_blank"
@@ -52,24 +73,39 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Impact numbers */}
+      {/* Blue section header */}
       <section className="bg-brand text-white">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-14 text-center sm:px-6 lg:grid-cols-4">
-          {impactStats.map((s) => (
-            <div key={s.label}>
-              <p className="text-4xl font-bold">{s.value}</p>
-              <p className="mt-2 text-sm font-light text-brand-pale">{s.label}</p>
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <p className="font-condensed text-lg uppercase tracking-[0.08em] text-brand-pale">NJSRS at a glance</p>
+          <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
+            <div className="relative min-w-[640px] px-6">
+              <div className="absolute left-[10%] right-[10%] top-3 h-1 bg-white/50" aria-hidden="true" />
+              <ol className="relative z-10 grid grid-cols-4 gap-4">
+                {[
+                  [event?.registrationOpenDate ? formatDate(event.registrationOpenDate) || EVENT_DATES.registrationOpen : EVENT_DATES.registrationOpen, "Registration opens"],
+                  [event?.registrationDeadline ? formatDate(event.registrationDeadline) || EVENT_DATES.registration : EVENT_DATES.registration, "Registration deadline"],
+                  [event?.paymentDeadline ? formatDate(event.paymentDeadline) || EVENT_DATES.payment : EVENT_DATES.payment, "Payment deadline"],
+                  [event?.eventDate ? formatDate(event.eventDate) || EVENT_DATES.fair : EVENT_DATES.fair, "Event day"],
+                ].map(([date, label]) => (
+                  <li key={label} className="flex flex-col items-center text-center">
+                    <span className="block h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-full border-4 border-brand bg-white shadow-[0_0_0_2px_white]" aria-hidden="true" />
+                    <time className="mt-4 text-sm font-bold leading-tight text-white">{date}</time>
+                    <span className="mt-1 max-w-[140px] text-xs font-medium leading-[1.35] text-brand-pale">{label}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
-          ))}
+          </div>
+          <p className="mt-2 text-sm text-brand-pale">Venue: Millburn High School · 462 Millburn Ave, Millburn, NJ 07041</p>
         </div>
       </section>
 
       <section className="border-y border-strip-border bg-strip">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <p className="font-condensed text-lg uppercase tracking-tight text-brand">Useful feedback</p>
-          <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-[-0.015em]">Feedback is part of the competition.</h2>
-          <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">Judges point out what is working, what needs more support, and what they would try next. Every researcher should leave with comments they can use.</p>
-          <Link href="/competition#feedback" className="mt-6 inline-block font-medium text-brand underline">See how the feedback loop works</Link>
+          <p className="font-condensed text-lg uppercase tracking-tight text-brand">Description of the event</p>
+          <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-[-0.015em]">Present your work, answer questions, leave with a plan.</h2>
+          <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">Students submit a short research article, present their project in an oral and poster session, and receive thoughtful questions and feedback from scientists. NJSRS is built to make the next step in your research clearer.</p>
+          <Link href="/competition" className="mt-7 inline-flex min-h-12 items-center justify-center bg-brand px-6 font-condensed text-[20px] uppercase tracking-[0.02em] text-white transition hover:bg-brand-dark">Explore the competition</Link>
         </div>
       </section>
 
@@ -98,6 +134,29 @@ export default async function Home() {
           </div>
       </section>
 
+      <section className="border-y border-strip-border bg-strip">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-condensed text-lg uppercase tracking-tight text-brand">Our sponsors</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-[-0.015em]">Support that helps student research happen.</h2>
+            </div>
+            <Link href="/donate" className="font-medium text-brand underline hover:text-brand-dark">See sponsorship opportunities</Link>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {sponsors.map((sponsor) => (
+              <div key={sponsor.name} className="flex min-h-40 flex-col items-center justify-between border-2 border-brand-pale bg-white p-5 text-center">
+                <p className="font-condensed text-xs uppercase tracking-[0.08em] text-brand">{sponsor.tier}</p>
+                {sponsor.logo ? (
+                  <Image src={sponsor.logo} alt={sponsor.name} width={220} height={100} className="h-16 w-full object-contain" />
+                ) : <p className="text-sm font-medium">{sponsor.name}</p>}
+                <p className="text-xs font-light text-ink-soft">{sponsor.name}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Donate CTA */}
       <section className="bg-brand text-white">
         <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6">
@@ -115,6 +174,28 @@ export default async function Home() {
           >
             Become a Sponsor
           </Link>
+        </div>
+      </section>
+
+      <section className="border-t-[10px] border-brand-pale bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <p className="font-condensed text-lg uppercase tracking-tight text-brand">Venue</p>
+          <div className="mt-2 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <div>
+              <h2 className="text-3xl font-bold tracking-[-0.015em]">Millburn High School</h2>
+              <p className="mt-4 text-[19px] font-light leading-[1.6]">462 Millburn Ave<br />Millburn, NJ 07041</p>
+              <p className="mt-4 text-sm font-light leading-[1.6] text-ink-soft">Event-day check-in, oral presentations, finals, poster session, and awards will all take place at the school.</p>
+            </div>
+            <div className="overflow-hidden border-2 border-brand-pale bg-strip">
+              <iframe
+                title="Map of Millburn High School"
+                src="https://www.google.com/maps?q=Millburn+High+School,+462+Millburn+Ave,+Millburn,+NJ+07041&output=embed"
+                className="h-[320px] w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          </div>
         </div>
       </section>
     </>

@@ -19,6 +19,8 @@ import ChaperoneForm from "@/components/dashboard/ChaperoneForm";
 import InlineAction from "@/components/InlineAction";
 import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, Field, Input, StatusBadge, dangerButtonClass, secondaryButtonClass, smallButtonClass } from "@/components/ui";
+import { EVENT_DEFAULT_ISO, SCHOOL_PROJECT_LIMIT } from "@/lib/event";
+import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 
 export default async function SraDashboard({
   user,
@@ -48,6 +50,11 @@ export default async function SraDashboard({
 
   return (
     <>
+      <DeadlineNotice deadlines={[
+        { label: "School project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Finalize the school list of up to 15 projects." },
+        { label: "Payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Make sure student fees are collected and recorded." },
+        { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
+      ]} />
       {reg.status === "pending" && (
         <Alert tone="warning">
           <strong className="font-medium">Awaiting admin approval.</strong> A {chapter.shortName} admin will review your
@@ -103,9 +110,14 @@ export default async function SraDashboard({
       {reg.status === "approved" && (
         <Card title={`Your students (${counts.total})`}>
           <p className="mb-4 text-sm font-light">
-            Approve each student from your school once you&apos;ve confirmed they&apos;re yours, and mark their entry fee
-            {chapter.studentFee ? ` (${chapter.studentFee})` : ""} as received when you collect it.
+            Students can register once your school has an SRA. Review the list, help your school choose no more than {SCHOOL_PROJECT_LIMIT}
+            projects by {chapter.registrationDeadline ? chapter.registrationDeadline : "the registration deadline"}, and mark entry fees{chapter.studentFee ? ` (${chapter.studentFee})` : ""} as received.
           </p>
+          {counts.total > SCHOOL_PROJECT_LIMIT && (
+            <Alert tone="warning">
+              This school currently has {counts.total} student registrations. Determine the {SCHOOL_PROJECT_LIMIT} projects to keep by {chapter.registrationDeadline ?? "the registration deadline"}; if it remains over the limit, the first {SCHOOL_PROJECT_LIMIT} will be retained for fair planning.
+            </Alert>
+          )}
           <div className="mb-5 flex flex-wrap gap-4 text-sm">
             <span>
               <strong className="font-medium">{counts.pending}</strong> pending
@@ -180,8 +192,8 @@ export default async function SraDashboard({
                           )}
                         </td>
                         <td className="space-x-2 space-y-1 px-3 py-3">
-                          {s.status !== "withdrawn" && s.status !== "approved" && (
-                            <InlineAction action={sraSetStudentStatusAction} fields={{ ...base, status: "approved" }} label="Approve" />
+                          {s.status === "pending" && (
+                            <InlineAction action={sraSetStudentStatusAction} fields={{ ...base, status: "approved" }} label="Confirm" />
                           )}
                           {s.status !== "withdrawn" && s.status !== "rejected" && (
                             <InlineAction

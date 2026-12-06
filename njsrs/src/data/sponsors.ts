@@ -11,7 +11,7 @@ export type SponsorTier = {
   name: "Presenting Sponsor" | "Gold" | "Silver" | "Bronze" | "Supporter";
   amount: string;
   benefits: string;
-  // banner gradient colors for the tier header
+  // solid colors for the tier header
   from: string;
   to: string;
   text: string;

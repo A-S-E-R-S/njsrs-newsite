@@ -1,5 +1,5 @@
 import type { User } from "@/lib/auth";
-import type { Chapter } from "@/lib/chapters";
+import { formatDate, type Chapter } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
 import {
   focusLabel,
@@ -15,11 +15,14 @@ import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import ProjectFields from "@/components/register/ProjectFields";
 import { Alert, Card, DefinitionList, StatusBadge, dangerButtonClass, smallButtonClass } from "@/components/ui";
+import { EVENT_DATES } from "@/lib/event";
+import { EVENT_DEFAULT_ISO } from "@/lib/event";
+import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 
 const statusText = {
   pending:
-    "Your registration is pending approval from your Science Research Advisor. You'll get an email once it's reviewed.",
-  approved: "Your registration has been approved. Watch your email and this page for next steps.",
+    "Your registration is submitted. Your SRA does not need to approve it, but your school must finalize its project list.",
+  approved: "Your registration is submitted. This does not guarantee a place at the fair; preliminary judging selects the projects displayed.",
   rejected: "Your registration was not approved. Please contact your Science Research Advisor for more information.",
   withdrawn: "You withdrew this registration. To rejoin, register again while registration is open.",
 };
@@ -46,9 +49,23 @@ export default async function StudentDashboard({
 
   return (
     <>
+      <DeadlineNotice deadlines={[
+        { label: "SOA and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Submit your signed SOA and confirm your project." },
+        { label: "Payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Entry payment must be received." },
+        { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
+      ]} />
       <Alert tone={reg.status === "approved" ? "success" : reg.status === "pending" ? "warning" : "error"}>
         {statusText[reg.status]}
       </Alert>
+
+      <Card title="Important dates">
+        <ul className="grid gap-2 text-sm sm:grid-cols-2">
+          <li><strong className="font-medium">{chapter.internalReviewDeadline ? formatDate(chapter.internalReviewDeadline) : EVENT_DATES.internalReview}:</strong> suggested school internal review</li>
+          <li><strong className="font-medium">{chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration}:</strong> school project selection deadline</li>
+          <li><strong className="font-medium">{chapter.paymentDeadline ? formatDate(chapter.paymentDeadline) : EVENT_DATES.payment}:</strong> payment due</li>
+          <li><strong className="font-medium">{chapter.eventDate ? formatDate(chapter.eventDate) : EVENT_DATES.fair}:</strong> NJSRS fair</li>
+        </ul>
+      </Card>
 
       <Card title="Registration">
         <DefinitionList

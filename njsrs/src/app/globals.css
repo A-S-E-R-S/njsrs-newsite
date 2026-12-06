@@ -3,12 +3,12 @@
 :root {
 	--background: #ffffff;
 	--foreground: #12151c;
-	--brand: #21388b;
-	--brand-dark: #16265e;
-	--brand-pale: #cfd9f0;
-	--ink-soft: #2b3038;
-	--strip: #f4f5f8;
-	--strip-border: #e4e6ee;
+	--brand: #2b4da3;
+	--brand-dark: #1d3478;
+	--brand-pale: #d5e1fb;
+	--ink-soft: #303947;
+	--strip: #f5f8ff;
+	--strip-border: #dce5f6;
 }
 
 @theme inline {

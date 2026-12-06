@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPublishedChapters } from "@/lib/chapters";
+import { formatDate, getPublishedChapters } from "@/lib/chapters";
+import { EVENT_DATES, eventSchedule } from "@/lib/event";
 
 export const metadata: Metadata = {
   title: "Competition",
@@ -17,11 +18,35 @@ const stages = [
 
 export default async function CompetitionPage() {
   const event = (await getPublishedChapters())[0];
+  const schedule = eventSchedule(event?.eventSchedule);
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Competition</p>
       <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">Compete at NJSRS</h1>
       <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">Bring original research, explain how you did it, and get useful questions and feedback from scientists.</p>
+
+      <section className="mt-10">
+        <p className="font-condensed text-lg uppercase tracking-tight text-brand">Timeline &amp; deadlines</p>
+        <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
+          <div className="relative min-w-[640px] px-6">
+            <div className="absolute left-[10%] right-[10%] top-3 h-1 bg-brand" aria-hidden="true" />
+            <ol className="relative z-10 grid grid-cols-4 gap-4">
+              {[
+                [event?.registrationOpenDate ? formatDate(event.registrationOpenDate) || EVENT_DATES.registrationOpen : EVENT_DATES.registrationOpen, "Registration opens"],
+                [event?.registrationDeadline ? formatDate(event.registrationDeadline) || EVENT_DATES.registration : EVENT_DATES.registration, "Registration deadline"],
+                [event?.paymentDeadline ? formatDate(event.paymentDeadline) || EVENT_DATES.payment : EVENT_DATES.payment, "Payment deadline"],
+                [event?.eventDate ? formatDate(event.eventDate) || EVENT_DATES.fair : EVENT_DATES.fair, "Fair day"],
+              ].map(([date, label]) => (
+                <li key={label} className="flex flex-col items-center text-center">
+                  <span className="block h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-full border-4 border-white bg-brand shadow-[0_0_0_2px_var(--brand)]" aria-hidden="true" />
+                  <time className="mt-4 text-sm font-bold leading-tight text-brand">{date}</time>
+                  <span className="mt-1 max-w-[140px] text-xs font-medium leading-[1.35] text-ink-soft">{label}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
 
       <section className="mt-12 border-2 border-brand-pale bg-strip px-6 py-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -36,6 +61,22 @@ export default async function CompetitionPage() {
           <p><strong className="font-medium">Safety review:</strong> Required where applicable</p>
           <p><strong className="font-medium">Registration:</strong> Through NJSRS</p>
         </div>
+      </section>
+
+      <section className="mt-12">
+        <p className="font-condensed text-lg uppercase tracking-tight text-brand">Event-day schedule</p>
+        <div className="mt-4 divide-y-2 divide-brand-pale border-y-2 border-brand-pale">
+          {schedule.map(({ time, title, description }) => (
+            <div key={`${time}-${title}`} className="grid gap-2 py-4 sm:grid-cols-[130px_1fr_auto] sm:items-center">
+              <p className="font-condensed text-lg font-medium text-brand">{time}</p>
+              <div>
+                <h3 className="font-bold">{title}</h3>
+                <p className="mt-1 text-sm font-light leading-[1.5]">{description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        {event?.specialAwards && <p className="mt-4 text-sm font-light"><strong className="font-medium">Special awards:</strong> {event.specialAwards}</p>}
       </section>
 
       <section className="mt-8 border-l-4 border-brand bg-strip px-5 py-5">

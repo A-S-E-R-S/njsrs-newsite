@@ -40,7 +40,7 @@ export default async function ChapterDashboardPage({ params }: Props) {
           {ROLE_LABELS[reg.role]} Dashboard <StatusBadge status={reg.status} />
         </span>
       }
-      intro={`${chapter.fullName} (${chapter.shortName})`}
+      intro="New Jersey Science Research Symposium"
     >
       <div className="space-y-6">
         {chapter.announcement && <Alert tone="info">{chapter.announcement}</Alert>}

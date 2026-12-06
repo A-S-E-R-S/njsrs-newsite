@@ -25,14 +25,14 @@ export default async function DashboardPage() {
         >
           <span className="font-condensed text-xl uppercase tracking-tight">Admin panel</span>
           <span className="mt-1 block text-sm font-light text-brand-pale">
-            {scope.national ? "National admin: all chapters" : `Manage ${scope.chapters.length} chapter${scope.chapters.length === 1 ? "" : "s"}`}
+            {scope.national ? "NJSRS admin: all event data" : `Manage ${scope.chapters.length} event record${scope.chapters.length === 1 ? "" : "s"}`}
           </span>
         </Link>
       )}
 
       {registrations.length === 0 ? (
         <p className="font-light">
-          You aren&apos;t registered with any chapter yet. <TextLink href="/register">Register now</TextLink>.
+          You aren&apos;t registered for NJSRS yet. <TextLink href="/register">Register now</TextLink>.
         </p>
       ) : (
         <div className="space-y-4">
@@ -58,7 +58,7 @@ export default async function DashboardPage() {
       )}
 
       <p className="mt-10 text-sm font-light">
-        <TextLink href="/register">Register for another chapter</TextLink> ·{" "}
+        <TextLink href="/register">Register for NJSRS</TextLink> ·{" "}
         <TextLink href="/account">Account settings</TextLink>
       </p>
     </PageShell>

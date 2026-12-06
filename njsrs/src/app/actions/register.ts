@@ -192,11 +192,24 @@ async function finish(
     console.error("registration failed", err);
     return { error: "Something went wrong saving your registration. Please try again." };
   }
-  if (afterCommit) await afterCommit();
+  // Notifications are best-effort. A mail-provider failure must not turn a
+  // successful registration into a confusing form error after the DB commit.
+  if (afterCommit) {
+    try {
+      await afterCommit();
+    } catch (err) {
+      console.error("registration notification failed", err);
+    }
+  }
   const dashboard = `/dashboard/${chapter.slug}`;
   if (plan.kind === "new") {
     await createSession(plan.id);
-    await issueVerificationCode({ id: plan.id, email: plan.email }, chapter.email ?? undefined);
+    try {
+      await issueVerificationCode({ id: plan.id, email: plan.email }, chapter.email ?? undefined);
+    } catch (err) {
+      console.error("verification email failed", err);
+      return { error: "Your registration was saved, but we couldn't send the verification email. Use Resend code on the verification page." };
+    }
     redirect(`/verify?next=${encodeURIComponent(dashboard)}`);
   }
   redirect(dashboard);
@@ -224,6 +237,21 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   const focus = str(fd, "focus");
   const focusOther = str(fd, "focusOther", 200);
   const isTeam = bool(fd, "isTeam");
+  const mentorInvolved = bool(fd, "mentorInvolved");
+  const soa = {
+    studentSignature: str(fd, "soaStudentSignature", 160),
+    parentName: str(fd, "soaParentName", 160),
+    parentSignature: str(fd, "soaParentSignature", 160),
+    teacherName: str(fd, "soaTeacherName", 160),
+    teacherSignature: str(fd, "soaTeacherSignature", 160),
+    mentorInvolved,
+    mentorName: str(fd, "soaMentorName", 160),
+    mentorSignature: str(fd, "soaMentorSignature", 160),
+    studentContribution: text(fd, "soaStudentContribution", 5000),
+    outsideAssistance: text(fd, "soaOutsideAssistance", 5000),
+    aiDisclosure: text(fd, "soaAiDisclosure", 3000),
+  };
+  const photoReleaseOptOut = bool(fd, "photoReleaseOptOut");
 
   if (!GRADES.includes(grade as (typeof GRADES)[number])) errors.grade = "Select your grade.";
   if (!SHIRT_SIZES.includes(shirtSize as (typeof SHIRT_SIZES)[number])) errors.shirtSize = "Select your shirt size.";
@@ -251,6 +279,18 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   }
   if (!chapter.categories.includes(focus)) errors.focus = "Select a valid project category.";
   else if (focus === "Other" && !focusOther) errors.focusOther = "Describe the real-world focus.";
+  if (!soa.studentSignature) errors.soaStudentSignature = "Your electronic signature is required.";
+  if (!soa.parentName) errors.soaParentName = "A parent/guardian name is required.";
+  if (!soa.parentSignature) errors.soaParentSignature = "A parent/guardian signature is required.";
+  if (!soa.teacherName) errors.soaTeacherName = "A teacher name is required.";
+  if (!soa.teacherSignature) errors.soaTeacherSignature = "A teacher signature is required.";
+  if (!soa.studentContribution) errors.soaStudentContribution = "Describe your contribution.";
+  if (!soa.outsideAssistance) errors.soaOutsideAssistance = "Enter assistance details, or write N/A.";
+  if (!soa.aiDisclosure) errors.soaAiDisclosure = "Enter AI-use details, or write N/A.";
+  if (mentorInvolved && (!soa.mentorName || !soa.mentorSignature)) {
+    errors.soaMentorSignature = "Mentor name and signature are required when a mentor is involved.";
+  }
+  if (!photoReleaseOptOut) errors.photoReleaseOptOut = "Check this box to opt out of photo use.";
 
   // Team partner
   let partner:
@@ -318,14 +358,20 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
       isTeam ? 1 : 0
     ),
     stmt(
-      `INSERT INTO registrations (id, user_id, chapter_slug, role, school_id, project_id, data)
-       VALUES (?, ?, ?, 'student', ?, ?, ?)`,
+      `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data,
+         soa_student_signature, soa_parent_name, soa_parent_signature, soa_teacher_name, soa_teacher_signature,
+         soa_mentor_involved, soa_mentor_name, soa_mentor_signature, soa_student_contribution,
+         soa_outside_assistance, soa_ai_disclosure, soa_completed_at, photo_release_opt_out)
+       VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)`,
       newId(),
       userId,
       chapter.slug,
       schoolId,
       projectId,
-      JSON.stringify({ grade, shirtSize } satisfies StudentData)
+      JSON.stringify({ grade, shirtSize } satisfies StudentData),
+      soa.studentSignature, soa.parentName, soa.parentSignature, soa.teacherName, soa.teacherSignature,
+      soa.mentorInvolved ? 1 : 0, soa.mentorName || null, soa.mentorSignature || null, soa.studentContribution,
+      soa.outsideAssistance, soa.aiDisclosure, photoReleaseOptOut ? 1 : 0
     ),
   ];
   if (partner) {

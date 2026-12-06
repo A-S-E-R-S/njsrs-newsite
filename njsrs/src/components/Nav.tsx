@@ -3,9 +3,7 @@ import Image from "next/image";
 import { getAdminScope, getCurrentUser, isAnyAdmin } from "@/lib/auth";
 
 const navLinks = [
-  { href: "/competition", label: "Competition" },
-  // Temporarily hidden while Nationals is paused for this year.
-  { href: "/judging", label: "Judging" },
+  { href: "/competition", label: "Compete" },
   { href: "/donate", label: "Donate" },
   { href: "/about", label: "About" },
 ];
@@ -42,6 +40,12 @@ export default async function Nav() {
             </Link>
           ))}
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/register/judge"
+              className="inline-flex min-h-12 items-center justify-center border-2 border-brand px-4 font-condensed text-[17px] uppercase tracking-[0.02em] text-brand transition hover:bg-brand-pale sm:px-5 sm:text-[19px]"
+            >
+              Become a judge
+            </Link>
             {user ? (
               <>
                 {admin ? (

@@ -3,13 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, audit, batch, first, newId, run, stmt } from "@/lib/db";
-import { accountInviteEmail, appUrl, resetEmail, sendEmail, statusEmail } from "@/lib/email";
+import { accountInviteEmail, appUrl, paymentReminderEmail, projectRemovedEmail, resetEmail, sendEmail, statusEmail } from "@/lib/email";
 import { destroyAllSessions, findUserByEmail, issueResetLink, normalizeEmail, type User } from "@/lib/auth";
 import { adminForChapter, nationalAdmin } from "@/lib/admin";
 import { getChapter } from "@/lib/chapters";
 import type { JudgeData } from "@/lib/registrations";
 import { type ActionState, bool, isEmail, isISODate, str, text } from "@/lib/form";
 import { ROLE_LABELS, isStatus, type Role } from "@/lib/options";
+import { EVENT_DATES } from "@/lib/event";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 const DENIED: ActionState = { error: "You don't have permission to manage this chapter." };
@@ -255,9 +256,31 @@ export async function deleteRegistrationAction(_prev: ActionState, fd: FormData)
     else statements.push(stmt("UPDATE projects SET is_team = 0 WHERE id = ?", reg.project_id));
   }
   await batch(statements);
+  if (reg.role === "student") {
+    const chapter = await getChapter(ctx.slug);
+    await sendEmail(projectRemovedEmail(reg.email, reg.first_name, chapter?.shortName ?? "NJSRS", `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
+  }
   await audit(ctx.user.id, ctx.slug, `${reg.role}.delete`, reg.id, `${reg.first_name} (${reg.email})`);
   refreshChapter(ctx.slug);
   redirect(`/admin/${ctx.slug}/${reg.role === "sra" ? "sras" : `${reg.role}s`}`);
+}
+
+export async function sendPaymentRemindersAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const chapter = await getChapter(ctx.slug);
+  const rows = await all<{ id: string; email: string; first_name: string }>(
+    `SELECT r.id, u.email, u.first_name FROM registrations r JOIN users u ON u.id = r.user_id
+     WHERE r.chapter_slug = ? AND r.role = 'student' AND r.status NOT IN ('withdrawn','rejected') AND r.payment_received = 0`,
+    ctx.slug
+  );
+  for (const row of rows) {
+    await sendEmail(paymentReminderEmail(row.email, row.first_name, chapter?.shortName ?? "NJSRS", chapter?.paymentDeadline ?? EVENT_DATES.payment, `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
+    await run("UPDATE registrations SET payment_reminder_sent_at = CURRENT_TIMESTAMP WHERE id = ?", row.id);
+  }
+  await audit(ctx.user.id, ctx.slug, "payment.reminders", null, `${rows.length} reminders`);
+  refreshChapter(ctx.slug);
+  return { message: `Sent ${rows.length} payment reminder${rows.length === 1 ? "" : "s"}.` };
 }
 
 /** Email a set-password (new user) or reset-password (existing) link to someone in this chapter. */
@@ -481,12 +504,20 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
   if (contactEmail && !isEmail(contactEmail)) errors.push("Contact email isn't valid.");
   const site = optionalUrl(fd, "site", errors);
   const eventDate = optionalDate(fd, "eventDate", errors, "Event date");
+  const registrationOpenDate = optionalDate(fd, "registrationOpenDate", errors, "Registration opening date");
   const deadline = optionalDate(fd, "registrationDeadline", errors, "Registration deadline");
+  const judgingStart = optionalDate(fd, "preliminaryJudgingStart", errors, "Preliminary judging start");
+  const judgingEnd = optionalDate(fd, "preliminaryJudgingEnd", errors, "Preliminary judging end");
+  const paymentDeadline = optionalDate(fd, "paymentDeadline", errors, "Payment deadline");
+  const internalReviewDeadline = optionalDate(fd, "internalReviewDeadline", errors, "Internal review deadline");
+  const schedule = text(fd, "eventSchedule", 12000).split("\n").map((line) => line.split("|").map((part) => part.trim())).filter((parts) => parts.length >= 3 && parts[0] && parts[1] && parts[2]).slice(0, 12).map(([time, title, description]) => ({ time, title, description }));
   if (errors.length) return { error: errors.join(" ") };
 
   await run(
     `UPDATE chapters SET description = ?, about = ?, local_rules = ?, photos = ?, announcement = ?, contact_email = ?, site = ?, venue = ?,
-       founded = ?, event_date = ?, event_details = ?, registration_deadline = ?, student_fee = ?,
+       founded = ?, event_date = ?, event_details = ?, registration_open_date = ?, registration_deadline = ?,
+       preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?,
+       event_schedule = ?, special_awards = ?, student_fee = ?,
        updated_at = CURRENT_TIMESTAMP
      WHERE slug = ?`,
     description,
@@ -500,7 +531,14 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
     str(fd, "founded", 20) || null,
     eventDate,
     str(fd, "eventDetails", 200),
+    registrationOpenDate,
     deadline,
+    judgingStart,
+    judgingEnd,
+    paymentDeadline,
+    internalReviewDeadline,
+    JSON.stringify(schedule),
+    text(fd, "specialAwards", 5000) || null,
     str(fd, "studentFee", 100),
     ctx.slug
   );

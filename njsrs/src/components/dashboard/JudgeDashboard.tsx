@@ -8,6 +8,8 @@ import { updateJudgeDetailsAction, withdrawAction } from "@/app/actions/dashboar
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, DefinitionList, Field, Select, Textarea, dangerButtonClass } from "@/components/ui";
+import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
+import { EVENT_DEFAULT_ISO } from "@/lib/event";
 
 export default async function JudgeDashboard({ reg, chapter }: { reg: RegistrationRow; chapter: Chapter }) {
   const d = parseJSON<Partial<JudgeData>>(reg.data, {});
@@ -19,6 +21,9 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
 
   return (
     <>
+      <DeadlineNotice deadlines={[
+        { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Review your assignments and availability before the event." },
+      ]} />
       {reg.status === "pending" && (
         <Alert tone="warning">
           <strong className="font-medium">Thanks for volunteering!</strong> A {chapter.shortName} admin will review your

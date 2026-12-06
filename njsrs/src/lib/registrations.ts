@@ -47,6 +47,13 @@ export type RegistrationRow = {
   reviewed_at: string | null;
   created_at: string;
   updated_at: string;
+  soa_student_signature?: string | null;
+  soa_parent_signature?: string | null;
+  soa_teacher_signature?: string | null;
+  soa_mentor_involved?: number;
+  soa_mentor_signature?: string | null;
+  soa_completed_at?: string | null;
+  photo_release_opt_out?: number;
 };
 
 export type ProjectRow = {
