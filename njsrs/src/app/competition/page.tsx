@@ -27,6 +27,9 @@ export default async function CompetitionPage() {
 
       <section className="mt-10">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Timeline &amp; deadlines</p>
+        <p className="mt-3 border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium leading-[1.6]">
+          Firm deadline: registration, complete project information, signed SOA forms, and required materials are due by the configured registration deadline. No exceptions.
+        </p>
         <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
           <div className="relative min-w-[640px] px-6">
             <div className="absolute left-[10%] right-[10%] top-3 h-1 bg-brand" aria-hidden="true" />

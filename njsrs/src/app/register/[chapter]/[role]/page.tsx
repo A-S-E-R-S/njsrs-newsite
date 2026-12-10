@@ -9,6 +9,7 @@ import { Alert, PageShell, TextLink } from "@/components/ui";
 import StudentForm from "@/components/register/StudentForm";
 import SraForm from "@/components/register/SraForm";
 import JudgeForm from "@/components/register/JudgeForm";
+import { EVENT_DATES } from "@/lib/event";
 
 type Props = { params: Promise<{ chapter: string; role: string }> };
 
@@ -38,14 +39,15 @@ export default async function RegisterFormPage({ params }: Props) {
     sra: "Register as a Science Research Advisor",
     judge: "Register as a Judge",
   };
+  const registrationDeadlineLabel = chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration;
   const intros = {
     student: (
       <>
         Register to compete in the {chapter.fullName}. You must have a Science Research Advisor from your school
-        registered first.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
+        registered first. All student registration materials—including project details and the signed SOA—are due by {registrationDeadlineLabel} with no exceptions.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
       </>
     ),
-    sra: <>Each school must have an SRA before its students can register for the {chapter.fullName}. Register your school first.</>,
+    sra: <>Each school must have an SRA before its students can register for the {chapter.fullName}. Register your school first. Your school must finalize its student/project list by {registrationDeadlineLabel}; required materials are due by that date with no exceptions.</>,
     judge: <>Help evaluate student research projects at the {chapter.fullName}.</>,
   };
 
@@ -105,10 +107,11 @@ export default async function RegisterFormPage({ params }: Props) {
 
   return (
     <PageShell eyebrow={`${chapter.shortName} registration`} title={titles[role]} intro={intros[role]}>
-      {chapter.registrationDeadline && !existing && chapter.regOpen[role] && (
-        <p className="-mt-3 mb-6 text-sm font-medium text-brand">
-          Registration deadline: {formatDate(chapter.registrationDeadline)}
-        </p>
+      {!existing && chapter.regOpen[role] && (
+        <Alert tone="warning">
+          <strong className="font-medium">Firm deadline: {registrationDeadlineLabel}.</strong> Registration, project information,
+          required SOA signatures, and required materials must be submitted by this date. No exceptions.
+        </Alert>
       )}
       {prior?.status === "withdrawn" && chapter.regOpen[role] && (
         <div className="mb-6">

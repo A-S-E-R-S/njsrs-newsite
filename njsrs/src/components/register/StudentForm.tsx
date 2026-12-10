@@ -57,6 +57,11 @@ export default function StudentForm({
     <ActionForm action={registerStudentAction} className="space-y-8" scrollToError>
       <input type="hidden" name="chapter" value={chapterSlug} />
 
+      <Alert tone="warning">
+        This is a firm registration deadline. Your project information, complete electronic SOA, and all required
+        signatures must be submitted by the registration deadline with no exceptions.
+      </Alert>
+
       <Section title="About you">
         <AccountFields user={user} />
         <div className="grid gap-5 sm:grid-cols-2">
