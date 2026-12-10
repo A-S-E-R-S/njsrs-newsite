@@ -18,7 +18,7 @@ export default async function ChapterAdminLayout({
     { href: `/admin/${slug}/judges`, label: "Judges" },
     { href: `/admin/${slug}/judging`, label: "Judging" },
     { href: `/admin/${slug}/schools`, label: "Schools" },
-    { href: `/admin/${slug}/page`, label: "Chapter page" },
+    { href: `/admin/${slug}/page`, label: "NJSRS page" },
     { href: `/admin/${slug}/categories`, label: "Categories" },
     { href: `/admin/${slug}/settings`, label: "Settings" },
     { href: `/admin/${slug}/admins`, label: "Admins" },
@@ -29,13 +29,13 @@ export default async function ChapterAdminLayout({
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <p className="font-condensed text-lg uppercase tracking-tight text-brand">
-            {scope.national ? "National admin" : "Chapter admin"}
-            {!chapter.published && " · Draft chapter"}
+            {scope.national ? "NJSRS administrator" : "NJSRS event administrator"}
+            {!chapter.published && " · Draft event settings"}
           </p>
           <h1 className="text-3xl font-bold tracking-[-0.015em]">{chapter.fullName}</h1>
         </div>
-        <Link href={`/chapters/${slug}`} className="text-sm font-medium text-brand underline">
-          View public page →
+        <Link href="/competition" className="text-sm font-medium text-brand underline">
+          View public NJSRS page →
         </Link>
       </div>
       <AdminTabs tabs={tabs} />

@@ -33,7 +33,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
           </div>
           {!c.published && (
             <p className="text-sm text-amber-800">
-              This chapter is a draft, so nobody can register until a national admin publishes it.
+              NJSRS is currently unpublished, so nobody can register until a full NJSRS administrator publishes it.
             </p>
           )}
           <Field label="Judge availability options" hint="One per line. Judges pick one when they register. Leave empty to skip the question.">
@@ -43,7 +43,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
         </ActionForm>
       </Card>
 
-      <Card title="Chapter identity">
+      <Card title="NJSRS event identity">
         {scope.national ? (
           <ActionForm action={updateChapterIdentityAction} className="space-y-5">
             <input type="hidden" name="chapter" value={slug} />
@@ -85,16 +85,16 @@ export default async function ChapterSettingsPage({ params }: Props) {
               ]}
             />
             <p className="mt-4 text-xs font-light text-ink-soft">
-              Ask a national admin (contact@njsrs.org) to change these.
+              Ask a full NJSRS administrator to change these.
             </p>
           </>
         )}
       </Card>
 
       {scope.national && (
-        <Card title="Delete chapter">
+        <Card title="Delete event record">
           <p className="mb-4 text-sm font-light">
-            Only possible when the chapter has no registrations. Otherwise unpublish it.
+            Only possible when the event has no registrations. Otherwise unpublish it.
           </p>
           <ActionForm action={deleteChapterAction} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="chapter" value={slug} />

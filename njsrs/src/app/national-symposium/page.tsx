@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -14,6 +15,7 @@ const model = [
 ];
 
 export default function NationalSymposiumPage() {
+  redirect("/competition");
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Coming in 2027</p>

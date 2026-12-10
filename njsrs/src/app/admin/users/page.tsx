@@ -41,7 +41,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <thead className="border-b-2 border-brand-pale text-xs uppercase tracking-wide text-ink-soft">
           <tr>
             <th className="px-3 py-2">Name</th>
-            <th className="px-3 py-2">Admin of</th>
+            <th className="px-3 py-2">NJSRS access</th>
             <th className="px-3 py-2">Registrations</th>
           </tr>
         </thead>
@@ -55,7 +55,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <span className="block text-xs font-light">{u.email}</span>
                 {u.disabled ? <span className="text-xs text-red-700">Disabled</span> : null}
               </td>
-              <td className="px-3 py-2 text-xs">{u.is_national_admin ? "NATIONAL" : u.admin_of ?? "—"}</td>
+              <td className="px-3 py-2 text-xs">{u.is_national_admin ? "Full NJSRS access" : u.admin_of ? "NJSRS event access" : "—"}</td>
               <td className="px-3 py-2 text-xs">{u.regs ?? "—"}</td>
             </tr>
           ))}
@@ -66,7 +66,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-[-0.015em]">Users &amp; admins</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.015em]">Users &amp; administrators</h1>
       <Card title="Find a user">
         <form method="get" className="flex flex-wrap gap-3">
           <input name="q" defaultValue={q} placeholder="Name or email" className={`${inputClass} mt-0 w-72`} />
@@ -76,10 +76,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       </Card>
       <Card title={`Admins (${admins.length})`}>
         {table(admins)}
-        <p className="mt-3 text-xs font-light text-ink-soft">Add chapter admins from each chapter&apos;s Admins tab.</p>
+        <p className="mt-3 text-xs font-light text-ink-soft">Use the NJSRS event Administrators tab to grant event-level access.</p>
       </Card>
-      <Card title="Add a national admin">
-        <p className="mb-4 text-sm font-light">National admins can manage every chapter, create chapters and manage admins.</p>
+      <Card title="Add a full NJSRS administrator">
+        <p className="mb-4 text-sm font-light">Full NJSRS administrators can manage the entire event and administrator access.</p>
         <ActionForm action={addNationalAdminAction} className="space-y-4" resetOnSuccess>
           <Field label="Email" required>
             <Input name="email" type="email" required maxLength={254} />
@@ -92,7 +92,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <Input name="lastName" maxLength={80} />
             </Field>
           </div>
-          <SubmitButton className={secondaryButtonClass}>Add national admin</SubmitButton>
+          <SubmitButton className={secondaryButtonClass}>Add administrator</SubmitButton>
         </ActionForm>
       </Card>
     </div>

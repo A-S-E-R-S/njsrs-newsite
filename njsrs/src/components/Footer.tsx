@@ -28,11 +28,11 @@ export default async function Footer() {
           </p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              <a className="hover:underline" href="mailto:contact@njsrs.org">contact@njsrs.org</a>
+              <a className="hover:underline" href="mailto:contact@asers.org">contact@asers.org</a>
             </li>
             <li>
-              <a className="hover:underline" href="mailto:newjersey@njsrs.org">
-                newjersey@njsrs.org (NJ)
+              <a className="hover:underline" href="mailto:contact@asers.org">
+                contact@asers.org
               </a>
             </li>
             <li>

@@ -124,7 +124,7 @@ export default async function DonatePage() {
             ) : (
               <div className="border-2 border-t-0 border-dashed border-strip-border px-6 py-6 text-sm font-light">
                 Your organization here.{" "}
-                <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">
+                <a className="font-medium text-brand underline" href="mailto:contact@asers.org">
                   Become a {tier.name} sponsor
                 </a>
                 .

@@ -11,11 +11,11 @@ export default async function ChapterPageEditor({ params }: Props) {
   const { chapter: slug } = await params;
   const { chapter: c } = await requireChapterAdmin(slug);
   return (
-    <Card title="Public chapter page">
+    <Card title="Public NJSRS page">
       <p className="mb-6 text-sm font-light">
         Everything here appears on{" "}
-        <a href={`/chapters/${slug}`} className="text-brand underline">
-          njsrs.org/chapters/{slug}
+        <a href="/competition" className="text-brand underline">
+          nj.asers.org/competition
         </a>
         , on registration pages, and on registrants&apos; dashboards.
       </p>

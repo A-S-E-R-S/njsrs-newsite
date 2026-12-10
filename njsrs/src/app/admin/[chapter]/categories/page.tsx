@@ -12,7 +12,7 @@ export default async function ChapterCategoriesPage({ params }: Props) {
   return (
     <Card title="Project categories">
       <p className="text-sm font-light leading-relaxed">
-        Define the categories students can choose for this chapter. Put one category per line. Leave the field empty to use the national defaults.
+        Define the categories students can choose for NJSRS. Put one category per line. Leave the field empty to use the NJSRS defaults.
       </p>
       <ActionForm action={updateChapterCategoriesAction} className="mt-5 space-y-4">
         <input type="hidden" name="chapter" value={slug} />

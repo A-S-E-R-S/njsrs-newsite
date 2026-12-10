@@ -322,7 +322,7 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
         if (!cleanup) {
           // Deliberately vague: don't reveal whether this email has an account.
           errors.partnerEmail =
-            "We can't add this partner. They may already be registered with this chapter; ask them to check, or contact the chapter.";
+            "We can't add this partner. They may already be registered with NJSRS; ask them to check, or contact the NJSRS team.";
         } else {
           partner = { kind: "existing", id: existing.id };
           partnerCleanup = cleanup;

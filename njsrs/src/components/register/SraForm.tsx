@@ -57,7 +57,7 @@ export default function SraForm({
       )}
 
       <p className="text-sm font-light">
-        Each school needs a registered SRA before its students can sign up. A chapter admin reviews and approves
+        Each school needs a registered SRA before its students can sign up. An NJSRS administrator reviews and approves
         SRA registrations; once approved, you can approve your students and track their payments from your
         dashboard.
       </p>

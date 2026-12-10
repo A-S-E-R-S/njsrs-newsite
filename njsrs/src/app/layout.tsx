@@ -17,7 +17,7 @@ const ubuntuCondensed = Ubuntu_Condensed({
 });
 
 export const metadata: Metadata = {
-	metadataBase: new URL("https://njsrs.org"),
+	metadataBase: new URL("https://nj.asers.org"),
 	applicationName: "NJSRS",
 	creator: "New Jersey Science Research Symposium",
 	keywords: [
@@ -32,13 +32,13 @@ export const metadata: Metadata = {
 		template: "%s | NJSRS",
 	},
 	description:
-		"NJSRS is a student-led national network of high school research symposia where students present original work and receive feedback from scientists.",
+		"NJSRS is a student-led New Jersey science research symposium where students present original work and receive feedback from scientists.",
 	alternates: {
 		canonical: "/",
 	},
 	openGraph: {
 		type: "website",
-		url: "https://njsrs.org",
+		url: "https://nj.asers.org",
 		siteName: "NJSRS",
 		title: "NJSRS | High School Research Symposium",
 		description:
@@ -93,11 +93,11 @@ export default function RootLayout({
 							"@type": "Organization",
 							name: "New Jersey Science Research Symposium",
 							alternateName: "NJSRS",
-							url: "https://njsrs.org",
-							logo: "https://njsrs.org/njsrs-icon-only.png",
-							email: "contact@njsrs.org",
+							url: "https://nj.asers.org",
+							logo: "https://nj.asers.org/njsrs-icon-only.png",
+							email: "contact@asers.org",
 				description:
-							"A student-led national network of high school research symposia where students present original work and receive feedback from scientists.",
+							"A student-led New Jersey science research symposium where students present original work and receive feedback from scientists.",
 							sameAs: [],
 						}),
 					}}

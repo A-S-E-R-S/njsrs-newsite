@@ -4,7 +4,7 @@ import Image from "next/image";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "NJSRS is a student-run national network of science research symposia, founded to expand access to research competition, mentorship, and community.",
+    "NJSRS is a student-run New Jersey science research symposium focused on research competition, mentorship, and useful feedback.",
   alternates: { canonical: "/about" },
 };
 
@@ -99,8 +99,8 @@ export default function AboutPage() {
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Get in touch</h2>
       <p className="mt-3 font-light leading-[1.6]">
         Questions about competing, judging, or sponsoring NJSRS?{" "}
-        <a className="font-medium text-brand underline" href="mailto:contact@njsrs.org">
-          contact@njsrs.org
+        <a className="font-medium text-brand underline" href="mailto:contact@asers.org">
+          contact@asers.org
         </a>
       </p>
     </div>

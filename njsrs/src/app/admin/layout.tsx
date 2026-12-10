@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <aside className="grid gap-4 border-b-2 border-brand-pale pb-4 text-sm sm:grid-cols-2 lg:block lg:space-y-6 lg:border-0 lg:pb-0">
         <div>
           <p className="font-condensed text-lg uppercase tracking-tight text-brand">
-            {scope.national ? "National admin" : "Chapter admin"}
+            {scope.national ? "NJSRS administrator" : "NJSRS event administrator"}
           </p>
           <nav className="mt-1 flex flex-wrap gap-x-4 lg:mt-2 lg:block lg:space-y-1">
             <Link href="/admin" className="block py-1 hover:text-brand hover:underline">
@@ -22,11 +22,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
             {scope.national && (
               <>
-                <Link href="/admin/chapters/new" className="block py-1 hover:text-brand hover:underline">
-                  New chapter
-                </Link>
                 <Link href="/admin/users" className="block py-1 hover:text-brand hover:underline">
-                  Users &amp; admins
+                  Users &amp; administrators
                 </Link>
                 <Link href="/admin/activity" className="block py-1 hover:text-brand hover:underline">
                   Activity log
@@ -36,7 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </nav>
         </div>
         <div>
-          <p className="font-condensed text-lg uppercase tracking-tight text-brand">Chapters</p>
+          <p className="font-condensed text-lg uppercase tracking-tight text-brand">NJSRS</p>
           <nav className="mt-1 flex flex-wrap gap-x-4 lg:mt-2 lg:block lg:space-y-1">
             {chapters.map((c) => (
               <Link key={c.slug} href={`/admin/${c.slug}`} className="block py-1 hover:text-brand hover:underline">

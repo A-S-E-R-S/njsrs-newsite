@@ -50,7 +50,7 @@ export async function loginAction(_prev: ActionState, fd: FormData): Promise<Act
   if (!user || !user.password_hash || !ok) {
     return { error: "Incorrect email or password." };
   }
-  if (user.disabled) return { error: "This account has been disabled. Contact contact@njsrs.org." };
+  if (user.disabled) return { error: "This account has been disabled. Contact contact@asers.org." };
 
   await createSession(user.id);
   await run("UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?", user.id);

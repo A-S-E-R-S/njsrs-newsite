@@ -135,7 +135,7 @@ export function statusEmail(
       : `Update on your ${chapterName} ${roleLabel} registration`,
     text: approved
       ? `Hi ${firstName},\n\nYour ${roleLabel.toLowerCase()} registration for ${chapterName} has been approved.\n\nSee next steps on your dashboard:\n${dashboardUrl}`
-      : `Hi ${firstName},\n\nYour ${roleLabel.toLowerCase()} registration for ${chapterName} was not approved. If you think this is a mistake, please contact the chapter.\n\nDashboard:\n${dashboardUrl}`,
+      : `Hi ${firstName},\n\nYour ${roleLabel.toLowerCase()} registration for ${chapterName} was not approved. If you think this is a mistake, please contact the NJSRS team.\n\nDashboard:\n${dashboardUrl}`,
   };
 }
 
@@ -144,7 +144,7 @@ export function projectRemovedEmail(to: string, firstName: string, chapterName: 
     to,
     replyTo,
     subject: `Update on your ${chapterName} registration`,
-    text: `Hi ${firstName},\n\nYour project or registration was removed from ${chapterName}. This may happen when a school exceeds its project limit, required paperwork is missing, or payment was not received by the deadline.\n\nReview your dashboard or contact the chapter if you have questions:\n${dashboardUrl}`,
+    text: `Hi ${firstName},\n\nYour project or registration was removed from ${chapterName}. This may happen when a school exceeds its project limit, required paperwork is missing, or payment was not received by the deadline.\n\nReview your dashboard or contact the NJSRS team if you have questions:\n${dashboardUrl}`,
   };
 }
 

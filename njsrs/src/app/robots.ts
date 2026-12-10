@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/", "/_next/"],
     },
-    sitemap: "https://njsrs.org/sitemap.xml",
-    host: "https://njsrs.org",
+    sitemap: "https://nj.asers.org/sitemap.xml",
+    host: "https://nj.asers.org",
   };
 }

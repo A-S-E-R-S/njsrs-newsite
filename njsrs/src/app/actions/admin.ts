@@ -545,7 +545,7 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
   await audit(ctx.user.id, ctx.slug, "chapter.page");
   refreshChapter(ctx.slug);
   revalidatePath("/", "layout");
-  return { message: "Chapter page saved." };
+  return { message: "NJSRS page saved." };
 }
 
 export async function updateRegistrationSettingsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -595,7 +595,7 @@ export async function updateChapterCategoriesAction(_prev: ActionState, fd: Form
   revalidatePath(`/admin/${ctx.slug}/categories`);
   revalidatePath(`/register/${ctx.slug}/student`);
   revalidatePath(`/dashboard/${ctx.slug}`);
-  return { message: categories.length ? "Project categories saved." : "Categories cleared; the national defaults are now used." };
+  return { message: categories.length ? "Project categories saved." : "Categories cleared; the NJSRS defaults are now used." };
 }
 
 // ================================================================ national: chapters

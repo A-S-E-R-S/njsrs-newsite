@@ -33,7 +33,7 @@ export default async function AccountPage() {
             <SubmitButton>Save profile</SubmitButton>
           </ActionForm>
           <p className="mt-4 text-xs font-light text-ink-soft">
-            To change the email on your account, contact NJSRS at contact@njsrs.org.
+            To change the email on your account, contact NJSRS at contact@asers.org.
           </p>
         </Card>
 

@@ -15,8 +15,7 @@ export default async function AdminHome() {
     <div>
       <h1 className="text-3xl font-bold tracking-[-0.015em]">Admin overview</h1>
       <p className="mt-2 font-light">
-        {scope.national ? "All chapters." : "Chapters you manage."} Click a chapter to review registrations and edit
-        its page.
+        Review NJSRS registrations, event settings, judging, payments, and schools.
       </p>
 
       {scope.national && chapters.length > 1 && (
@@ -24,7 +23,7 @@ export default async function AdminHome() {
           {(["student", "sra", "judge"] as const).map((k) => (
             <div key={k} className="border-2 border-brand-pale p-4">
               <p className="font-condensed text-lg uppercase tracking-tight text-brand">
-                {k === "sra" ? "SRAs" : `${k}s`} (all chapters)
+                {k === "sra" ? "SRAs" : `${k}s`} (NJSRS)
               </p>
               <p className="mt-1 text-2xl font-bold">{total(k, "approved")}</p>
               <p className="text-xs font-light">approved · {total(k, "pending")} pending</p>
@@ -37,7 +36,7 @@ export default async function AdminHome() {
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b-2 border-brand text-xs uppercase tracking-wide text-ink-soft">
             <tr>
-              <th className="py-2 pr-3">Chapter</th>
+              <th className="py-2 pr-3">Event</th>
               <th className="px-3 py-2">Registration</th>
               <th className="px-3 py-2">Students</th>
               <th className="px-3 py-2">SRAs</th>
@@ -83,11 +82,6 @@ export default async function AdminHome() {
           </tbody>
         </table>
       </div>
-      {scope.national && (
-        <Link href="/admin/chapters/new" className="mt-6 inline-block font-medium text-brand underline">
-          + Create a chapter
-        </Link>
-      )}
     </div>
   );
 }

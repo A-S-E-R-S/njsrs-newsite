@@ -57,13 +57,13 @@ export default async function SraDashboard({
       ]} />
       {reg.status === "pending" && (
         <Alert tone="warning">
-          <strong className="font-medium">Awaiting admin approval.</strong> A {chapter.shortName} admin will review your
+          <strong className="font-medium">Awaiting NJSRS administrator approval.</strong> The NJSRS team will review your
           registration. You&apos;ll get an email once your account is approved, and then you can manage your
           students here. Students from your school can already register in the meantime.
         </Alert>
       )}
       {reg.status === "rejected" && (
-        <Alert tone="error">Your SRA registration was not approved. Please contact the chapter for details.</Alert>
+        <Alert tone="error">Your SRA registration was not approved. Please contact the NJSRS team for details.</Alert>
       )}
       {reg.status === "withdrawn" && <Alert tone="info">You withdrew this registration.</Alert>}
 
@@ -132,7 +132,7 @@ export default async function SraDashboard({
           {students.length === 0 ? (
             <p className="font-light">
               No students have registered yet. Share this link with them:{" "}
-              <span className="break-all font-medium">njsrs.org/register/{chapter.slug}/student</span>
+              <span className="break-all font-medium">nj.asers.org/register/{chapter.slug}/student</span>
             </p>
           ) : (
             <div className="-mx-5 overflow-x-auto sm:-mx-6">

@@ -146,7 +146,7 @@ export default async function StudentDashboard({
               />
               {active && (
                 <p className="mt-4 text-xs font-light text-ink-soft">
-                  Registration is closed, so project details are locked. Contact the chapter for changes.
+                  Registration is closed, so project details are locked. Contact the NJSRS team for changes.
                 </p>
               )}
             </>
@@ -157,7 +157,7 @@ export default async function StudentDashboard({
       {active && (
         <Card title="Withdraw">
           <p className="mb-4 text-sm font-light">
-            Can&apos;t attend? Withdrawing lets your advisor and the chapter know. Your partner&apos;s registration is
+            Can&apos;t attend? Withdrawing lets your advisor and the NJSRS team know. Your partner&apos;s registration is
             not affected.
           </p>
           <ActionForm action={withdrawAction}>

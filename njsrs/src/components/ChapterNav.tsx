@@ -8,7 +8,7 @@ export default function ChapterNav({ chapter }: { chapter: Chapter }) {
         <Link href={`/chapters/${chapter.slug}`} className="mr-auto font-condensed text-lg uppercase tracking-tight text-brand">
           {chapter.shortName}
         </Link>
-        <nav aria-label={`${chapter.shortName} chapter navigation`} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-ink-soft">
+        <nav aria-label={`${chapter.shortName} event navigation`} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-ink-soft">
           <Link href={`/chapters/${chapter.slug}`} className="hover:text-brand">Overview</Link>
           <Link href={`/chapters/${chapter.slug}/event`} className="hover:text-brand">Event</Link>
           <Link href={`/chapters/${chapter.slug}/rules`} className="hover:text-brand">Rules</Link>

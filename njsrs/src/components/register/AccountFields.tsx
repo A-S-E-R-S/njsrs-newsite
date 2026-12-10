@@ -30,7 +30,7 @@ export default function AccountFields({
           <strong className="font-medium">
             {user.firstName} {user.lastName}
           </strong>{" "}
-          ({user.email}). Your existing login will work for this chapter too.
+          ({user.email}). Your existing login will work for NJSRS too.
         </div>
         {phone}
       </div>

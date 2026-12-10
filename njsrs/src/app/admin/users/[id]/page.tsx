@@ -53,8 +53,8 @@ export default async function UserDetailPage({ params }: Props) {
             ["Password", u.password_hash ? "Set" : "Not set (invited)"],
             ["Created", u.created_at],
             ["Last login", u.last_login_at],
-            ["National admin", u.is_national_admin ? "Yes" : "No"],
-            ["Chapter admin of", adminOf.map((a) => a.chapter_slug).join(", ")],
+            ["Full NJSRS administrator", u.is_national_admin ? "Yes" : "No"],
+            ["NJSRS event administrator", adminOf.map((a) => a.chapter_slug).join(", ")],
             ["Status", u.disabled ? "Disabled" : "Active"],
           ]}
         />
@@ -98,7 +98,7 @@ export default async function UserDetailPage({ params }: Props) {
                   className={u.is_national_admin ? dangerButtonClass : smallButtonClass}
                   confirm={u.is_national_admin ? "Revoke national admin?" : "Grant national admin (full access to every chapter)?"}
                 >
-                  {u.is_national_admin ? "Revoke national admin" : "Make national admin"}
+                  {u.is_national_admin ? "Revoke full access" : "Grant full NJSRS access"}
                 </SubmitButton>
               </ActionForm>
             )}

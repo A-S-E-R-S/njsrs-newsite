@@ -1,4 +1,5 @@
 import { requireNationalAdmin } from "@/lib/admin";
+import { redirect } from "next/navigation";
 import { createChapterAction } from "@/app/actions/admin";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
@@ -6,6 +7,7 @@ import { Card, Field, Input } from "@/components/ui";
 
 export default async function NewChapterPage() {
   await requireNationalAdmin();
+  redirect("/admin");
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-[-0.015em]">New chapter</h1>

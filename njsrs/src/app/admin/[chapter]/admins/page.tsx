@@ -14,13 +14,13 @@ export default async function ChapterAdminsPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <Card title={`${chapter.shortName} admins`}>
+      <Card title="NJSRS administrators">
         <p className="mb-4 text-sm font-light">
-          Chapter admins can review registrations, edit the chapter page and change registration settings for{" "}
-          {chapter.shortName} only. National admins can manage every chapter.
+          Event administrators can review registrations, edit NJSRS settings, and manage the event. Full NJSRS
+          administrators can manage all administrator access.
         </p>
         {admins.length === 0 ? (
-          <p className="text-sm font-light">No chapter admins yet.</p>
+          <p className="text-sm font-light">No NJSRS event administrators yet.</p>
         ) : (
           <ul className="divide-y divide-brand-pale text-sm">
             {admins.map((a) => (
@@ -38,7 +38,7 @@ export default async function ChapterAdminsPage({ params }: Props) {
                     fields={{ chapter: slug, userId: a.user_id }}
                     label="Remove"
                     className={dangerButtonClass}
-                    confirm={`Remove ${a.first_name} ${a.last_name} as a ${chapter.shortName} admin?`}
+                    confirm={`Remove ${a.first_name} ${a.last_name} as an NJSRS administrator?`}
                   />
                 )}
               </li>
@@ -68,7 +68,7 @@ export default async function ChapterAdminsPage({ params }: Props) {
           </ActionForm>
         </Card>
       ) : (
-        <p className="text-sm font-light">To add or remove admins, contact a national admin at contact@njsrs.org.</p>
+        <p className="text-sm font-light">Only a full NJSRS administrator can add or remove administrators.</p>
       )}
     </div>
   );

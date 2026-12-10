@@ -26,7 +26,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
       ]} />
       {reg.status === "pending" && (
         <Alert tone="warning">
-          <strong className="font-medium">Thanks for volunteering!</strong> A {chapter.shortName} admin will review your
+          <strong className="font-medium">Thanks for volunteering!</strong> An NJSRS administrator will review your
           registration and email you once you&apos;re approved.
         </Alert>
       )}
@@ -43,7 +43,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
       {reg.status === "approved" && (
         <Card title="Judging assignments">
           {assignments.length === 0 ? (
-            <p className="text-sm font-light">No projects have been assigned yet. Your chapter will add them when the event schedule is ready.</p>
+            <p className="text-sm font-light">No projects have been assigned yet. The NJSRS team will add them when the event schedule is ready.</p>
           ) : (
             <div className="space-y-6">
               {assignments.map((assignment) => {
@@ -95,7 +95,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
           ]}
         />
         <p className="mt-4 text-xs font-light text-ink-soft">
-          Need to change something else? Email {chapter.email ?? "the chapter"}.
+          Need to change something else? Email {chapter.email ?? "the NJSRS team"}.
         </p>
       </Card>
 
