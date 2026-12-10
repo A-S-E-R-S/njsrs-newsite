@@ -10,6 +10,7 @@ import {
 } from "@/lib/registrations";
 import {
   sraSetPaymentAction,
+  sraSetSchoolPaymentAction,
   sraSetStudentStatusAction,
   updateSraTitleAction,
   withdrawAction,
@@ -21,7 +22,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, Field, Input, StatusBadge, dangerButtonClass, secondaryButtonClass, smallButtonClass } from "@/components/ui";
 import { EVENT_DEFAULT_ISO, SCHOOL_PROJECT_LIMIT } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
-import { documentStatusForRegistrations } from "@/lib/documents";
+import { documentProgressForRegistrations, documentStatusForRegistrations } from "@/lib/documents";
 
 export default async function SraDashboard({
   user,
@@ -43,12 +44,16 @@ export default async function SraDashboard({
   const order = { pending: 0, approved: 1, rejected: 2, withdrawn: 3 };
   const sorted = [...students].sort((a, b) => order[a.status] - order[b.status]);
   const documentStatuses = await documentStatusForRegistrations(students.map((student) => student.registration_id));
+  const documentProgress = await documentProgressForRegistrations(students.map((student) => student.registration_id));
   const counts = {
     total: students.filter((s) => s.status !== "withdrawn").length,
     pending: students.filter((s) => s.status === "pending").length,
     approved: students.filter((s) => s.status === "approved").length,
     paid: students.filter((s) => s.payment_received && s.status !== "withdrawn").length,
   };
+  const activeStudentCount = students.filter((student) => student.status !== "withdrawn" && student.status !== "rejected").length;
+  const feePerStudent = Number((chapter.studentFee ?? "").replace(/[^0-9.]/g, "")) || 0;
+  const requiredFee = feePerStudent * activeStudentCount;
 
   return (
     <>
@@ -132,6 +137,16 @@ export default async function SraDashboard({
               <strong className="font-medium">{counts.paid}</strong> paid
             </span>
           </div>
+          <div className="mb-5 border-2 border-brand-pale bg-strip p-4">
+            <p className="font-medium">School payment</p>
+            <p className="mt-1 text-sm font-light">Required fee: {chapter.studentFee || "configured student fee"} × {activeStudentCount} active student{activeStudentCount === 1 ? "" : "s"} = <strong className="font-medium">{requiredFee ? `$${requiredFee.toFixed(2)}` : "the configured total"}</strong>.</p>
+            <p className="mt-1 text-xs font-light">Collect payment from your students and mark the school paid as one school-level record. If a student does not pay, remove that student before the deadline.</p>
+            <ActionForm action={sraSetSchoolPaymentAction} className="mt-3 flex flex-wrap items-end gap-3">
+              <input type="hidden" name="chapter" value={chapter.slug} /><input type="hidden" name="schoolId" value={reg.school_id ?? ""} /><input type="hidden" name="paid" value="1" />
+              <Field label="Payment note"><Input name="paymentNotes" placeholder="Check number or date" maxLength={500} /></Field>
+              <SubmitButton className={smallButtonClass}>Mark school paid</SubmitButton>
+            </ActionForm>
+          </div>
           {students.length === 0 ? (
             <p className="font-light">
               No students have registered yet. Share this link with them:{" "}
@@ -197,6 +212,7 @@ export default async function SraDashboard({
                         </td>
                         <td className="px-3 py-3 text-xs">
                           {documentStatuses[s.registration_id] ? `${documentStatuses[s.registration_id].submitted}/${documentStatuses[s.registration_id].required} required` : "—"}
+                          {documentProgress[s.registration_id]?.map((item) => <span key={item.name} className={`block ${item.required && !item.status ? "text-red-700" : "text-ink-soft"}`}>{item.name}: {item.status === "accepted" ? "accepted" : item.status ? "submitted" : item.required ? "missing" : "optional"}</span>)}
                         </td>
                         <td className="space-x-2 space-y-1 px-3 py-3">
                           {s.status === "pending" && (

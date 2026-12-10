@@ -116,6 +116,7 @@ export default async function RegisterFormPage({ params }: Props) {
           required SOA signatures, and required materials must be submitted by this date. No exceptions.
         </Alert>
       )}
+      {!existing && <p className="mt-4 text-sm font-light">Each person may have only one active role for this NJSRS event: student, SRA, or judge. Withdraw the current registration before applying for a different role.</p>}
       {prior?.status === "withdrawn" && chapter.regOpen[role] && (
         <div className="mb-6">
           <Alert tone="info">

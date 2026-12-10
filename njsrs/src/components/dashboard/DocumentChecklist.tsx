@@ -21,7 +21,8 @@ export default function DocumentChecklist({
       </Alert>
       <div className="mt-5 space-y-4">
         {requirements.map((requirement) => {
-          const document = documents.find((item) => item.requirement_id === requirement.id);
+          const matchingDocuments = documents.filter((item) => item.requirement_id === requirement.id);
+          const document = matchingDocuments[matchingDocuments.length - 1];
           const accept = requirement.allowed_extensions.split(",").map((ext) => `.${ext.trim()}`).join(",");
           return (
             <div key={requirement.id} className="border-2 border-brand-pale p-4">
@@ -33,15 +34,16 @@ export default function DocumentChecklist({
                 </div>
                 {document && <span className={`border px-2 py-1 text-xs font-medium ${document.status === "accepted" ? "border-green-700 bg-green-50 text-green-900" : "border-brand-pale bg-strip text-brand"}`}>{documentStatus(document)}</span>}
               </div>
-              {document && <>{document.source_url ? <a href={document.source_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm text-brand underline">Open submitted Google Slides link</a> : <p className="mt-3 text-xs font-light">{document.original_name}</p>}{document.review_notes && <p className="mt-3 border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm"><strong className="font-medium">Admin feedback:</strong> {document.review_notes}</p>}</>}
-              {(!document || document.status === "needs_revision" || document.status === "rejected") && (
+              {matchingDocuments.length > 0 && <div className="mt-3 space-y-1">{matchingDocuments.map((item) => item.source_url ? <a key={item.id} href={item.source_url} target="_blank" rel="noreferrer" className="block text-sm text-brand underline">Open submitted Google Slides link</a> : <p key={item.id} className="text-xs font-light">{item.original_name}</p>)}</div>}
+              {document?.review_notes && <p className="mt-3 border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm"><strong className="font-medium">Admin feedback:</strong> {document.review_notes}</p>}
+              {(!document || document.status === "needs_revision" || document.status === "rejected" || matchingDocuments.length < requirement.max_files) && (
                 <ActionForm action={uploadDocumentAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
                   <input type="hidden" name="chapter" value={chapterSlug} />
                   <input type="hidden" name="requirementId" value={requirement.id} />
                   {requirement.input_type === "link" ? <label className="min-w-0 flex-1 text-sm font-medium">Google Slides link
                     <input name="sourceUrl" type="url" placeholder="https://docs.google.com/presentation/..." required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" />
                   </label> : <label className="min-w-0 flex-1 text-sm font-medium">Choose file
-                    <input name="file" type="file" accept={accept} required={!!requirement.required && !document} className="mt-2 block w-full text-sm" />
+                    <input name="file" type="file" multiple={requirement.max_files > 1} accept={accept} required={!!requirement.required && !document} className="mt-2 block w-full text-sm" />
                   </label>}
                   {document && <label className="min-w-0 flex-1 text-sm font-medium">What I changed
                     <textarea name="studentComment" rows={2} required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" placeholder="Explain what you fixed." />

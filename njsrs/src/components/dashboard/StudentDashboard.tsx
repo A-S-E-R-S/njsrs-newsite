@@ -44,7 +44,7 @@ export default async function StudentDashboard({
     reg.project_id ? getTeammates(reg.project_id, user.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
     reg.school_id ? first<{ name: string; town: string }>("SELECT name, town FROM schools WHERE id = ?", reg.school_id) : null,
-    listDocumentRequirements(chapter.slug, "student", reg.fair_selected ? "finalist" : "registration"),
+    listDocumentRequirements(chapter.slug, "student", reg.fair_selected ? "all" : "registration"),
     listUserDocuments(user.id, chapter.slug),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";

@@ -200,6 +200,18 @@ export async function sraSetPaymentAction(_prev: ActionState, fd: FormData): Pro
   return {};
 }
 
+export async function sraSetSchoolPaymentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapterSlug = str(fd, "chapter");
+  const loaded = await loadApprovedSra(chapterSlug);
+  if ("error" in loaded) return { error: loaded.error };
+  if (str(fd, "schoolId") !== loaded.schoolId) return { error: "That school is not linked to your SRA account." };
+  const result = await run("UPDATE schools SET payment_received = 1, payment_received_at = CURRENT_TIMESTAMP, payment_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ?", text(fd, "paymentNotes", 500), loaded.schoolId, chapterSlug);
+  if (!result.meta.changes) return { error: "School not found." };
+  await audit(loaded.user.id, chapterSlug, "school.payment.received", loaded.schoolId, "by SRA");
+  refresh(chapterSlug);
+  return { message: "School payment marked received." };
+}
+
 export async function updateSraTitleAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const chapterSlug = str(fd, "chapter");
   const { reg } = await loadOwn(chapterSlug);

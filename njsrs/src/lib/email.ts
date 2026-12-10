@@ -157,6 +157,15 @@ export function paymentReminderEmail(to: string, firstName: string, chapterName:
   };
 }
 
+export function schoolPaymentReminderEmail(to: string, firstName: string, schoolName: string, studentCount: number, dueDate: string, dashboardUrl: string, replyTo?: string): Message {
+  return {
+    to,
+    replyTo,
+    subject: `Payment reminder for ${schoolName} · NJSRS`,
+    text: `Hi ${firstName},\n\n${schoolName} currently has ${studentCount} active NJSRS student registration${studentCount === 1 ? "" : "s"}. Please collect and submit the school payment by ${dueDate}. If a student does not pay, remove that student before the deadline.\n\nReview your school dashboard:\n${dashboardUrl}`,
+  };
+}
+
 export function newStudentForSraEmail(
   to: string,
   sraFirstName: string,

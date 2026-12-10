@@ -100,6 +100,11 @@ export default async function AwardsAdminPage({ params }: Props) {
             <div className="sm:col-span-2"><SubmitButton>Add special award</SubmitButton></div>
           </ActionForm>
         </div>
+        <div className="mt-6 border-t-2 border-brand-pale pt-5">
+          <h3 className="font-bold">Award export</h3>
+          <p className="mt-1 text-sm font-light">The backend can export award and judging-result data as CSV for review. Canva/PDF template generation is not enabled yet.</p>
+          <button type="button" disabled className="mt-3 cursor-not-allowed border-2 border-brand-pale px-4 py-2 text-sm font-medium text-ink-soft">Export awards (work in progress)</button>
+        </div>
       </Card>
     </div>
   );

@@ -59,7 +59,7 @@ export async function getChapterCounts(slug: string): Promise<ChapterCounts> {
   const counts = { student: empty(), sra: empty(), judge: empty(), paid: 0, schools: 0 } as ChapterCounts;
   for (const r of rows) counts[r.role][r.status] = r.n;
   const paid = await first<{ n: number }>(
-    "SELECT COUNT(*) AS n FROM registrations WHERE chapter_slug = ? AND role = 'student' AND payment_received = 1 AND status != 'withdrawn'",
+    "SELECT COUNT(*) AS n FROM schools WHERE chapter_slug = ? AND payment_received = 1",
     slug
   );
   const schools = await first<{ n: number }>("SELECT COUNT(*) AS n FROM schools WHERE chapter_slug = ?", slug);
@@ -125,7 +125,7 @@ export async function listRegistrations(slug: string, role: Role, f: ListFilters
     `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
-            r.school_id, s.name AS school_name, s.town AS school_town,
+            r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
             r.project_id, p.title AS project_title, p.description AS project_description,
             p.project_code, p.domains AS project_domains, p.methods AS project_methods,
             p.focus AS project_focus, p.focus_other AS project_focus_other, p.is_team
@@ -145,7 +145,7 @@ export async function getRegistrationForAdmin(slug: string, id: string): Promise
     `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
-            r.school_id, s.name AS school_name, s.town AS school_town,
+            r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
             r.project_id, p.title AS project_title, p.description AS project_description,
             p.project_code, p.domains AS project_domains, p.methods AS project_methods,
             p.focus AS project_focus, p.focus_other AS project_focus_other, p.is_team
@@ -168,6 +168,9 @@ export type SchoolSummary = {
   approved_sras: number;
   students: number;
   approved_students: number;
+  payment_received: number;
+  payment_received_at: string | null;
+  payment_notes: string;
 };
 
 export async function listSchools(slug: string): Promise<SchoolSummary[]> {
@@ -176,7 +179,8 @@ export async function listSchools(slug: string): Promise<SchoolSummary[]> {
        (SELECT COUNT(*) FROM registrations r WHERE r.school_id = s.id AND r.role = 'sra' AND r.status != 'withdrawn') AS sras,
        (SELECT COUNT(*) FROM registrations r WHERE r.school_id = s.id AND r.role = 'sra' AND r.status = 'approved') AS approved_sras,
        (SELECT COUNT(*) FROM registrations r WHERE r.school_id = s.id AND r.role = 'student' AND r.status != 'withdrawn') AS students,
-       (SELECT COUNT(*) FROM registrations r WHERE r.school_id = s.id AND r.role = 'student' AND r.status = 'approved') AS approved_students
+       (SELECT COUNT(*) FROM registrations r WHERE r.school_id = s.id AND r.role = 'student' AND r.status = 'approved') AS approved_students,
+       s.payment_received, s.payment_received_at, s.payment_notes
      FROM schools s WHERE s.chapter_slug = ? ORDER BY s.name`,
     slug
   );

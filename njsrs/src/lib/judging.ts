@@ -37,6 +37,7 @@ export type JudgeAssignment = {
   score_json: string | null;
   comments: string | null;
   submitted_at: number | null;
+  rank_choice: number | null;
 };
 
 export async function listJudgingRounds(slug: string): Promise<JudgingRound[]> {
@@ -72,7 +73,7 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
     `SELECT a.id, a.round_id, j.name AS round_name, j.format, a.room, a.session_label, a.order_index,
             u.first_name || ' ' || u.last_name AS judge_name,
             p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS project_category,
-            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at
+            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice
      FROM judge_assignments a
      JOIN judging_rounds j ON j.id = a.round_id
      JOIN registrations jr ON jr.id = a.judge_registration_id
@@ -91,7 +92,7 @@ export async function listRoundAssignments(slug: string, roundId: string): Promi
     `SELECT a.id, a.round_id, j.name AS round_name, j.format, a.room, a.session_label, a.order_index,
             u.first_name || ' ' || u.last_name AS judge_name,
             p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS project_category,
-            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at
+            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice
      FROM judge_assignments a
      JOIN judging_rounds j ON j.id = a.round_id
      JOIN registrations jr ON jr.id = a.judge_registration_id
@@ -107,4 +108,36 @@ export async function listRoundAssignments(slug: string, roundId: string): Promi
 
 export function scoreMap(value: string | null): Record<string, number> {
   return parseJSON<Record<string, number>>(value, {});
+}
+
+export type RoundResult = { projectId: string; projectTitle: string; projectCode: string | null; judgeCount: number; submittedCount: number; robustMean: number | null; median: number | null; rankMedian: number | null; tied: boolean };
+
+/** Transparent scoring summary: trim one high and one low total when four or more judges score a project. */
+export async function listRoundResults(slug: string, roundId: string): Promise<RoundResult[]> {
+  const assignments = await listRoundAssignments(slug, roundId);
+  const grouped = new Map<string, { title: string; code: string | null; totals: number[]; ranks: number[]; judgeCount: number }>();
+  for (const assignment of assignments) {
+    const scores = scoreMap(assignment.score_json);
+    const values = JUDGING_CRITERIA.map(([key]) => scores[key]).filter((value): value is number => Number.isFinite(value));
+    if (!grouped.has(assignment.project_id)) grouped.set(assignment.project_id, { title: assignment.project_title, code: assignment.project_code, totals: [], ranks: [], judgeCount: 0 });
+    const project = grouped.get(assignment.project_id)!;
+    project.judgeCount += 1;
+    if (values.length === JUDGING_CRITERIA.length) project.totals.push(values.reduce((sum, value) => sum + value, 0));
+    if (assignment.rank_choice) project.ranks.push(assignment.rank_choice);
+  }
+  const results = Array.from(grouped.entries()).map(([projectId, project]) => {
+    const sorted = [...project.totals].sort((a, b) => a - b);
+    const trimmed = sorted.length >= 4 ? sorted.slice(1, -1) : sorted;
+    const robustMean = trimmed.length ? trimmed.reduce((sum, value) => sum + value, 0) / trimmed.length : null;
+    const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
+    const ranks = [...project.ranks].sort((a, b) => a - b);
+    const rankMedian = ranks.length ? ranks[Math.floor(ranks.length / 2)] : null;
+    return { projectId, projectTitle: project.title, projectCode: project.code, judgeCount: project.judgeCount, submittedCount: project.totals.length, robustMean, median, rankMedian, tied: false };
+  }).sort((a, b) => (b.robustMean ?? -1) - (a.robustMean ?? -1));
+  for (let i = 1; i < results.length; i++) {
+    const previous = results[i - 1].robustMean;
+    const current = results[i].robustMean;
+    if (previous !== null && current !== null && Math.abs(previous - current) < 0.01) { results[i - 1].tied = true; results[i].tied = true; }
+  }
+  return results;
 }

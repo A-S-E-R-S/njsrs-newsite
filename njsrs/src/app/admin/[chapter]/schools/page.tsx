@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listSchools, requireChapterAdmin } from "@/lib/admin";
-import { addSchoolAction, deleteSchoolAction, mergeSchoolAction, updateSchoolAction } from "@/app/actions/admin";
+import { addSchoolAction, deleteSchoolAction, mergeSchoolAction, setSchoolPaymentAction, updateSchoolAction } from "@/app/actions/admin";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
 import SubmitButton from "@/components/SubmitButton";
@@ -26,13 +26,14 @@ export default async function SchoolsAdminPage({ params }: Props) {
               <th className="px-3 py-2">School</th>
               <th className="px-3 py-2">SRAs</th>
               <th className="px-3 py-2">Students</th>
+              <th className="px-3 py-2">Payment</th>
               <th className="px-3 py-2">Manage</th>
             </tr>
           </thead>
           <tbody>
             {schools.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-3 py-6 text-center font-light">
+                <td colSpan={5} className="px-3 py-6 text-center font-light">
                   No schools yet.
                 </td>
               </tr>
@@ -43,6 +44,13 @@ export default async function SchoolsAdminPage({ params }: Props) {
                   <span className="font-medium">{s.name}</span>
                   {s.town && <span className="block text-xs font-light">{s.town}</span>}
                   {s.sras === 0 && <span className="block text-xs text-amber-700">No active SRA: students can&apos;t select it</span>}
+                </td>
+                <td className="px-3 py-3">
+                  <ActionForm action={setSchoolPaymentAction} className="space-y-2">
+                    <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="schoolId" value={s.id} /><input type="hidden" name="paid" value={s.payment_received ? "0" : "1"} />
+                    <SubmitButton className={s.payment_received ? "border-2 border-green-700 bg-green-50 px-2 py-1 text-xs font-medium text-green-800" : smallButtonClass}>{s.payment_received ? "✓ School paid" : "Mark school paid"}</SubmitButton>
+                  </ActionForm>
+                  {s.payment_notes && <p className="mt-1 text-xs font-light">{s.payment_notes}</p>}
                 </td>
                 <td className="px-3 py-3">
                   <Link href={`/admin/${slug}/sras?school=${s.id}`} className="text-brand underline">

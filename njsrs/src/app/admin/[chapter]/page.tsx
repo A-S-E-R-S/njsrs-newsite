@@ -39,7 +39,7 @@ export default async function ChapterOverview({ params }: Props) {
 
       <div className="grid gap-4 text-sm sm:grid-cols-3">
         <p className="border-l-4 border-brand-pale pl-3">
-          <span className="font-medium">{counts.paid}</span> student fees received
+          <span className="font-medium">{counts.paid}</span> schools marked paid
         </p>
         <p className="border-l-4 border-brand-pale pl-3">
           <span className="font-medium">{counts.schools}</span> schools
@@ -55,7 +55,7 @@ export default async function ChapterOverview({ params }: Props) {
             ["Review people", "Approve SRAs and judges, then review student registrations.", `/admin/${slug}/sras`],
             ["Track payments", "Check student fees and send payment reminders.", `/admin/${slug}/students`],
             ["Run judging", "Create rounds, assign judges, and review evaluations.", `/admin/${slug}/judging`],
-            ["Set up the event", "Edit dates, schedule, sponsors, awards, and public content.", `/admin/${slug}/settings`],
+            ["Set up the event", "Edit dates, schedule, sponsors, awards, documents, and public content.", `/admin/${slug}/page`],
           ].map(([title, description, href]) => (
             <Link key={title} href={href} className="border-2 border-brand-pale p-4 transition hover:border-brand hover:bg-strip">
               <p className="font-medium text-brand">{title} →</p>

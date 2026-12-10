@@ -13,13 +13,13 @@ export async function uploadDocumentAction(_prev: ActionState, fd: FormData): Pr
   const user = await getCurrentUser();
   const chapterSlug = typeof fd.get("chapter") === "string" ? String(fd.get("chapter")) : "";
   const requirementId = typeof fd.get("requirementId") === "string" ? String(fd.get("requirementId")) : "";
-  const file = fd.get("file");
+  const files = fd.getAll("file").filter((value): value is File => value instanceof File && value.size > 0);
   if (!user || !chapterSlug || !requirementId) return { error: "Choose a document requirement and sign in first." };
   const chapter = await getChapter(chapterSlug);
   if (!chapter) return { error: "That event could not be found." };
   const userId = user.id;
-  const requirement = await first<{ id: string; max_bytes: number; allowed_extensions: string; active: number; input_type: string }>(
-    "SELECT id, max_bytes, allowed_extensions, active, input_type FROM document_requirements WHERE id = ? AND chapter_slug = ? AND active = 1",
+  const requirement = await first<{ id: string; max_bytes: number; allowed_extensions: string; active: number; input_type: string; max_files: number; total_max_bytes: number }>(
+    "SELECT id, max_bytes, allowed_extensions, active, input_type, max_files, total_max_bytes FROM document_requirements WHERE id = ? AND chapter_slug = ? AND active = 1",
     requirementId, chapterSlug
   );
   if (!requirement) return { error: "That document requirement is no longer active. Refresh the page." };
@@ -27,34 +27,49 @@ export async function uploadDocumentAction(_prev: ActionState, fd: FormData): Pr
   if (requirement.input_type === "link") {
     if (!/^https:\/\/(docs\.google\.com|drive\.google\.com)\//i.test(link)) return { error: "Enter a Google Slides or Google Drive link using https://." };
   } else {
-    if (!(file instanceof File) || file.size === 0) return { error: "Choose a file to upload." };
-    const extension = file.name.toLowerCase().split(".").pop() ?? "";
     const allowed = requirement.allowed_extensions.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
-    if (!allowed.includes(extension)) return { error: `Upload one of these file types: ${allowed.join(", ")}.` };
+    if (!files.length) return { error: "Choose a file to upload." };
+    if (files.length > requirement.max_files) return { error: `Upload no more than ${requirement.max_files} file${requirement.max_files === 1 ? "" : "s"} for this requirement.` };
     const maxBytes = requirement.max_bytes || MAX_FALLBACK_BYTES;
-    if (file.size > maxBytes) return { error: `That file is too large. The limit is ${Math.round(maxBytes / (1024 * 1024))} MB.` };
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > requirement.total_max_bytes) return { error: `These files exceed the total limit of ${Math.round(requirement.total_max_bytes / (1024 * 1024))} MB.` };
+    for (const file of files) {
+      const extension = file.name.toLowerCase().split(".").pop() ?? "";
+      if (!allowed.includes(extension)) return { error: `Upload one of these file types: ${allowed.join(", ")}.` };
+      if (file.size > maxBytes) return { error: `${file.name} exceeds the per-file limit of ${Math.round(maxBytes / (1024 * 1024))} MB.` };
+    }
   }
   const registration = await first<{ id: string }>(
     "SELECT id FROM registrations WHERE user_id = ? AND chapter_slug = ? AND status != 'withdrawn' LIMIT 1",
     userId, chapterSlug
   );
   if (!registration) return { error: "Register for the event before uploading documents." };
-  const id = newId();
   const studentComment = typeof fd.get("studentComment") === "string" ? String(fd.get("studentComment")).trim().slice(0, 2000) : "";
-  const key = file instanceof File ? `documents/${chapterSlug}/${userId}/${id}/${safeDocumentName(file.name)}` : `links/${chapterSlug}/${userId}/${id}`;
+  const current = await first<{ count: number; bytes: number }>(
+    "SELECT COUNT(*) AS count, COALESCE(SUM(size_bytes), 0) AS bytes FROM documents WHERE user_id = ? AND requirement_id = ? AND status != 'superseded'",
+    userId, requirementId
+  );
+  if (requirement.input_type === "file" && !studentComment && (current?.count ?? 0) + files.length > requirement.max_files) return { error: `You already have ${current?.count ?? 0} file${current?.count === 1 ? "" : "s"} here. Add a replacement note when replacing a reviewed file.` };
+  if (requirement.input_type === "file" && !studentComment && (current?.bytes ?? 0) + files.reduce((sum, file) => sum + file.size, 0) > requirement.total_max_bytes) return { error: "The total file limit for this requirement would be exceeded." };
+  const uploads = requirement.input_type === "link" ? [{ id: newId(), file: null as File | null }] : files.map((file) => ({ id: newId(), file }));
+  const uploadedKeys: string[] = [];
   try {
-    if (file instanceof File) await env().UPLOADS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type || "application/octet-stream" } });
     await run(
-      "UPDATE documents SET status = 'superseded', updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND requirement_id = ? AND status != 'superseded'",
-      userId, requirementId
+      "UPDATE documents SET status = 'superseded', updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND requirement_id = ? AND status != 'superseded' AND ? = 1",
+      userId, requirementId, studentComment ? 1 : 0
     );
-    await run(
-      `INSERT INTO documents (id, requirement_id, chapter_slug, user_id, registration_id, r2_key, original_name, content_type, size_bytes, source_url, student_comment)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      id, requirementId, chapterSlug, userId, registration.id, key, file instanceof File ? file.name.slice(0, 255) : "Google Slides link", file instanceof File ? file.type || "application/octet-stream" : "text/uri-list", file instanceof File ? file.size : 0, file instanceof File ? null : link, studentComment
-    );
+    for (const upload of uploads) {
+      const key = upload.file ? `documents/${chapterSlug}/${userId}/${upload.id}/${safeDocumentName(upload.file.name)}` : `links/${chapterSlug}/${userId}/${upload.id}`;
+      if (upload.file) await env().UPLOADS.put(key, await upload.file.arrayBuffer(), { httpMetadata: { contentType: upload.file.type || "application/octet-stream" } });
+      uploadedKeys.push(key);
+      await run(
+        `INSERT INTO documents (id, requirement_id, chapter_slug, user_id, registration_id, r2_key, original_name, content_type, size_bytes, source_url, student_comment)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        upload.id, requirementId, chapterSlug, userId, registration.id, key, upload.file ? upload.file.name.slice(0, 255) : "Google Slides link", upload.file ? upload.file.type || "application/octet-stream" : "text/uri-list", upload.file?.size ?? 0, upload.file ? null : link, studentComment
+      );
+    }
   } catch (error) {
-    try { await env().UPLOADS.delete(key); } catch { /* best effort cleanup */ }
+    for (const key of uploadedKeys) await env().UPLOADS.delete(key).catch(() => undefined);
     console.error("document upload failed", error);
     return { error: "The upload could not be saved. Please try again." };
   }

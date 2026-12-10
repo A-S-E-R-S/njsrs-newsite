@@ -1,6 +1,6 @@
 import { requireChapterAdmin } from "@/lib/admin";
-import { listApprovedJudges, listApprovedProjects, listJudgingRounds, listRoundAssignments } from "@/lib/judging";
-import { createJudgeAssignmentAction, createJudgingRoundAction } from "@/app/actions/judging";
+import { listApprovedJudges, listApprovedProjects, listJudgingRounds, listRoundAssignments, listRoundResults } from "@/lib/judging";
+import { createJudgeAssignmentAction, createJudgingRoundAction, resolveTieAction } from "@/app/actions/judging";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Card, Field, Input, Select } from "@/components/ui";
@@ -16,6 +16,7 @@ export default async function JudgingAdminPage({ params }: Props) {
     listApprovedProjects(slug),
   ]);
   const assignmentsByRound = await Promise.all(rounds.map(async (round) => [round.id, await listRoundAssignments(slug, round.id)] as const));
+  const resultsByRound = await Promise.all(rounds.map(async (round) => [round.id, await listRoundResults(slug, round.id)] as const));
 
   return (
     <div className="space-y-6">
@@ -79,12 +80,14 @@ export default async function JudgingAdminPage({ params }: Props) {
           <ul className="divide-y-2 divide-brand-pale">
             {rounds.map((r) => {
               const assignments = assignmentsByRound.find(([id]) => id === r.id)?.[1] ?? [];
+              const results = resultsByRound.find(([id]) => id === r.id)?.[1] ?? [];
               return (
                 <li key={r.id} className="py-3">
                   <div className="flex flex-wrap justify-between gap-3"><span className="font-medium">{r.name}</span><span className="text-sm font-light uppercase">{r.format} · {assignments.length} assignments</span></div>
                   {assignments.length > 0 && (
                     <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-brand-pale text-xs uppercase text-ink-soft"><tr><th className="px-2 py-2">Project</th><th className="px-2 py-2">Judge</th><th className="px-2 py-2">Schedule</th><th className="px-2 py-2">Evaluation</th></tr></thead><tbody>{assignments.map((a) => <tr key={a.id} className="border-b border-brand-pale"><td className="px-2 py-2">{a.project_code ?? "Project"} · {a.project_title}</td><td className="px-2 py-2">{a.judge_name}</td><td className="px-2 py-2">{[a.room, a.session_label].filter(Boolean).join(" · ") || "Not scheduled"}</td><td className="px-2 py-2">{a.submitted_at ? <span className="text-green-700">Submitted</span> : "Pending"}</td></tr>)}</tbody></table></div>
                   )}
+                  {results.length > 0 && <div className="mt-4 border-t border-brand-pale pt-3"><p className="text-sm font-medium">Equity-aware results</p><p className="mt-1 text-xs font-light">Scores use a trimmed mean when four or more judges score a project. Ties are flagged for an admin decision; rank recommendations are secondary evidence, not an automatic winner.</p><div className="mt-2 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-brand-pale text-xs uppercase text-ink-soft"><tr><th className="px-2 py-2">Rank</th><th className="px-2 py-2">Project</th><th className="px-2 py-2">Robust mean</th><th className="px-2 py-2">Median</th><th className="px-2 py-2">Judges</th></tr></thead><tbody>{results.map((result, index) => <tr key={result.projectId} className="border-b border-brand-pale"><td className="px-2 py-2">{index + 1}</td><td className="px-2 py-2">{result.projectCode ?? "Project"} · {result.projectTitle}</td><td className="px-2 py-2">{result.robustMean?.toFixed(2) ?? "Pending"}</td><td className="px-2 py-2">{result.median?.toFixed(2) ?? "—"}</td><td className="px-2 py-2">{result.submittedCount}/{result.judgeCount}{result.tied && <span className="ml-2 text-amber-700">Tie—review</span>}</td></tr>)}</tbody></table></div>{results.some((result) => result.tied) && <ActionForm action={resolveTieAction} className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="roundId" value={r.id} /><Field label="Select tie winner"><Select name="projectId" required>{results.filter((result) => result.tied).map((result) => <option key={result.projectId} value={result.projectId}>{result.projectCode ?? "Project"} · {result.projectTitle}</option>)}</Select></Field><Field label="Decision notes" hint="Explain the tie-break rationale."><Input name="notes" required maxLength={2000} /></Field><div className="self-end"><SubmitButton className="px-4 py-2">Record tie decision</SubmitButton></div></ActionForm>}</div>}
                 </li>
               );
             })}

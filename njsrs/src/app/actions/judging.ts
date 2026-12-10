@@ -66,12 +66,29 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
     if (!Number.isInteger(score) || score < 1 || score > 5) return { error: "Give every rubric category a score from 1 to 5." };
     scores[key] = score;
   }
+  const rankChoice = Number(str(fd, "rankChoice"));
   await run(
-    `INSERT INTO judge_scores (id, assignment_id, scores, comments) VALUES (?, ?, ?, ?)
-     ON CONFLICT(assignment_id) DO UPDATE SET scores = excluded.scores, comments = excluded.comments, updated_at = unixepoch(), submitted_at = unixepoch()`,
-    newId(), assignmentId, JSON.stringify(scores), text(fd, "comments", 5000)
+    `INSERT INTO judge_scores (id, assignment_id, scores, comments, rank_choice) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(assignment_id) DO UPDATE SET scores = excluded.scores, comments = excluded.comments, rank_choice = excluded.rank_choice, updated_at = unixepoch(), submitted_at = unixepoch()`,
+    newId(), assignmentId, JSON.stringify(scores), text(fd, "comments", 5000), Number.isInteger(rankChoice) && rankChoice > 0 ? rankChoice : null
   );
   await audit(user.id, assignment.chapter_slug, "judging.score.submit", assignmentId);
   revalidatePath(`/dashboard/${assignment.chapter_slug}`);
   return { message: "Evaluation saved.", ok: Date.now() };
+}
+
+export async function resolveTieAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = await adminForChapter(chapter);
+  if (!ctx) return { error: "You don't have permission to resolve ties." };
+  const roundId = str(fd, "roundId");
+  const projectId = str(fd, "projectId");
+  const valid = await first<{ id: string }>("SELECT p.id FROM projects p JOIN judging_rounds r ON r.chapter_slug = p.chapter_slug WHERE p.id = ? AND r.id = ? AND r.chapter_slug = ?", projectId, roundId, chapter);
+  if (!valid) return { error: "That project is not part of this judging round." };
+  const notes = text(fd, "notes", 2000);
+  if (!notes) return { error: "Record why the tie was resolved this way." };
+  await run("INSERT INTO judging_tie_resolutions (id, round_id, project_id, decision, notes, resolved_by) VALUES (?, ?, ?, 'selected', ?, ?) ON CONFLICT(round_id, project_id) DO UPDATE SET notes = excluded.notes, resolved_by = excluded.resolved_by, created_at = unixepoch()", newId(), roundId, projectId, notes, ctx.user.id);
+  await audit(ctx.user.id, chapter, "judging.tie.resolve", projectId, notes);
+  revalidatePath(`/admin/${chapter}/judging`);
+  return { message: "Tie decision recorded." };
 }

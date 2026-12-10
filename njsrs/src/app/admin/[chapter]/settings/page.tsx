@@ -3,6 +3,9 @@ import { deleteChapterAction, updateChapterIdentityAction, updateRegistrationSet
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Card, DefinitionList, Field, Input, Textarea, dangerButtonClass } from "@/components/ui";
+import { EVENT_DEFAULT_ISO } from "@/lib/event";
+import { formatDate } from "@/lib/chapters";
+import Link from "next/link";
 
 type Props = { params: Promise<{ chapter: string }> };
 
@@ -23,6 +26,18 @@ export default async function ChapterSettingsPage({ params }: Props) {
   const { chapter: c, scope } = await requireChapterAdmin(slug);
   return (
     <div className="space-y-6">
+      <Card title="Key event dates">
+        <DefinitionList items={[
+          ["Registration opens", formatDate(c.registrationOpenDate) ?? EVENT_DEFAULT_ISO.registrationOpen],
+          ["Registration deadline", formatDate(c.registrationDeadline) ?? EVENT_DEFAULT_ISO.registration],
+          ["Internal school review", formatDate(c.internalReviewDeadline) ?? EVENT_DEFAULT_ISO.internalReview],
+          ["Payment deadline", formatDate(c.paymentDeadline) ?? EVENT_DEFAULT_ISO.payment],
+          ["Fair participants announced", formatDate(c.finalistSelectionDate) ?? EVENT_DEFAULT_ISO.finalistSelection],
+          ["Fair date", formatDate(c.eventDate) ?? EVENT_DEFAULT_ISO.fair],
+        ]} />
+        <p className="mt-4 text-sm font-light">These dates are currently edited under the public event page settings.</p>
+        <Link href={`/admin/${slug}/page`} className="mt-3 inline-block text-sm font-medium text-brand underline">Edit dates and public event content</Link>
+      </Card>
       <Card title="Registration">
         <ActionForm action={updateRegistrationSettingsAction} className="space-y-5">
           <input type="hidden" name="chapter" value={slug} />

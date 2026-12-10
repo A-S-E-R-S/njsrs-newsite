@@ -83,6 +83,12 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                       <Field label="Feedback for the student">
                         <Textarea name="comments" rows={4} defaultValue={assignment.comments ?? ""} maxLength={5000} placeholder="Strengths, limitations, and a useful next question..." />
                       </Field>
+                      <Field label="Your rank recommendation" hint="Admins use this as a secondary tie-break signal.">
+                        <Select name="rankChoice" defaultValue={assignment.rank_choice?.toString() ?? ""}>
+                          <option value="">No rank recommendation</option>
+                          {Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+                        </Select>
+                      </Field>
                       <SubmitButton>Save evaluation</SubmitButton>
                     </ActionForm>
                   </div>

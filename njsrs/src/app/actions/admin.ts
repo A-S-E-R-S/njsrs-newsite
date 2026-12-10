@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, audit, batch, first, newId, run, stmt } from "@/lib/db";
-import { accountInviteEmail, appUrl, paymentReminderEmail, projectRemovedEmail, resetEmail, sendEmail, statusEmail } from "@/lib/email";
+import { accountInviteEmail, appUrl, projectRemovedEmail, resetEmail, schoolPaymentReminderEmail, sendEmail, statusEmail } from "@/lib/email";
 import { destroyAllSessions, findUserByEmail, issueResetLink, normalizeEmail, type User } from "@/lib/auth";
 import { adminForChapter, nationalAdmin } from "@/lib/admin";
 import { getChapter } from "@/lib/chapters";
@@ -134,6 +134,18 @@ export async function setPaymentAction(_prev: ActionState, fd: FormData): Promis
   await audit(ctx.user.id, ctx.slug, paid ? "payment.received" : "payment.unmarked", str(fd, "id"));
   refreshChapter(ctx.slug);
   return {};
+}
+
+export async function setSchoolPaymentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const schoolId = str(fd, "schoolId");
+  const paid = bool(fd, "paid") ? 1 : 0;
+  const result = await run("UPDATE schools SET payment_received = ?, payment_received_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END, payment_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ?", paid, paid, text(fd, "paymentNotes", 500), schoolId, ctx.slug);
+  if (!result.meta.changes) return { error: "School not found." };
+  await audit(ctx.user.id, ctx.slug, paid ? "school.payment.received" : "school.payment.unmarked", schoolId, text(fd, "paymentNotes", 500));
+  refreshChapter(ctx.slug);
+  return { message: paid ? "School payment marked received." : "School payment marked unpaid." };
 }
 
 export async function setFairSelectionAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -280,14 +292,17 @@ export async function sendPaymentRemindersAction(_prev: ActionState, fd: FormDat
   const ctx = await chapterAdmin(fd);
   if (!ctx) return DENIED;
   const chapter = await getChapter(ctx.slug);
-  const rows = await all<{ id: string; email: string; first_name: string }>(
-    `SELECT r.id, u.email, u.first_name FROM registrations r JOIN users u ON u.id = r.user_id
-     WHERE r.chapter_slug = ? AND r.role = 'student' AND r.status NOT IN ('withdrawn','rejected') AND r.payment_received = 0`,
+  const rows = await all<{ school_id: string; school_name: string; student_count: number; email: string; first_name: string }>(
+    `SELECT s.id AS school_id, s.name AS school_name, COUNT(DISTINCT r.id) AS student_count, u.email, u.first_name
+     FROM schools s JOIN registrations r ON r.school_id = s.id AND r.role = 'student' AND r.status NOT IN ('withdrawn','rejected')
+     JOIN registrations sr ON sr.school_id = s.id AND sr.role = 'sra' AND sr.status = 'approved'
+     JOIN users u ON u.id = sr.user_id
+     WHERE s.chapter_slug = ? AND s.payment_received = 0
+     GROUP BY s.id, s.name, u.email, u.first_name`,
     ctx.slug
   );
   for (const row of rows) {
-    await sendEmail(paymentReminderEmail(row.email, row.first_name, chapter?.shortName ?? "NJSRS", chapter?.paymentDeadline ?? EVENT_DATES.payment, `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
-    await run("UPDATE registrations SET payment_reminder_sent_at = CURRENT_TIMESTAMP WHERE id = ?", row.id);
+    await sendEmail(schoolPaymentReminderEmail(row.email, row.first_name, row.school_name, row.student_count, chapter?.paymentDeadline ?? EVENT_DATES.payment, `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
   }
   await audit(ctx.user.id, ctx.slug, "payment.reminders", null, `${rows.length} reminders`);
   refreshChapter(ctx.slug);

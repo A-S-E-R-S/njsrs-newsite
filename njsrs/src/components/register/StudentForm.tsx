@@ -232,7 +232,7 @@ export default function StudentForm({
                 required={!!requirement.required}
                 hint={`${requirement.description} Accepted: ${requirement.allowed_extensions.toUpperCase()} · limit ${Math.round(requirement.max_bytes / (1024 * 1024))} MB${requirement.deadline ? ` · due ${requirement.deadline}` : ""}`}
               >
-                <Input name={`document_${requirement.id}`} type="file" accept={requirement.allowed_extensions.split(",").map((ext) => `.${ext.trim()}`).join(",")} required={!!requirement.required} />
+                <Input name={`document_${requirement.id}`} type="file" multiple={requirement.max_files > 1} accept={requirement.allowed_extensions.split(",").map((ext) => `.${ext.trim()}`).join(",")} required={!!requirement.required} />
               </FormField>
             ))}
           </div>

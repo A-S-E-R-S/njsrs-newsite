@@ -258,25 +258,25 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   };
   const photoReleaseOptOut = bool(fd, "photoReleaseOptOut");
 
-  let documentRequirements: { id: string; name: string; required: number; allowed_extensions: string; max_bytes: number }[] = [];
+  let documentRequirements: { id: string; name: string; required: number; allowed_extensions: string; max_bytes: number; max_files: number; total_max_bytes: number }[] = [];
   try {
-    documentRequirements = await all("SELECT id, name, required, allowed_extensions, max_bytes FROM document_requirements WHERE chapter_slug = ? AND role = 'student' AND active = 1 AND stage = 'registration' AND input_type = 'file' ORDER BY sort_order, name", chapter.slug);
+    documentRequirements = await all("SELECT id, name, required, allowed_extensions, max_bytes, max_files, total_max_bytes FROM document_requirements WHERE chapter_slug = ? AND role = 'student' AND active = 1 AND stage = 'registration' AND input_type = 'file' ORDER BY sort_order, name", chapter.slug);
   } catch {
     // Older deployments can finish registrations while the document migration is being applied.
   }
   const registrationFiles: { requirementId: string; file: File }[] = [];
   for (const requirement of documentRequirements) {
-    const value = fd.get(`document_${requirement.id}`);
-    const file = value instanceof File && value.size > 0 ? value : null;
-    if (!file) {
+    const files = fd.getAll(`document_${requirement.id}`).filter((value): value is File => value instanceof File && value.size > 0);
+    if (!files.length) {
       if (requirement.required) errors[`document_${requirement.id}`] = `${requirement.name} is required.`;
       continue;
     }
-    const extension = file.name.toLowerCase().split(".").pop() ?? "";
     const allowed = requirement.allowed_extensions.split(",").map((x) => x.trim().toLowerCase());
-    if (!allowed.includes(extension)) errors[`document_${requirement.id}`] = `${requirement.name} must be one of: ${allowed.join(", ")}.`;
-    else if (file.size > requirement.max_bytes) errors[`document_${requirement.id}`] = `${requirement.name} exceeds the ${Math.round(requirement.max_bytes / (1024 * 1024))} MB limit.`;
-    else registrationFiles.push({ requirementId: requirement.id, file });
+    if (files.length > requirement.max_files) errors[`document_${requirement.id}`] = `${requirement.name} allows no more than ${requirement.max_files} files.`;
+    else if (files.some((file) => !allowed.includes(file.name.toLowerCase().split(".").pop() ?? ""))) errors[`document_${requirement.id}`] = `${requirement.name} must be one of: ${allowed.join(", ")}.`;
+    else if (files.some((file) => file.size > requirement.max_bytes)) errors[`document_${requirement.id}`] = `${requirement.name} has a file above the ${Math.round(requirement.max_bytes / (1024 * 1024))} MB limit.`;
+    else if (files.reduce((sum, file) => sum + file.size, 0) > requirement.total_max_bytes) errors[`document_${requirement.id}`] = `${requirement.name} exceeds its total upload limit.`;
+    else files.forEach((file) => registrationFiles.push({ requirementId: requirement.id, file }));
   }
 
   if (!GRADES.includes(grade as (typeof GRADES)[number])) errors.grade = "Select your grade.";
