@@ -28,6 +28,7 @@ export default async function ChapterAdminLayout({
       { href: `/admin/${slug}/categories`, label: "Categories" },
       { href: `/admin/${slug}/settings`, label: "Dates & settings" },
       { href: `/admin/${slug}/documents`, label: "Documents" },
+      { href: `/admin/${slug}/email`, label: "Email sending" },
       { href: `/admin/${slug}/admins`, label: "Administrators" },
       { href: `/admin/${slug}/activity`, label: "Activity" },
     ] },

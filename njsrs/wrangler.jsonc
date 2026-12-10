@@ -71,6 +71,8 @@
 	"vars": {
 		"APP_URL": "https://nj.asers.org",
 		"EMAIL_FROM": "registration@asers.org",
+		"EMAIL_FROM_REGISTRATION": "registration@asers.org",
+		"EMAIL_FROM_DIRECTOR": "fairdirector@asers.org",
 		"EMAIL_FROM_NAME": "NJSRS Registration"
 	},
 

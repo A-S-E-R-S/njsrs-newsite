@@ -14,7 +14,7 @@ export async function appUrl(): Promise<string> {
   return (env().APP_URL || "https://nj.asers.org").replace(/\/$/, "");
 }
 
-export type Message = { to: string; subject: string; text: string; html?: string; replyTo?: string };
+export type Message = { to: string | string[]; subject: string; text: string; html?: string; replyTo?: string; from?: { email: string; name: string } };
 
 /** Sends via the Cloudflare Email binding; logs the message if that fails or isn't configured. */
 export async function sendEmail(msg: Message): Promise<boolean> {
@@ -23,7 +23,7 @@ export async function sendEmail(msg: Message): Promise<boolean> {
   try {
     if (!e.EMAIL) throw new Error("EMAIL binding not configured");
     await e.EMAIL.send({
-      from: { email: e.EMAIL_FROM || "registration@asers.org", name: e.EMAIL_FROM_NAME || "NJSRS Registration" },
+      from: msg.from || { email: e.EMAIL_FROM_REGISTRATION || e.EMAIL_FROM || "registration@asers.org", name: e.EMAIL_FROM_NAME || "NJSRS Registration" },
       to: msg.to,
       replyTo: msg.replyTo || "contact@asers.org",
       subject: msg.subject,
