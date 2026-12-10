@@ -172,3 +172,22 @@ export function newStudentForSraEmail(
     text: `Hi ${sraFirstName},\n\n${studentNames} just registered for ${chapterName} from your school. Review the registration, project limit, SOA completion, and payment status on your SRA dashboard:\n${dashboardUrl}`,
   };
 }
+
+export function documentReviewEmail(
+  to: string,
+  firstName: string,
+  chapterName: string,
+  documentName: string,
+  status: string,
+  feedback: string,
+  dashboardUrl: string,
+  replyTo?: string
+): Message {
+  const returned = status === "needs_revision" || status === "rejected";
+  return {
+    to,
+    replyTo,
+    subject: `${chapterName} document review: ${returned ? "changes requested" : status.replace("_", " ")}`,
+    text: `Hi ${firstName},\n\nYour ${documentName} for ${chapterName} was marked ${status.replace("_", " ")}.${feedback ? `\n\nAdmin feedback:\n${feedback}` : ""}\n\nReview the status and next steps on your dashboard:\n${dashboardUrl}`,
+  };
+}

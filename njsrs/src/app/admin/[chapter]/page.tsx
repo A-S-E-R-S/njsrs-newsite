@@ -49,6 +49,22 @@ export default async function ChapterOverview({ params }: Props) {
         </p>
       </div>
 
+      <Card title="Start here">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Review people", "Approve SRAs and judges, then review student registrations.", `/admin/${slug}/sras`],
+            ["Track payments", "Check student fees and send payment reminders.", `/admin/${slug}/students`],
+            ["Run judging", "Create rounds, assign judges, and review evaluations.", `/admin/${slug}/judging`],
+            ["Set up the event", "Edit dates, schedule, sponsors, awards, and public content.", `/admin/${slug}/settings`],
+          ].map(([title, description, href]) => (
+            <Link key={title} href={href} className="border-2 border-brand-pale p-4 transition hover:border-brand hover:bg-strip">
+              <p className="font-medium text-brand">{title} →</p>
+              <p className="mt-1 text-sm font-light leading-[1.5]">{description}</p>
+            </Link>
+          ))}
+        </div>
+      </Card>
+
       <Card title="Payment follow-up">
         <p className="mb-3 text-sm font-light">Send a reminder to every active student registration without a recorded payment. Payment is due {chapter.paymentDeadline ?? "the configured payment deadline"}.</p>
         <ActionForm action={sendPaymentRemindersAction}>

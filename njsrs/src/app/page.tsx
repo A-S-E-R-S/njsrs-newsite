@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { formatDate, getPublishedChapters, type Chapter } from "@/lib/chapters";
-import { sponsorTiers } from "@/data/sponsors";
+import { getSponsors } from "@/lib/sponsors";
 import { EVENT_DATES } from "@/lib/event";
 import HeroCarousel from "@/components/HeroCarousel";
 
@@ -20,7 +20,7 @@ export default async function Home() {
   } catch {
     // Keep the public homepage available while the event database is being initialized.
   }
-  const sponsors = sponsorTiers.flatMap((tier) => tier.sponsors.map((sponsor) => ({ ...sponsor, tier: tier.name })));
+  const sponsors = event ? await getSponsors(event.slug) : [];
 
   return (
     <>
@@ -80,11 +80,12 @@ export default async function Home() {
           <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
             <div className="relative min-w-[640px] px-6">
               <div className="absolute left-[10%] right-[10%] top-3 h-1 bg-white/50" aria-hidden="true" />
-              <ol className="relative z-10 grid grid-cols-4 gap-4">
+              <ol className="relative z-10 grid grid-cols-5 gap-4">
                 {[
                   [event?.registrationOpenDate ? formatDate(event.registrationOpenDate) || EVENT_DATES.registrationOpen : EVENT_DATES.registrationOpen, "Registration opens"],
                   [event?.registrationDeadline ? formatDate(event.registrationDeadline) || EVENT_DATES.registration : EVENT_DATES.registration, "Registration deadline"],
                   [event?.paymentDeadline ? formatDate(event.paymentDeadline) || EVENT_DATES.payment : EVENT_DATES.payment, "Payment deadline"],
+                  [event?.finalistSelectionDate ? formatDate(event.finalistSelectionDate) || EVENT_DATES.finalistSelection : EVENT_DATES.finalistSelection, "Fair participants announced"],
                   [event?.eventDate ? formatDate(event.eventDate) || EVENT_DATES.fair : EVENT_DATES.fair, "Event day"],
                 ].map(([date, label]) => (
                   <li key={label} className="flex flex-col items-center text-center">

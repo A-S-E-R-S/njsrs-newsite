@@ -1,0 +1,39 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { adminForChapter } from "@/lib/admin";
+import { appUrl, sendEmail, documentReviewEmail } from "@/lib/email";
+import { first, run } from "@/lib/db";
+import { getSchoolSras } from "@/lib/registrations";
+import { type ActionState, str, text } from "@/lib/form";
+
+const statuses = ["submitted", "under_review", "needs_revision", "accepted", "rejected"] as const;
+
+export async function reviewDocumentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = chapter ? await adminForChapter(chapter) : null;
+  if (!ctx) return { error: "You don't have permission to review documents." };
+  const id = str(fd, "id");
+  const status = str(fd, "status");
+  const notes = text(fd, "reviewNotes", 3000);
+  if (!statuses.includes(status as (typeof statuses)[number])) return { error: "Choose a valid review status." };
+  if ((status === "needs_revision" || status === "rejected") && !notes) return { error: "Add feedback before returning a document." };
+  const row = await first<{ user_id: string; registration_id: string; original_name: string; school_id: string | null }>(
+    `SELECT d.user_id, d.registration_id, d.original_name, r.school_id
+     FROM documents d LEFT JOIN registrations r ON r.id = d.registration_id
+     WHERE d.id = ? AND d.chapter_slug = ?`, id, chapter
+  );
+  if (!row) return { error: "Document not found." };
+  await run("UPDATE documents SET status = ?, review_notes = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ?", status, notes, ctx.user.id, id, chapter);
+  const recipient = await first<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", row.user_id);
+  if (recipient) {
+    await sendEmail(documentReviewEmail(recipient.email, recipient.first_name, chapter, row.original_name, status, notes, `${await appUrl()}/dashboard/${chapter}`));
+  }
+  if (row.school_id) {
+    const sras = await getSchoolSras(row.school_id, true);
+    for (const sra of sras) await sendEmail(documentReviewEmail(sra.email, sra.first_name, chapter, row.original_name, status, notes, `${await appUrl()}/dashboard/${chapter}`));
+  }
+  revalidatePath(`/admin/${chapter}/documents`);
+  revalidatePath(`/dashboard/${chapter}`);
+  return { message: "Document review saved." };
+}

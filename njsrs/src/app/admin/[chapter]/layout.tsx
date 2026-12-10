@@ -11,18 +11,26 @@ export default async function ChapterAdminLayout({
 }) {
   const { chapter: slug } = await params;
   const { chapter, scope } = await requireChapterAdmin(slug);
-  const tabs = [
-    { href: `/admin/${slug}`, label: "Overview" },
-    { href: `/admin/${slug}/students`, label: "Students" },
-    { href: `/admin/${slug}/sras`, label: "SRAs" },
-    { href: `/admin/${slug}/judges`, label: "Judges" },
-    { href: `/admin/${slug}/judging`, label: "Judging" },
-    { href: `/admin/${slug}/schools`, label: "Schools" },
-    { href: `/admin/${slug}/page`, label: "NJSRS page" },
-    { href: `/admin/${slug}/categories`, label: "Categories" },
-    { href: `/admin/${slug}/settings`, label: "Settings" },
-    { href: `/admin/${slug}/admins`, label: "Admins" },
-    { href: `/admin/${slug}/activity`, label: "Activity" },
+  const groups = [
+    { label: "Dashboard", tabs: [{ href: `/admin/${slug}`, label: "Overview" }] },
+    { label: "People & registration", tabs: [
+      { href: `/admin/${slug}/students`, label: "Students" },
+      { href: `/admin/${slug}/sras`, label: "SRAs" },
+      { href: `/admin/${slug}/judges`, label: "Judges" },
+      { href: `/admin/${slug}/schools`, label: "Schools" },
+    ] },
+    { label: "Judging & awards", tabs: [
+      { href: `/admin/${slug}/judging`, label: "Judging" },
+      { href: `/admin/${slug}/awards`, label: "Awards & sponsors" },
+    ] },
+    { label: "Event setup", tabs: [
+      { href: `/admin/${slug}/page`, label: "NJSRS page" },
+      { href: `/admin/${slug}/categories`, label: "Categories" },
+      { href: `/admin/${slug}/settings`, label: "Dates & settings" },
+      { href: `/admin/${slug}/documents`, label: "Documents" },
+      { href: `/admin/${slug}/admins`, label: "Administrators" },
+      { href: `/admin/${slug}/activity`, label: "Activity" },
+    ] },
   ];
   return (
     <div>
@@ -38,7 +46,7 @@ export default async function ChapterAdminLayout({
           View public NJSRS page →
         </Link>
       </div>
-      <AdminTabs tabs={tabs} />
+      <AdminTabs groups={groups} />
       <div className="mt-6">{children}</div>
     </div>
   );

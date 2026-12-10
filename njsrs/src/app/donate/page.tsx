@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { sponsorTiers } from "@/data/sponsors";
+import { getPublishedChapters } from "@/lib/chapters";
+import { getSponsors } from "@/lib/sponsors";
 import { Suspense } from "react"
 import SponsorInquiryForm from "@/components/SponsorInquiryForm";
 
@@ -12,6 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function DonatePage() {
+  const event = (await getPublishedChapters())[0];
+  const sponsors = event ? await getSponsors(event.slug) : [];
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Donate</p>
@@ -77,7 +81,9 @@ export default async function DonatePage() {
         <summary className="cursor-pointer py-4 text-2xl font-bold tracking-[-0.015em]">General sponsorship levels</summary>
         <p className="pb-2 font-light leading-[1.6]">General sponsorship supports the organization where the need is greatest. Recognition scales with the level of support.</p>
       <div className="space-y-6 py-5">
-        {sponsorTiers.map((tier) => (
+        {sponsorTiers.map((tier) => {
+          const tierSponsors = sponsors.filter((sponsor) => sponsor.tier === tier.name);
+          return (
           <section key={tier.name}>
             {/* Tier banner */}
             <div
@@ -95,9 +101,9 @@ export default async function DonatePage() {
             </div>
 
             {/* Sponsors in this tier */}
-            {tier.sponsors.length > 0 ? (
+            {tierSponsors.length > 0 ? (
               <div className="flex flex-wrap items-center gap-x-12 gap-y-6 border-2 border-t-0 border-strip-border px-6 py-6">
-                {tier.sponsors.map((s) =>
+                {tierSponsors.map((s) =>
                   s.logo ? (
                     <a
                       key={s.name}
@@ -131,7 +137,8 @@ export default async function DonatePage() {
               </div>
             )}
           </section>
-        ))}
+          );
+        })}
       </div>
       </details>
 

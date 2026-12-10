@@ -21,6 +21,7 @@ import {
   markVerifiedAction,
   sendPasswordLinkAction,
   setPaymentAction,
+  setFairSelectionAction,
   setProjectCodeAction,
   setRegistrationStatusAction,
   updateAdminNotesAction,
@@ -124,6 +125,11 @@ export default async function RegistrationDetailPage({ params }: Props) {
               ],
             ]}
           />
+          <ActionForm action={setFairSelectionAction} className="mt-5 flex flex-wrap items-center gap-3">
+            <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={r.id} /><input type="hidden" name="selected" value={r.fair_selected ? "0" : "1"} />
+            <SubmitButton className={secondaryButtonClass}>{r.fair_selected ? "Remove fair selection" : "Select for fair"}</SubmitButton>
+            <span className="text-sm font-light">{r.fair_selected ? "Final-round Google Slides link requirements are visible." : "Presentation link stays hidden until selected."}</span>
+          </ActionForm>
         </Card>
         {project && (
           <Card title="Project">

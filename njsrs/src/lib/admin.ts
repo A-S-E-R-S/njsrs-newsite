@@ -95,6 +95,7 @@ export type AdminListRow = {
   project_focus: string | null;
   project_focus_other: string | null;
   is_team: number | null;
+  fair_selected: number;
 };
 
 export type ListFilters = { status?: string; q?: string; school?: string };

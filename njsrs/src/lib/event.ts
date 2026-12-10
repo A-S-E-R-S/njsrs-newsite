@@ -3,6 +3,7 @@ export const EVENT_DATES = {
   registration: "March 1",
   internalReview: "February 15",
   payment: "March 22",
+  finalistSelection: "March 15",
   fair: "April 10",
 } as const;
 
@@ -11,6 +12,7 @@ export const EVENT_DEFAULT_ISO = {
   registration: "2026-03-01",
   internalReview: "2026-02-15",
   payment: "2026-03-22",
+  finalistSelection: "2026-03-15",
   fair: "2026-04-10",
 } as const;
 

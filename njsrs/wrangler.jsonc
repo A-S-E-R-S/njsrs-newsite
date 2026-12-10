@@ -54,6 +54,12 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	"r2_buckets": [
+		{
+			"binding": "UPLOADS",
+			"bucket_name": "njsrs"
+		}
+	],
 
 	/**
 	 * Transactional email (verification codes, password resets, approvals).

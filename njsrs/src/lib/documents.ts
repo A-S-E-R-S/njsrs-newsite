@@ -1,0 +1,100 @@
+import "server-only";
+import { all, first } from "@/lib/db";
+
+export type DocumentRequirement = {
+  id: string;
+  chapter_slug: string;
+  role: "student" | "sra" | "judge";
+  name: string;
+  description: string;
+  kind: "presentation" | "soa" | "irb" | "other";
+  required: number;
+  deadline: string | null;
+  allowed_extensions: string;
+  max_bytes: number;
+  active: number;
+  sort_order: number;
+  stage: "registration" | "finalist";
+  input_type: "file" | "link";
+};
+
+export type DocumentRow = {
+  id: string;
+  requirement_id: string;
+  original_name: string;
+  content_type: string;
+  size_bytes: number;
+  status: string;
+  review_notes: string;
+  created_at: string;
+  source_url?: string | null;
+  student_comment?: string;
+};
+
+export async function listDocumentRequirements(chapterSlug: string, role: DocumentRequirement["role"], stage: DocumentRequirement["stage"] = "registration"): Promise<DocumentRequirement[]> {
+  try {
+    return await all<DocumentRequirement>(
+      `SELECT * FROM document_requirements WHERE chapter_slug = ? AND role = ? AND active = 1 AND stage = ?
+       ORDER BY sort_order, name`, chapterSlug, role, stage
+    );
+  } catch {
+    // Keeps the public registration page usable while an older deployment is migrating.
+    return [];
+  }
+}
+
+export async function listUserDocuments(userId: string, chapterSlug: string): Promise<DocumentRow[]> {
+  try {
+    return await all<DocumentRow>(
+      `SELECT id, requirement_id, original_name, content_type, size_bytes, status, review_notes, created_at, source_url, student_comment
+       FROM documents WHERE user_id = ? AND chapter_slug = ? AND status != 'superseded'
+       ORDER BY created_at DESC`, userId, chapterSlug
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function documentStatus(document: Pick<DocumentRow, "status" | "student_comment">): string {
+  if (document.student_comment && document.status === "submitted") return "Resubmitted";
+  return ({ submitted: "Submitted", under_review: "Under review", needs_revision: "Needs changes", accepted: "Accepted", rejected: "Rejected" } as Record<string, string>)[document.status] ?? document.status;
+}
+
+export async function documentStatusForRegistrations(registrationIds: string[]): Promise<Record<string, { required: number; submitted: number; accepted: number }>> {
+  if (!registrationIds.length) return {};
+  try {
+    const placeholders = registrationIds.map(() => "?").join(",");
+    const rows = await all<{ registration_id: string; required: number; submitted: number; accepted: number }>(
+      `SELECT r.id AS registration_id,
+         COALESCE(SUM(CASE WHEN dr.required = 1 THEN 1 ELSE 0 END), 0) AS required,
+         COALESCE(SUM(CASE WHEN dr.required = 1 AND d.id IS NOT NULL THEN 1 ELSE 0 END), 0) AS submitted,
+         COALESCE(SUM(CASE WHEN dr.required = 1 AND d.status = 'accepted' THEN 1 ELSE 0 END), 0) AS accepted
+       FROM registrations r LEFT JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1
+       LEFT JOIN documents d ON d.registration_id = r.id AND d.requirement_id = dr.id AND d.status != 'superseded'
+       WHERE r.id IN (${placeholders}) GROUP BY r.id`, ...registrationIds
+    );
+    return Object.fromEntries(rows.map((row) => [row.registration_id, row]));
+  } catch {
+    return {};
+  }
+}
+
+export async function getDocument(id: string): Promise<(DocumentRow & { r2_key: string; user_id: string; chapter_slug: string }) | null> {
+  try {
+    return await first<DocumentRow & { r2_key: string; user_id: string; chapter_slug: string }>(
+      "SELECT id, requirement_id, original_name, content_type, size_bytes, status, review_notes, created_at, r2_key, user_id, chapter_slug FROM documents WHERE id = ?",
+      id
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+export function safeDocumentName(name: string): string {
+  return name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "upload";
+}

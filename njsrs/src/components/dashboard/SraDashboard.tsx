@@ -21,6 +21,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, Field, Input, StatusBadge, dangerButtonClass, secondaryButtonClass, smallButtonClass } from "@/components/ui";
 import { EVENT_DEFAULT_ISO, SCHOOL_PROJECT_LIMIT } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
+import { documentStatusForRegistrations } from "@/lib/documents";
 
 export default async function SraDashboard({
   user,
@@ -41,6 +42,7 @@ export default async function SraDashboard({
   const coSras = reg.status === "approved" ? sras.filter((s) => s.user_id !== user.id) : [];
   const order = { pending: 0, approved: 1, rejected: 2, withdrawn: 3 };
   const sorted = [...students].sort((a, b) => order[a.status] - order[b.status]);
+  const documentStatuses = await documentStatusForRegistrations(students.map((student) => student.registration_id));
   const counts = {
     total: students.filter((s) => s.status !== "withdrawn").length,
     pending: students.filter((s) => s.status === "pending").length,
@@ -53,6 +55,7 @@ export default async function SraDashboard({
       <DeadlineNotice deadlines={[
         { label: "School project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Finalize the school list of up to 15 projects." },
         { label: "Payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Make sure student fees are collected and recorded." },
+        { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Students selected for the fair receive final presentation instructions." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
       {reg.status === "pending" && (
@@ -143,6 +146,7 @@ export default async function SraDashboard({
                     <th className="px-3 py-2">Project</th>
                     <th className="px-3 py-2">Status</th>
                     <th className="px-3 py-2">Payment</th>
+                    <th className="px-3 py-2">Files</th>
                     <th className="px-3 py-2">Actions</th>
                   </tr>
                 </thead>
@@ -190,6 +194,9 @@ export default async function SraDashboard({
                               }
                             />
                           )}
+                        </td>
+                        <td className="px-3 py-3 text-xs">
+                          {documentStatuses[s.registration_id] ? `${documentStatuses[s.registration_id].submitted}/${documentStatuses[s.registration_id].required} required` : "—"}
                         </td>
                         <td className="space-x-2 space-y-1 px-3 py-3">
                           {s.status === "pending" && (

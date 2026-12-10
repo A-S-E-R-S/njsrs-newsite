@@ -10,6 +10,7 @@ import StudentForm from "@/components/register/StudentForm";
 import SraForm from "@/components/register/SraForm";
 import JudgeForm from "@/components/register/JudgeForm";
 import { EVENT_DATES } from "@/lib/event";
+import { listDocumentRequirements } from "@/lib/documents";
 
 type Props = { params: Promise<{ chapter: string; role: string }> };
 
@@ -73,6 +74,7 @@ export default async function RegisterFormPage({ params }: Props) {
     );
   } else if (role === "student") {
     const schools = await getSchoolsWithSras(chapter.slug);
+    const documentRequirements = await listDocumentRequirements(chapter.slug, "student");
     body = (
       <StudentForm
         chapterSlug={chapter.slug}
@@ -81,6 +83,7 @@ export default async function RegisterFormPage({ params }: Props) {
         user={accountUser}
         schools={schools.map((s) => ({ id: s.id, name: s.name, town: s.town }))}
         categories={chapter.categories}
+        documentRequirements={documentRequirements}
       />
     );
   } else if (role === "sra") {

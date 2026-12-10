@@ -9,6 +9,7 @@ import ProjectFields from "@/components/register/ProjectFields";
 import { Alert, Input, Select, Textarea } from "@/components/ui";
 import { registerStudentAction } from "@/app/actions/register";
 import { GRADES, SHIRT_SIZES } from "@/lib/options";
+import type { DocumentRequirement } from "@/lib/documents";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -26,6 +27,7 @@ export default function StudentForm({
   user,
   schools,
   categories,
+  documentRequirements,
 }: {
   chapterSlug: string;
   chapterShortName: string;
@@ -33,6 +35,7 @@ export default function StudentForm({
   user: AccountUser;
   schools: { id: string; name: string; town: string }[];
   categories: string[];
+  documentRequirements: DocumentRequirement[];
 }) {
   const [isTeam, setIsTeam] = useState(false);
   const [mentorInvolved, setMentorInvolved] = useState(false);
@@ -58,8 +61,7 @@ export default function StudentForm({
       <input type="hidden" name="chapter" value={chapterSlug} />
 
       <Alert tone="warning">
-        This is a firm registration deadline. Your project information, complete electronic SOA, and all required
-        signatures must be submitted by the registration deadline with no exceptions.
+        By the registration deadline, submit your project information, electronic SOA, research paper, abstract, and any applicable approval forms. Final-round presentation links are requested only after fair participants are announced.
       </Alert>
 
       <Section title="About you">
@@ -215,6 +217,27 @@ export default function StudentForm({
           I do not want NJSRS to use photos or video of me. <span className="text-ink-soft">Photo release coming soon.</span>
         </label>
       </Section>
+
+      {documentRequirements.length > 0 && (
+        <Section title="Required files">
+          <Alert tone="info">
+            Upload the files your project requires before submitting. Presentation files may be up to 25 MB; each item shows its accepted file types and limit.
+          </Alert>
+          <div className="space-y-5">
+            {documentRequirements.map((requirement) => (
+              <FormField
+                key={requirement.id}
+                name={`document_${requirement.id}`}
+                label={requirement.name}
+                required={!!requirement.required}
+                hint={`${requirement.description} Accepted: ${requirement.allowed_extensions.toUpperCase()} · limit ${Math.round(requirement.max_bytes / (1024 * 1024))} MB${requirement.deadline ? ` · due ${requirement.deadline}` : ""}`}
+              >
+                <Input name={`document_${requirement.id}`} type="file" accept={requirement.allowed_extensions.split(",").map((ext) => `.${ext.trim()}`).join(",")} required={!!requirement.required} />
+              </FormField>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <div className="border-t-2 border-brand-pale pt-6">
         <p className="mb-5 text-sm font-light">

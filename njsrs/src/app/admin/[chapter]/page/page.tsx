@@ -66,6 +66,9 @@ export default async function ChapterPageEditor({ params }: Props) {
           <Field label="Internal review deadline" hint="Shown in student guidance. Leave blank to use the default.">
             <Input name="internalReviewDeadline" type="date" defaultValue={c.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview} />
           </Field>
+          <Field label="Fair participant selection" hint="When students learn whether they were selected for the fair. Default: March 15.">
+            <Input name="finalistSelectionDate" type="date" defaultValue={c.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection} />
+          </Field>
           <Field label="Student entry fee" hint="e.g. $30 per student. Leave blank if free.">
             <Input name="studentFee" defaultValue={c.studentFee} maxLength={100} />
           </Field>

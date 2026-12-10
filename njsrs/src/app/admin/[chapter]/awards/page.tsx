@@ -1,0 +1,106 @@
+import { requireChapterAdmin } from "@/lib/admin";
+import { getSponsors, sponsorTierNames } from "@/lib/sponsors";
+import { listSpecialAwardJudges, listSpecialAwards } from "@/lib/awards";
+import { listApprovedJudges } from "@/lib/judging";
+import {
+  assignSpecialAwardJudgeAction,
+  deleteSpecialAwardAction,
+  deleteSponsorAction,
+  removeSpecialAwardJudgeAction,
+  saveSpecialAwardAction,
+  saveSponsorAction,
+} from "@/app/actions/awards";
+import ActionForm from "@/components/ActionForm";
+import InlineAction from "@/components/InlineAction";
+import SubmitButton from "@/components/SubmitButton";
+import { Card, Field, Input, Select, Textarea, dangerButtonClass, secondaryButtonClass, smallButtonClass } from "@/components/ui";
+
+type Props = { params: Promise<{ chapter: string }> };
+
+export default async function AwardsAdminPage({ params }: Props) {
+  const { chapter: slug } = await params;
+  await requireChapterAdmin(slug);
+  const [sponsors, awards, judges, awardJudges] = await Promise.all([
+    getSponsors(slug), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug),
+  ]);
+  const assigned = (awardId: string) => awardJudges.filter((judge) => judge.award_id === awardId);
+
+  return (
+    <div className="space-y-6">
+      <Card title="Sponsors">
+        <p className="mb-5 text-sm font-light">Add, edit, reorder, or remove sponsors shown on the homepage and Donate page. Logo paths can use a file in <code>/public</code>.</p>
+        <div className="space-y-5">
+          {sponsors.map((sponsor) => (
+            <div key={sponsor.id} className="border-2 border-brand-pale p-4">
+              <>
+              <ActionForm action={saveSponsorAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={sponsor.id} />
+                <Field label="Sponsor name" required><Input name="name" defaultValue={sponsor.name} required maxLength={200} /></Field>
+                <Field label="Tier"><Select name="tier" defaultValue={sponsor.tier}>{sponsorTierNames().map((tier) => <option key={tier}>{tier}</option>)}</Select></Field>
+                <Field label="Amount / level"><Input name="amount" defaultValue={sponsor.amount} maxLength={100} /></Field>
+                <Field label="Display order"><Input name="sortOrder" type="number" defaultValue={sponsor.sort_order} min="0" /></Field>
+                <Field label="Logo path or URL"><Input name="logo" defaultValue={sponsor.logo} maxLength={300} placeholder="/images/sponsors/logo.png" /></Field>
+                <Field label="Website"><Input name="url" type="url" defaultValue={sponsor.url} maxLength={300} placeholder="https://" /></Field>
+                <Field label="Notes" className="sm:col-span-2"><Input name="notes" defaultValue={sponsor.notes} maxLength={1000} /></Field>
+                <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4"><SubmitButton className={secondaryButtonClass}>Save sponsor</SubmitButton></div>
+              </ActionForm>
+                <InlineAction action={deleteSponsorAction} fields={{ chapter: slug, id: sponsor.id }} label="Remove" className={dangerButtonClass} confirm={`Remove ${sponsor.name} from the public sponsor list?`} />
+              </>
+              </div>
+          ))}
+        </div>
+        <div className="mt-6 border-t-2 border-brand-pale pt-5">
+          <h3 className="font-bold">Add sponsor</h3>
+          <ActionForm action={saveSponsorAction} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" resetOnSuccess>
+            <input type="hidden" name="chapter" value={slug} />
+            <Field label="Sponsor name" required><Input name="name" required maxLength={200} /></Field>
+            <Field label="Tier"><Select name="tier" defaultValue="Supporter">{sponsorTierNames().map((tier) => <option key={tier}>{tier}</option>)}</Select></Field>
+            <Field label="Amount / level"><Input name="amount" maxLength={100} /></Field>
+            <Field label="Display order"><Input name="sortOrder" type="number" defaultValue="0" min="0" /></Field>
+            <Field label="Logo path or URL"><Input name="logo" maxLength={300} placeholder="/images/sponsors/logo.png" /></Field>
+            <Field label="Website"><Input name="url" type="url" maxLength={300} placeholder="https://" /></Field>
+            <Field label="Notes" className="sm:col-span-2"><Input name="notes" maxLength={1000} /></Field>
+            <div className="sm:col-span-2 lg:col-span-4"><SubmitButton>Add sponsor</SubmitButton></div>
+          </ActionForm>
+        </div>
+      </Card>
+
+      <Card title="Special awards">
+        <p className="mb-5 text-sm font-light">Create named awards, record donors, describe the criteria, and assign approved judges. Assigned judges will see their awards on their dashboard.</p>
+        <div className="space-y-6">
+          {awards.map((award) => (
+            <div key={award.id} className="border-2 border-brand-pale p-4">
+              <>
+              <ActionForm action={saveSpecialAwardAction} className="grid gap-4 sm:grid-cols-2">
+                <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={award.id} />
+                <Field label="Award name" required><Input name="name" defaultValue={award.name} required maxLength={200} /></Field>
+                <Field label="Donor / sponsor"><Input name="donor" defaultValue={award.donor} maxLength={200} /></Field>
+                <Field label="Display order"><Input name="sortOrder" type="number" defaultValue={award.sort_order} min="0" /></Field>
+                <Field label="Description / criteria"><Textarea name="description" defaultValue={award.description} rows={3} maxLength={2000} /></Field>
+                <div className="flex items-end gap-2 sm:col-span-2"><SubmitButton className={secondaryButtonClass}>Save award</SubmitButton></div>
+              </ActionForm>
+                <InlineAction action={deleteSpecialAwardAction} fields={{ chapter: slug, id: award.id }} label="Remove award" className={dangerButtonClass} confirm={`Remove ${award.name}?`} />
+              </>
+              <div className="mt-4 border-t border-brand-pale pt-4">
+                <p className="text-sm font-medium">Assigned judges</p>
+                {assigned(award.id).length > 0 ? <ul className="mt-2 space-y-1 text-sm">{assigned(award.id).map((judge) => <li key={judge.judge_registration_id} className="flex items-center justify-between gap-3"><span>{judge.name}{judge.institution ? ` · ${judge.institution}` : ""}</span><InlineAction action={removeSpecialAwardJudgeAction} fields={{ chapter: slug, awardId: award.id, judgeId: judge.judge_registration_id }} label="Remove" className={smallButtonClass} /></li>)}</ul> : <p className="mt-2 text-sm font-light">No judges assigned yet.</p>}
+                {judges.length > 0 && <ActionForm action={assignSpecialAwardJudgeAction} className="mt-3 flex flex-wrap items-end gap-3"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="awardId" value={award.id} /><Field label="Add approved judge"><Select name="judgeId" defaultValue="">{judges.map((judge) => <option key={judge.id} value={judge.id}>{judge.name} · {judge.institution}</option>)}</Select></Field><SubmitButton className={smallButtonClass}>Assign judge</SubmitButton></ActionForm>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 border-t-2 border-brand-pale pt-5">
+          <h3 className="font-bold">Add special award</h3>
+          <ActionForm action={saveSpecialAwardAction} className="mt-4 grid gap-4 sm:grid-cols-2" resetOnSuccess>
+            <input type="hidden" name="chapter" value={slug} />
+            <Field label="Award name" required><Input name="name" required maxLength={200} placeholder="Best Environmental Research" /></Field>
+            <Field label="Donor / sponsor"><Input name="donor" maxLength={200} /></Field>
+            <Field label="Display order"><Input name="sortOrder" type="number" defaultValue="0" min="0" /></Field>
+            <Field label="Description / criteria"><Textarea name="description" rows={3} maxLength={2000} /></Field>
+            <div className="sm:col-span-2"><SubmitButton>Add special award</SubmitButton></div>
+          </ActionForm>
+        </div>
+      </Card>
+    </div>
+  );
+}

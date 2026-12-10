@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { formatDate, getPublishedChapters } from "@/lib/chapters";
 import { EVENT_DATES, eventSchedule } from "@/lib/event";
+import { listSpecialAwards } from "@/lib/awards";
 
 export const metadata: Metadata = {
   title: "Competition",
@@ -19,6 +20,7 @@ const stages = [
 export default async function CompetitionPage() {
   const event = (await getPublishedChapters())[0];
   const schedule = eventSchedule(event?.eventSchedule);
+  const specialAwards = event ? await listSpecialAwards(event.slug) : [];
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Competition</p>
@@ -27,17 +29,18 @@ export default async function CompetitionPage() {
 
       <section className="mt-10">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Timeline &amp; deadlines</p>
-        <p className="mt-3 border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium leading-[1.6]">
-          Firm deadline: registration, complete project information, signed SOA forms, and required materials are due by the configured registration deadline. No exceptions.
+          <p className="mt-3 border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium leading-[1.6]">
+          By the registration deadline, submit your project information, signed SOA, research paper, abstract, and any applicable approval forms. Presentation links are requested only from students selected for the fair.
         </p>
         <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
           <div className="relative min-w-[640px] px-6">
             <div className="absolute left-[10%] right-[10%] top-3 h-1 bg-brand" aria-hidden="true" />
-            <ol className="relative z-10 grid grid-cols-4 gap-4">
+            <ol className="relative z-10 grid grid-cols-5 gap-4">
               {[
                 [event?.registrationOpenDate ? formatDate(event.registrationOpenDate) || EVENT_DATES.registrationOpen : EVENT_DATES.registrationOpen, "Registration opens"],
                 [event?.registrationDeadline ? formatDate(event.registrationDeadline) || EVENT_DATES.registration : EVENT_DATES.registration, "Registration deadline"],
                 [event?.paymentDeadline ? formatDate(event.paymentDeadline) || EVENT_DATES.payment : EVENT_DATES.payment, "Payment deadline"],
+                [event?.finalistSelectionDate ? formatDate(event.finalistSelectionDate) || EVENT_DATES.finalistSelection : EVENT_DATES.finalistSelection, "Fair participants announced"],
                 [event?.eventDate ? formatDate(event.eventDate) || EVENT_DATES.fair : EVENT_DATES.fair, "Fair day"],
               ].map(([date, label]) => (
                 <li key={label} className="flex flex-col items-center text-center">
@@ -60,7 +63,8 @@ export default async function CompetitionPage() {
           <p><strong className="font-medium">Grades:</strong> 9–12</p>
           <p><strong className="font-medium">Projects:</strong> Individual or team</p>
           <p><strong className="font-medium">Research:</strong> Original experimental, computational, engineering, or theoretical work</p>
-          <p><strong className="font-medium">Required:</strong> 1–2 page research article, oral presentation, and poster</p>
+          <p><strong className="font-medium">At registration:</strong> Research paper, abstract, SOA, and applicable forms</p>
+          <p><strong className="font-medium">After selection:</strong> Google Slides presentation link and fair materials</p>
           <p><strong className="font-medium">Safety review:</strong> Required where applicable</p>
           <p><strong className="font-medium">Registration:</strong> Through NJSRS</p>
         </div>
@@ -81,6 +85,21 @@ export default async function CompetitionPage() {
         </div>
         {event?.specialAwards && <p className="mt-4 text-sm font-light"><strong className="font-medium">Special awards:</strong> {event.specialAwards}</p>}
       </section>
+
+      {specialAwards.length > 0 && (
+        <section className="mt-12">
+          <p className="font-condensed text-lg uppercase tracking-tight text-brand">Special awards</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {specialAwards.filter((award) => award.active).map((award) => (
+              <div key={award.id} className="border-2 border-brand-pale p-5">
+                <h2 className="font-bold">{award.name}</h2>
+                {award.donor && <p className="mt-1 text-sm font-medium text-brand">Presented by {award.donor}</p>}
+                {award.description && <p className="mt-2 text-sm font-light leading-[1.6]">{award.description}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mt-8 border-l-4 border-brand bg-strip px-5 py-5">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">A conference-style research event</h2>

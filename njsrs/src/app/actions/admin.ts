@@ -136,6 +136,17 @@ export async function setPaymentAction(_prev: ActionState, fd: FormData): Promis
   return {};
 }
 
+export async function setFairSelectionAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const id = str(fd, "id");
+  const selected = bool(fd, "selected") ? 1 : 0;
+  await run("UPDATE registrations SET fair_selected = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ? AND role = 'student'", selected, id, ctx.slug);
+  await audit(ctx.user.id, ctx.slug, "registration.fair_selection", id, selected ? "selected" : "not selected");
+  refreshChapter(ctx.slug);
+  return { message: selected ? "Student marked as selected for the fair." : "Fair selection removed." };
+}
+
 export async function updateAdminNotesAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await chapterAdmin(fd);
   if (!ctx) return DENIED;
@@ -510,13 +521,14 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
   const judgingEnd = optionalDate(fd, "preliminaryJudgingEnd", errors, "Preliminary judging end");
   const paymentDeadline = optionalDate(fd, "paymentDeadline", errors, "Payment deadline");
   const internalReviewDeadline = optionalDate(fd, "internalReviewDeadline", errors, "Internal review deadline");
+  const finalistSelectionDate = optionalDate(fd, "finalistSelectionDate", errors, "Fair participant selection date");
   const schedule = text(fd, "eventSchedule", 12000).split("\n").map((line) => line.split("|").map((part) => part.trim())).filter((parts) => parts.length >= 3 && parts[0] && parts[1] && parts[2]).slice(0, 12).map(([time, title, description]) => ({ time, title, description }));
   if (errors.length) return { error: errors.join(" ") };
 
   await run(
     `UPDATE chapters SET description = ?, about = ?, local_rules = ?, photos = ?, announcement = ?, contact_email = ?, site = ?, venue = ?,
        founded = ?, event_date = ?, event_details = ?, registration_open_date = ?, registration_deadline = ?,
-       preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?,
+       preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?, finalist_selection_date = ?,
        event_schedule = ?, special_awards = ?, student_fee = ?,
        updated_at = CURRENT_TIMESTAMP
      WHERE slug = ?`,
@@ -537,6 +549,7 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
     judgingEnd,
     paymentDeadline,
     internalReviewDeadline,
+    finalistSelectionDate,
     JSON.stringify(schedule),
     text(fd, "specialAwards", 5000) || null,
     str(fd, "studentFee", 100),

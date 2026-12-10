@@ -2,6 +2,7 @@ import type { Chapter } from "@/lib/chapters";
 import { formatDate } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
 import { JUDGING_CRITERIA, listJudgeAssignments, scoreMap } from "@/lib/judging";
+import { listSpecialAwardsForJudge } from "@/lib/awards";
 import type { JudgeData, RegistrationRow } from "@/lib/registrations";
 import { submitJudgeScoreAction } from "@/app/actions/judging";
 import { updateJudgeDetailsAction, withdrawAction } from "@/app/actions/dashboard";
@@ -14,6 +15,7 @@ import { EVENT_DEFAULT_ISO } from "@/lib/event";
 export default async function JudgeDashboard({ reg, chapter }: { reg: RegistrationRow; chapter: Chapter }) {
   const d = parseJSON<Partial<JudgeData>>(reg.data, {});
   const assignments = reg.status === "approved" ? await listJudgeAssignments(reg.user_id, chapter.slug) : [];
+  const specialAwards = reg.status === "approved" ? await listSpecialAwardsForJudge(reg.user_id, chapter.slug) : [];
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const options = chapter.judgeAvailability.includes(d.availability ?? "")
     ? chapter.judgeAvailability
@@ -41,6 +43,12 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
       {reg.status === "withdrawn" && <Alert tone="info">You withdrew this registration.</Alert>}
 
       {reg.status === "approved" && (
+        <Card title="Special awards assigned to you">
+          {specialAwards.length === 0 ? <p className="text-sm font-light">No special awards have been assigned yet.</p> : <ul className="space-y-3">{specialAwards.map((award) => <li key={award.id} className="border-l-4 border-brand-pale pl-4"><p className="font-medium">{award.name}</p>{award.donor && <p className="text-sm text-brand">Presented by {award.donor}</p>}{award.description && <p className="mt-1 text-sm font-light">{award.description}</p>}</li>)}</ul>}
+        </Card>
+      )}
+
+      {reg.status === "approved" && (
         <Card title="Judging assignments">
           {assignments.length === 0 ? (
             <p className="text-sm font-light">No projects have been assigned yet. The NJSRS team will add them when the event schedule is ready.</p>
@@ -55,6 +63,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                         <p className="font-condensed text-lg uppercase text-brand">{assignment.round_name} · {assignment.format}</p>
                         <h3 className="mt-1 text-xl font-bold">{assignment.project_code ?? "Project"}: {assignment.project_title}</h3>
                         <p className="mt-1 text-sm font-light">{assignment.project_category}{assignment.room ? ` · ${assignment.room}` : ""}{assignment.session_label ? ` · ${assignment.session_label}` : ""}</p>
+                        <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>
                       </div>
                       {assignment.submitted_at && <span className="text-sm font-medium text-green-700">Submitted</span>}
                     </div>

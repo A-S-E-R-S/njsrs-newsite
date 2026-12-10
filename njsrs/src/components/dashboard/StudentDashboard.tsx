@@ -18,6 +18,8 @@ import { Alert, Card, DefinitionList, StatusBadge, dangerButtonClass, smallButto
 import { EVENT_DATES } from "@/lib/event";
 import { EVENT_DEFAULT_ISO } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
+import DocumentChecklist from "@/components/dashboard/DocumentChecklist";
+import { listDocumentRequirements, listUserDocuments } from "@/lib/documents";
 
 const statusText = {
   pending:
@@ -37,11 +39,13 @@ export default async function StudentDashboard({
   chapter: Chapter;
 }) {
   const data = parseJSON<StudentData>(reg.data, { grade: "", shirtSize: "" });
-  const [project, teammates, sras, school] = await Promise.all([
+  const [project, teammates, sras, school, requirements, documents] = await Promise.all([
     getProject(reg.project_id),
     reg.project_id ? getTeammates(reg.project_id, user.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
     reg.school_id ? first<{ name: string; town: string }>("SELECT name, town FROM schools WHERE id = ?", reg.school_id) : null,
+    listDocumentRequirements(chapter.slug, "student", reg.fair_selected ? "finalist" : "registration"),
+    listUserDocuments(user.id, chapter.slug),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const editable = active && chapter.regOpen.student;
@@ -52,11 +56,13 @@ export default async function StudentDashboard({
       <DeadlineNotice deadlines={[
         { label: "SOA and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Submit your signed SOA and confirm your project." },
         { label: "Payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Entry payment must be received." },
+        { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Selected students receive final presentation instructions." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
       <Alert tone={reg.status === "approved" ? "success" : reg.status === "pending" ? "warning" : "error"}>
         {statusText[reg.status]}
       </Alert>
+      {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
       <Card title="Important dates">
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
@@ -66,6 +72,8 @@ export default async function StudentDashboard({
           <li><strong className="font-medium">{chapter.eventDate ? formatDate(chapter.eventDate) : EVENT_DATES.fair}:</strong> NJSRS fair</li>
         </ul>
       </Card>
+
+      {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={requirements} documents={documents} />}
 
       <Card title="Registration">
         <DefinitionList

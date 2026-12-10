@@ -54,6 +54,7 @@ export type RegistrationRow = {
   soa_mentor_signature?: string | null;
   soa_completed_at?: string | null;
   photo_release_opt_out?: number;
+  fair_selected?: number;
 };
 
 export type ProjectRow = {

@@ -26,6 +26,7 @@ export type ChapterRow = {
   preliminary_judging_end: string | null;
   payment_deadline: string | null;
   internal_review_deadline: string | null;
+  finalist_selection_date: string | null;
   event_schedule: string | null;
   special_awards: string | null;
   student_fee: string;
@@ -65,6 +66,7 @@ export type Chapter = {
   preliminaryJudgingEnd: string | null;
   paymentDeadline: string | null;
   internalReviewDeadline: string | null;
+  finalistSelectionDate: string | null;
   eventSchedule: string | null;
   specialAwards: string | null;
   studentFee: string;
@@ -113,6 +115,7 @@ export function toChapter(r: ChapterRow): Chapter {
     preliminaryJudgingEnd: r.preliminary_judging_end,
     paymentDeadline: r.payment_deadline,
     internalReviewDeadline: r.internal_review_deadline,
+    finalistSelectionDate: r.finalist_selection_date,
     eventSchedule: r.event_schedule,
     specialAwards: r.special_awards,
     studentFee: r.student_fee,
