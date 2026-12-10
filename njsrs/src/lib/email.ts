@@ -11,7 +11,7 @@ export async function appUrl(): Promise<string> {
   const h = await headers();
   const host = h.get("host") ?? "";
   if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}`;
-  return (env().APP_URL || "https://njsrs.org").replace(/\/$/, "");
+  return (env().APP_URL || "https://nj.asers.org").replace(/\/$/, "");
 }
 
 export type Message = { to: string; subject: string; text: string; html?: string; replyTo?: string };
@@ -23,9 +23,9 @@ export async function sendEmail(msg: Message): Promise<boolean> {
   try {
     if (!e.EMAIL) throw new Error("EMAIL binding not configured");
     await e.EMAIL.send({
-      from: { email: e.EMAIL_FROM || "registration@njsrs.org", name: e.EMAIL_FROM_NAME || "NJSRS Registration" },
+      from: { email: e.EMAIL_FROM || "registration@asers.org", name: e.EMAIL_FROM_NAME || "NJSRS Registration" },
       to: msg.to,
-      replyTo: msg.replyTo || "contact@njsrs.org",
+      replyTo: msg.replyTo || "contact@asers.org",
       subject: msg.subject,
       text: msg.text,
       html,
@@ -71,7 +71,7 @@ function layout(title: string, body: string): string {
 <h1 style="margin:0 0 20px;font-size:22px">${escapeHtml(title)}</h1>
 <div style="font-size:15px;line-height:1.6">${body}</div>
 </td></tr></table>
-<p style="font-size:12px;color:#2b3038">New Jersey Science Research Symposium · njsrs.org</p>
+<p style="font-size:12px;color:#2b3038">New Jersey Science Research Symposium · nj.asers.org</p>
 </td></tr></table></body></html>`;
 }
 

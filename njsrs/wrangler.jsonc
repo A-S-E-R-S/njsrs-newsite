@@ -57,34 +57,29 @@
 
 	/**
 	 * Transactional email (verification codes, password resets, approvals).
-	 * njsrs.org must be onboarded: `npx wrangler email sending enable njsrs.org`.
+	 * asers.org must be onboarded: `npx wrangler email sending enable asers.org`.
 	 * If sending fails, the message is logged instead (see src/lib/email.ts).
 	 */
 	"send_email": [{ "name": "EMAIL" }],
 
 	"vars": {
-		"APP_URL": "https://njsrs.org",
-		"EMAIL_FROM": "registration@njsrs.org",
+		"APP_URL": "https://nj.asers.org",
+		"EMAIL_FROM": "registration@asers.org",
 		"EMAIL_FROM_NAME": "NJSRS Registration"
 	},
 
 	/**
-	 * Custom domains — uncomment once the njsrs.org zone is added to the
+	 * Custom domain — asers.org must be added to the
 	 * Cloudflare account (Dashboard → Add a domain), otherwise deploy fails.
 	 *
-	 * Chapter subdomains can be listed here if they are enabled later; the
-	 * public chapter pages live at njsrs.org/chapters/<slug>.
+	 * The public site is served from nj.asers.org.
 	 */
-	/*"routes": [
+	"routes": [
 		{
-			"pattern": "njsrs.org",
+			"pattern": "nj.asers.org",
 			"custom_domain": true
-		},
-		{
-			"pattern": "www.njsrs.org",
-			"custom_domain": true
-		},
-	]*/
+		}
+	],
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
