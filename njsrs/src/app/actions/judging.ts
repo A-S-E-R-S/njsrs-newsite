@@ -64,12 +64,19 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
   const user = await getCurrentUser();
   if (!user?.emailVerified) return { error: "Please log in and verify your email first." };
   const assignmentId = str(fd, "assignmentId");
-  const assignment = await first<{ id: string; chapter_slug: string }>(
-    `SELECT a.id, j.chapter_slug FROM judge_assignments a JOIN judging_rounds j ON j.id = a.round_id
-     JOIN registrations r ON r.id = a.judge_registration_id WHERE a.id = ? AND r.user_id = ? AND r.status = 'approved'`,
+  const assignment = await first<{ id: string; chapter_slug: string; scoring_status: string | null; judge_attendance_status: string | null }>(
+    `SELECT a.id, j.chapter_slug, pa.scoring_status, jec.attendance_status AS judge_attendance_status FROM judge_assignments a JOIN judging_rounds j ON j.id = a.round_id
+     JOIN registrations r ON r.id = a.judge_registration_id
+     LEFT JOIN proctor_assignments pa ON pa.round_id = a.round_id AND pa.room = a.room AND pa.active = 1
+     LEFT JOIN event_checkins jec ON jec.registration_id = r.id AND jec.chapter_slug = j.chapter_slug
+     LEFT JOIN projects p ON p.id = a.project_id
+     WHERE a.id = ? AND r.user_id = ? AND r.status = 'approved'
+       AND (pa.category = COALESCE(p.focus_other, p.focus, '') OR (pa.category = '__ALL_POSTER__' AND j.format = 'poster') OR (pa.category = '__ALL_FINAL__' AND j.format = 'final'))
+       AND NOT EXISTS (SELECT 1 FROM registrations sr JOIN event_checkins sec ON sec.registration_id = sr.id AND sec.chapter_slug = j.chapter_slug WHERE sr.project_id = a.project_id AND sr.role = 'student' AND sec.attendance_status = 'absent')`,
     assignmentId, user.id
   );
   if (!assignment) return { error: "That judging assignment is not available." };
+  if (assignment.scoring_status !== "open") return { error: assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : "Scoring is not open for this room yet, or the proctor has already ended the scoring period." };
   const scores: Record<string, number> = {};
   for (const [key] of JUDGING_CRITERIA) {
     const score = Number(str(fd, `score_${key}`));
@@ -85,6 +92,29 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
   await audit(user.id, assignment.chapter_slug, "judging.score.submit", assignmentId);
   revalidatePath(`/dashboard/${assignment.chapter_slug}`);
   return { message: "Evaluation saved.", ok: Date.now() };
+}
+
+export async function setProctorScoringStateAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user?.emailVerified) return { error: "Please log in and verify your email first." };
+  const chapter = str(fd, "chapter");
+  const assignmentId = str(fd, "assignmentId");
+  const assignment = await first<{ id: string; round_id: string; room: string; category: string; scoring_status: string }>(`SELECT pa.id, pa.round_id, pa.room, pa.category, pa.scoring_status FROM proctor_assignments pa JOIN proctors p ON p.id = pa.proctor_id WHERE pa.id = ? AND pa.chapter_slug = ? AND p.user_id = ? AND p.status = 'active' AND pa.active = 1`, assignmentId, chapter, user.id);
+  if (!assignment) return { error: "You are not assigned to this proctor room." };
+  const state = str(fd, "state");
+  if (state === "open") {
+    if (assignment.scoring_status === "closed") return { error: "This scoring period has ended and cannot be reopened." };
+    await run("UPDATE proctor_assignments SET scoring_status = 'open', scoring_open_at = CURRENT_TIMESTAMP, scoring_started_by = ? WHERE id = ?", user.id, assignment.id);
+    await audit(user.id, chapter, "judging.scoring.open", assignment.id);
+    revalidatePath(`/dashboard/${chapter}`); return { message: "Scoring is now open for this room." };
+  }
+  if (state !== "closed") return { error: "Choose a valid scoring action." };
+  if (assignment.scoring_status !== "open") return { error: "Scoring is not currently open." };
+  const pending = await first<{ n: number }>(`SELECT COUNT(DISTINCT ja.judge_registration_id) AS n FROM judge_assignments ja JOIN judging_rounds jr ON jr.id = ja.round_id JOIN projects p ON p.id = ja.project_id LEFT JOIN judge_scores js ON js.assignment_id = ja.id LEFT JOIN event_checkins ec ON ec.registration_id = ja.judge_registration_id AND ec.chapter_slug = ? WHERE ja.round_id = ? AND ja.room = ? AND COALESCE(ec.attendance_status, 'present') != 'absent' AND js.id IS NULL AND (COALESCE(p.focus_other, p.focus, '') = ? OR (jr.format = 'poster' AND ? = '__ALL_POSTER__') OR (jr.format = 'final' AND ? = '__ALL_FINAL__'))`, chapter, assignment.round_id, assignment.room, assignment.category, assignment.category, assignment.category);
+  if ((pending?.n ?? 0) > 0) return { error: `${pending!.n} present judge score${pending!.n === 1 ? " is" : "s are"} still missing. Do not end judging until every present judge has submitted.` };
+  await run("UPDATE proctor_assignments SET scoring_status = 'closed', scoring_closed_at = CURRENT_TIMESTAMP, scoring_closed_by = ? WHERE id = ?", user.id, assignment.id);
+  await audit(user.id, chapter, "judging.scoring.close", assignment.id);
+  revalidatePath(`/dashboard/${chapter}`); return { message: "Scoring is closed. Judges can no longer submit scores for this room." };
 }
 
 export async function submitTieBreakVoteAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

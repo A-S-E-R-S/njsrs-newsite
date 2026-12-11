@@ -57,12 +57,14 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
 
       {reg.status === "approved" && (
         <Card title="Judging assignments">
+          <Alert tone="warning"><strong className="font-medium">Scoring window:</strong> wait for your room proctor to open scoring before entering scores. Submit every score before the proctor ends the period; after it ends, submissions are locked.</Alert>
           {assignments.length === 0 ? (
             <p className="text-sm font-light">No projects have been assigned yet. The NJSRS team will add them when the event schedule is ready.</p>
           ) : (
             <div className="space-y-6">
               {assignments.map((assignment) => {
                 const scores = scoreMap(assignment.score_json);
+                const canScore = assignment.scoring_status === "open" && assignment.judge_attendance_status !== "absent" && assignment.student_attendance_status !== "absent";
                 return (
                   <div key={assignment.id} className="border-2 border-brand-pale p-5">
                     <div className="flex flex-wrap justify-between gap-3">
@@ -75,12 +77,13 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                       {assignment.submitted_at && <span className="text-sm font-medium text-green-700">Submitted</span>}
                     </div>
                     <p className="mt-4 whitespace-pre-line text-sm font-light leading-relaxed">{assignment.project_description}</p>
+                    {!canScore && <Alert tone={assignment.judge_attendance_status === "absent" ? "error" : assignment.student_attendance_status === "absent" ? "warning" : assignment.scoring_status === "closed" ? "error" : "info"}>{assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : assignment.student_attendance_status === "absent" ? "This student is marked absent and cannot be scored." : assignment.scoring_status === "closed" ? "The proctor ended scoring for this room. No further scores can be submitted." : "Scoring is not open yet. Wait for the proctor to complete attendance and open the scoring period."}</Alert>}
                     <ActionForm action={submitJudgeScoreAction} className="mt-5 space-y-4">
                       <input type="hidden" name="assignmentId" value={assignment.id} />
                       <div className="grid gap-4 sm:grid-cols-2">
                         {JUDGING_CRITERIA.map(([key, label]) => (
                           <Field key={key} label={`${label} (1–5)`} required>
-                            <Select name={`score_${key}`} defaultValue={scores[key]?.toString() ?? ""} required>
+                            <Select name={`score_${key}`} defaultValue={scores[key]?.toString() ?? ""} required disabled={!canScore}>
                               <option value="">Select score</option>
                               {[1, 2, 3, 4, 5].map((score) => <option key={score} value={score}>{score}</option>)}
                             </Select>
@@ -88,15 +91,15 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                         ))}
                       </div>
                       <Field label="Feedback for the student">
-                        <Textarea name="comments" rows={4} defaultValue={assignment.comments ?? ""} maxLength={5000} placeholder="Strengths, limitations, and a useful next question..." />
+                        <Textarea name="comments" rows={4} defaultValue={assignment.comments ?? ""} maxLength={5000} placeholder="Strengths, limitations, and a useful next question..." disabled={!canScore} />
                       </Field>
                       <Field label="Your rank recommendation" hint="Admins use this as a secondary tie-break signal.">
-                        <Select name="rankChoice" defaultValue={assignment.rank_choice?.toString() ?? ""}>
+                        <Select name="rankChoice" defaultValue={assignment.rank_choice?.toString() ?? ""} disabled={!canScore}>
                           <option value="">No rank recommendation</option>
                           {Array.from({ length: 20 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
                         </Select>
                       </Field>
-                      <SubmitButton>Save evaluation</SubmitButton>
+                      <SubmitButton disabled={!canScore}>Save evaluation</SubmitButton>
                     </ActionForm>
                   </div>
                 );

@@ -39,6 +39,9 @@ export type JudgeAssignment = {
   submitted_at: number | null;
   rank_choice: number | null;
   attendance_status?: string | null;
+  scoring_status?: string | null;
+  judge_attendance_status?: string | null;
+  student_attendance_status?: string | null;
 };
 
 export async function listJudgingRounds(slug: string): Promise<JudgingRound[]> {
@@ -74,7 +77,9 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
     `SELECT a.id, a.round_id, j.name AS round_name, j.format, a.room, a.session_label, a.order_index,
             u.first_name || ' ' || u.last_name AS judge_name,
             p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS project_category,
-            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice, ec.attendance_status
+            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice,
+            pa.scoring_status, ec.attendance_status AS judge_attendance_status,
+            CASE WHEN EXISTS (SELECT 1 FROM registrations sr2 JOIN event_checkins sec2 ON sec2.registration_id = sr2.id AND sec2.chapter_slug = j.chapter_slug WHERE sr2.project_id = p.id AND sr2.role = 'student' AND sec2.attendance_status = 'absent') THEN 'absent' ELSE NULL END AS student_attendance_status
      FROM judge_assignments a
      JOIN judging_rounds j ON j.id = a.round_id
      JOIN registrations jr ON jr.id = a.judge_registration_id
@@ -82,6 +87,7 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
      JOIN projects p ON p.id = a.project_id
      LEFT JOIN judge_scores s ON s.assignment_id = a.id
      LEFT JOIN event_checkins ec ON ec.registration_id = jr.id AND ec.chapter_slug = j.chapter_slug
+     LEFT JOIN proctor_assignments pa ON pa.round_id = a.round_id AND pa.room = a.room AND pa.active = 1 AND (pa.category = COALESCE(p.focus_other, p.focus, '') OR (pa.category = '__ALL_POSTER__' AND j.format = 'poster') OR (pa.category = '__ALL_FINAL__' AND j.format = 'final'))
      WHERE j.chapter_slug = ? AND jr.user_id = ? AND j.active = 1
      ORDER BY j.created_at DESC, a.order_index, p.project_code, p.title`,
     slug,
