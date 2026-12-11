@@ -76,8 +76,28 @@ export const METHOD_GROUPS: { group: string; options: string[] }[] = [
     group: "Human Subjects Research",
     options: ["Controlled behavioral experiment", "Survey study"],
   },
+  {
+    group: "Additional research conditions",
+    options: [
+      "Research involving vertebrate animals",
+      "Research involving human or animal tissue, blood, or body fluids",
+      "Research involving potentially hazardous chemicals or biological agents",
+    ],
+  },
 ];
 export const METHODS = METHOD_GROUPS.flatMap((g) => g.options);
+
+export type DocumentCondition = "always" | "human_subjects" | "vertebrate_animals" | "tissue_or_body_fluids" | "hazardous_materials";
+
+/** Keeps the registration checklist conditional while allowing students to change selections freely. */
+export function documentConditionApplies(condition: string, methods: string[]): boolean {
+  if (condition === "always") return true;
+  if (condition === "human_subjects") return methods.includes("Controlled behavioral experiment") || methods.includes("Survey study");
+  if (condition === "vertebrate_animals") return methods.includes("Research involving vertebrate animals");
+  if (condition === "tissue_or_body_fluids") return methods.includes("Research involving human or animal tissue, blood, or body fluids");
+  if (condition === "hazardous_materials") return methods.includes("Research involving potentially hazardous chemicals or biological agents");
+  return false;
+}
 
 export const FOCUSES = [
   "Healthcare / Disease",

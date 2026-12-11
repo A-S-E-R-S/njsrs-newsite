@@ -18,6 +18,7 @@ export type DocumentRequirement = {
   input_type: "file" | "link";
   max_files: number;
   total_max_bytes: number;
+  condition_key: string;
 };
 
 export type DocumentRow = {

@@ -21,10 +21,11 @@ export type ProjectDefaults = {
 };
 
 /** Project title, description and classification. Shared by registration and the student dashboard. */
-export default function ProjectFields({ defaults, disabled, categories }: { defaults?: ProjectDefaults; disabled?: boolean; categories: string[] }) {
+export default function ProjectFields({ defaults, disabled, categories, onMethodsChange }: { defaults?: ProjectDefaults; disabled?: boolean; categories: string[]; onMethodsChange?: (methods: string[]) => void }) {
   const [description, setDescription] = useState(defaults?.description ?? "");
   const [domains, setDomains] = useState<string[]>(defaults?.domains ?? []);
   const [focus, setFocus] = useState(defaults?.focus ?? "");
+  const [methods, setMethods] = useState<string[]>(defaults?.methods ?? []);
   const words = wordCount(description);
 
   return (
@@ -100,7 +101,13 @@ export default function ProjectFields({ defaults, disabled, categories }: { defa
                       name="methods"
                       value={m}
                       defaultChecked={defaults?.methods.includes(m)}
+                  checked={methods.includes(m)}
                       disabled={disabled}
+                  onChange={(e) => {
+                    const next = e.target.checked ? [...methods, m] : methods.filter((item) => item !== m);
+                    setMethods(next);
+                    onMethodsChange?.(next);
+                  }}
                       className="mt-1 h-4 w-4 accent-brand"
                     />
                     {m}

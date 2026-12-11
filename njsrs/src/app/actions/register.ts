@@ -28,6 +28,7 @@ import {
   DEGREES,
   DESCRIPTION_MAX_WORDS,
   DOMAINS,
+  documentConditionApplies,
   EMPLOYMENT_STATUSES,
   GRADES,
   MAX_DOMAINS,
@@ -259,14 +260,14 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   };
   const photoReleaseOptOut = bool(fd, "photoReleaseOptOut");
 
-  let documentRequirements: { id: string; name: string; required: number; allowed_extensions: string; max_bytes: number; max_files: number; total_max_bytes: number }[] = [];
+  let documentRequirements: { id: string; name: string; required: number; allowed_extensions: string; max_bytes: number; max_files: number; total_max_bytes: number; condition_key: string }[] = [];
   try {
-    documentRequirements = await all("SELECT id, name, required, allowed_extensions, max_bytes, max_files, total_max_bytes FROM document_requirements WHERE chapter_slug = ? AND role = 'student' AND active = 1 AND stage = 'registration' AND input_type = 'file' ORDER BY sort_order, name", chapter.slug);
+    documentRequirements = await all("SELECT id, name, required, allowed_extensions, max_bytes, max_files, total_max_bytes, condition_key FROM document_requirements WHERE chapter_slug = ? AND role = 'student' AND active = 1 AND stage = 'registration' AND input_type = 'file' ORDER BY sort_order, name", chapter.slug);
   } catch {
     // Older deployments can finish registrations while the document migration is being applied.
   }
   const registrationFiles: { requirementId: string; file: File }[] = [];
-  for (const requirement of documentRequirements) {
+  for (const requirement of documentRequirements.filter((item) => documentConditionApplies(item.condition_key, methods))) {
     const files = fd.getAll(`document_${requirement.id}`).filter((value): value is File => value instanceof File && value.size > 0);
     if (!files.length) {
       if (requirement.required) errors[`document_${requirement.id}`] = `${requirement.name} is required.`;

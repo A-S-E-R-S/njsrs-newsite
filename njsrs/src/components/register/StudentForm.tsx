@@ -8,7 +8,7 @@ import AccountFields, { type AccountUser } from "@/components/register/AccountFi
 import ProjectFields from "@/components/register/ProjectFields";
 import { Alert, Input, Select, Textarea } from "@/components/ui";
 import { registerStudentAction } from "@/app/actions/register";
-import { GRADES, SHIRT_SIZES } from "@/lib/options";
+import { documentConditionApplies, GRADES, SHIRT_SIZES } from "@/lib/options";
 import type { DocumentRequirement } from "@/lib/documents";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -39,6 +39,7 @@ export default function StudentForm({
 }) {
   const [isTeam, setIsTeam] = useState(false);
   const [mentorInvolved, setMentorInvolved] = useState(false);
+  const [methods, setMethods] = useState<string[]>([]);
 
   if (schools.length === 0) {
     return (
@@ -157,7 +158,7 @@ export default function StudentForm({
       </Section>
 
       <Section title="Project">
-        <ProjectFields categories={categories} />
+        <ProjectFields categories={categories} onMethodsChange={setMethods} />
       </Section>
 
       <Section title="Statement of Outside Assistance">
@@ -218,13 +219,13 @@ export default function StudentForm({
         </label>
       </Section>
 
-      {documentRequirements.length > 0 && (
+      {documentRequirements.filter((requirement) => documentConditionApplies(requirement.condition_key, methods)).length > 0 && (
         <Section title="Required files">
           <Alert tone="info">
-            Upload the files your project requires before submitting. Presentation files may be up to 25 MB; each item shows its accepted file types and limit.
+            This checklist updates as you describe your project. You will only see files relevant to the research conditions you selected. You can change those selections before submitting.
           </Alert>
           <div className="space-y-5">
-            {documentRequirements.map((requirement) => (
+            {documentRequirements.filter((requirement) => documentConditionApplies(requirement.condition_key, methods)).map((requirement) => (
               <FormField
                 key={requirement.id}
                 name={`document_${requirement.id}`}

@@ -20,6 +20,7 @@ import { EVENT_DEFAULT_ISO } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import DocumentChecklist from "@/components/dashboard/DocumentChecklist";
 import { listDocumentRequirements, listUserDocuments } from "@/lib/documents";
+import { documentConditionApplies } from "@/lib/options";
 
 const statusText = {
   pending:
@@ -50,6 +51,9 @@ export default async function StudentDashboard({
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const editable = active && chapter.regOpen.student;
   const approvedSras = sras.filter((s) => s.status === "approved");
+  const applicableRequirements = requirements.filter((requirement) =>
+    documentConditionApplies(requirement.condition_key, project?.methods ?? [])
+  );
 
   return (
     <>
@@ -73,7 +77,7 @@ export default async function StudentDashboard({
         </ul>
       </Card>
 
-      {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={requirements} documents={documents} />}
+      {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} />}
 
       <Card title="Registration">
         <DefinitionList
