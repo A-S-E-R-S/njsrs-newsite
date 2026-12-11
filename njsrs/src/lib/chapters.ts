@@ -180,3 +180,17 @@ export function formatDate(iso: string | null): string | null {
     timeZone: "UTC",
   });
 }
+
+/** Whether an ISO event date is today in the event's local Eastern time. */
+export function isEventDateToday(iso: string | null): boolean {
+  if (!iso) return false;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const today = `${values.year}-${values.month}-${values.day}`;
+  return today === iso;
+}

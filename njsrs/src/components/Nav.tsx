@@ -1,10 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getAdminScope, getCurrentUser, isAnyAdmin } from "@/lib/auth";
+import { getPublishedChapters, isEventDateToday } from "@/lib/chapters";
 
 const navLinks = [
   { href: "/competition", label: "Compete" },
-  { href: "/live", label: "Live" },
   { href: "/donate", label: "Donate" },
   { href: "/about", label: "About" },
 ];
@@ -12,6 +12,10 @@ const navLinks = [
 export default async function Nav() {
   const user = await getCurrentUser();
   const admin = isAnyAdmin(await getAdminScope(user));
+  const event = (await getPublishedChapters())[0];
+  const links = event && isEventDateToday(event.eventDate)
+    ? [{ href: "/competition", label: "Compete" }, { href: "/live", label: "Live" }, { href: "/donate", label: "Donate" }, { href: "/about", label: "About" }]
+    : navLinks;
 
   return (
     <header>
@@ -31,7 +35,7 @@ export default async function Nav() {
           </span>
         </Link>
         <nav className="flex w-full flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6 md:w-auto md:gap-[44px]">
-          {navLinks.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}

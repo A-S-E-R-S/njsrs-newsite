@@ -5,7 +5,7 @@ import { audit, first, newId, run } from "@/lib/db";
 import { adminForChapter } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { JUDGING_CRITERIA } from "@/lib/judging";
-import { populateAutomaticWinnersForRound } from "@/lib/awards";
+import { finalizeAutomaticWinnersIfReady } from "@/lib/awards";
 import { type ActionState, str, text } from "@/lib/form";
 
 export async function createJudgingRoundAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -114,9 +114,8 @@ export async function setProctorScoringStateAction(_prev: ActionState, fd: FormD
   const pending = await first<{ n: number }>(`SELECT COUNT(DISTINCT ja.judge_registration_id) AS n FROM judge_assignments ja JOIN judging_rounds jr ON jr.id = ja.round_id JOIN projects p ON p.id = ja.project_id LEFT JOIN judge_scores js ON js.assignment_id = ja.id LEFT JOIN event_checkins ec ON ec.registration_id = ja.judge_registration_id AND ec.chapter_slug = ? WHERE ja.round_id = ? AND ja.room = ? AND COALESCE(ec.attendance_status, 'present') != 'absent' AND js.id IS NULL AND (COALESCE(p.focus_other, p.focus, '') = ? OR (jr.format = 'poster' AND ? = '__ALL_POSTER__') OR (jr.format = 'final' AND ? = '__ALL_FINAL__'))`, chapter, assignment.round_id, assignment.room, assignment.category, assignment.category, assignment.category);
   if ((pending?.n ?? 0) > 0) return { error: `${pending!.n} present judge score${pending!.n === 1 ? " is" : "s are"} still missing. Do not end judging until every present judge has submitted.` };
   await run("UPDATE proctor_assignments SET scoring_status = 'closed', scoring_closed_at = CURRENT_TIMESTAMP, scoring_closed_by = ? WHERE id = ?", user.id, assignment.id);
-  const remaining = await first<{ n: number }>("SELECT COUNT(*) AS n FROM proctor_assignments WHERE round_id = ? AND active = 1 AND scoring_status != 'closed'", assignment.round_id);
-  if ((remaining?.n ?? 0) === 0) {
-    await populateAutomaticWinnersForRound(chapter, assignment.round_id);
+  const finalized = await finalizeAutomaticWinnersIfReady(chapter, assignment.round_id);
+  if (finalized.ready) {
     revalidatePath(`/admin/${chapter}/awards`);
     revalidatePath(`/admin/${chapter}/day-of`);
   }
@@ -131,15 +130,18 @@ export async function submitTieBreakVoteAction(_prev: ActionState, fd: FormData)
   const roundId = str(fd, "roundId");
   const tieGroup = str(fd, "tieGroup", 500);
   const winnerProjectId = str(fd, "winnerProjectId");
-  const judge = await first<{ id: string }>("SELECT id FROM registrations WHERE user_id = ? AND chapter_slug = ? AND role = 'judge' AND status = 'approved'", user.id, chapter);
+  const judge = await first<{ id: string; attendance_status: string | null }>("SELECT r.id, ec.attendance_status FROM registrations r LEFT JOIN event_checkins ec ON ec.registration_id = r.id AND ec.chapter_slug = r.chapter_slug WHERE r.user_id = ? AND r.chapter_slug = ? AND r.role = 'judge' AND r.status = 'approved'", user.id, chapter);
   if (!judge) return { error: "Only an approved judge can submit this tie-break vote." };
+  if (judge.attendance_status === "absent") return { error: "You are marked absent and cannot submit a tie-break vote." };
   const projectIds = tieGroup.split("|").filter(Boolean);
   if (!projectIds.includes(winnerProjectId)) return { error: "Choose one of the tied projects." };
   const assigned = await first<{ id: string }>(`SELECT id FROM judge_assignments WHERE round_id = ? AND judge_registration_id = ? AND project_id IN (${projectIds.map(() => "?").join(",")}) LIMIT 1`, roundId, judge.id, ...projectIds);
   if (!assigned) return { error: "You can only vote on a tie involving a project you judged." };
   await run("INSERT INTO tie_break_votes (id, chapter_slug, round_id, tie_group, judge_registration_id, winner_project_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(round_id, tie_group, judge_registration_id) DO UPDATE SET winner_project_id = excluded.winner_project_id, created_at = CURRENT_TIMESTAMP", newId(), chapter, roundId, tieGroup, judge.id, winnerProjectId);
+  const finalized = await finalizeAutomaticWinnersIfReady(chapter, roundId);
   await audit(user.id, chapter, "judging.tie.vote", roundId, winnerProjectId);
   revalidatePath(`/dashboard/${chapter}`);
   revalidatePath(`/admin/${chapter}/judging`);
+  if (finalized.ready) { revalidatePath(`/admin/${chapter}/awards`); revalidatePath(`/admin/${chapter}/day-of`); }
   return { message: "Tie-break vote recorded." };
 }

@@ -1,5 +1,6 @@
 import "server-only";
-import { all, first, newId, parseJSON, run } from "@/lib/db";
+import { all, first, newId, run } from "@/lib/db";
+import { listRoundResults } from "@/lib/judging";
 
 export type SpecialAward = {
   id: string; chapter_slug: string; name: string; donor: string; description: string;
@@ -43,25 +44,18 @@ export async function populateAutomaticWinnersForRound(chapterSlug: string, roun
   const round = await first<{ format: "oral" | "poster" | "final"; name: string }>("SELECT format, name FROM judging_rounds WHERE id = ? AND chapter_slug = ?", roundId, chapterSlug);
   if (!round) return 0;
   if (round.format === "oral") await run("UPDATE registrations SET fair_selected = 0, updated_at = CURRENT_TIMESTAMP WHERE chapter_slug = ? AND role = 'student' AND project_id IN (SELECT project_id FROM judge_assignments WHERE round_id = ?)", chapterSlug, roundId);
-  const rows = await all<{ project_id: string; project_title: string; project_code: string | null; category: string; scores: string | null; attendance_status: string | null }>(`SELECT ja.project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS category, js.scores, ec.attendance_status
-    FROM judge_assignments ja JOIN projects p ON p.id = ja.project_id JOIN registrations jr ON jr.id = ja.judge_registration_id
-    LEFT JOIN judge_scores js ON js.assignment_id = ja.id
-    LEFT JOIN event_checkins ec ON ec.registration_id = jr.id AND ec.chapter_slug = ?
-    WHERE ja.round_id = ? AND COALESCE(ec.attendance_status, 'present') != 'absent'`, chapterSlug, roundId);
-  const groups = new Map<string, { project_id: string; title: string; code: string | null; totals: number[] }[]>();
-  for (const row of rows) {
-    const scores = parseJSON<Record<string, number>>(row.scores, {});
-    const values = ["question", "methods", "evidence", "analysis", "communication"].map((key) => scores[key]).filter((value): value is number => Number.isFinite(value));
-    if (values.length !== 5) continue;
-    const group = round.format === "oral" ? row.category : "__overall__";
+  const results = await listRoundResults(chapterSlug, roundId);
+  const groups = new Map<string, typeof results>();
+  for (const result of results) {
+    if (result.robustMean === null || result.tied) continue;
+    const group = round.format === "oral" ? result.category : "__overall__";
     const list = groups.get(group) ?? [];
-    let project = list.find((item) => item.project_id === row.project_id);
-    if (!project) { project = { project_id: row.project_id, title: row.project_title, code: row.project_code, totals: [] }; list.push(project); }
-    project.totals.push(values.reduce((sum, value) => sum + value, 0)); groups.set(group, list);
+    list.push(result);
+    groups.set(group, list);
   }
   let created = 0;
   for (const [group, projects] of groups) {
-    const ranked = projects.map((project) => { const sorted = [...project.totals].sort((a, b) => a - b); const usable = sorted.length >= 4 ? sorted.slice(1, -1) : sorted; return { project, mean: usable.reduce((sum, value) => sum + value, 0) / usable.length }; }).sort((a, b) => b.mean - a.mean || (a.project.code ?? a.project.title).localeCompare(b.project.code ?? b.project.title));
+    const ranked = projects.sort((a, b) => (b.robustMean ?? -1) - (a.robustMean ?? -1) || (a.rankMedian ?? 999) - (b.rankMedian ?? 999) || (a.projectCode ?? a.projectTitle).localeCompare(b.projectCode ?? b.projectTitle));
     if (!ranked.length) continue;
     const awardType = round.format;
     for (let index = 0; index < Math.min(3, ranked.length); index++) {
@@ -71,11 +65,19 @@ export async function populateAutomaticWinnersForRound(chapterSlug: string, roun
       const existing = await first<{ id: string; source: string }>("SELECT id, source FROM award_winners WHERE chapter_slug = ? AND award_type = ? AND round_id = ? AND placement = ? LIMIT 1", chapterSlug, awardType, roundId, placement);
       if (existing?.source === "manual") continue;
       const notes = `Automatically populated from ${round.name}; review if a correction is needed.`;
-      if (existing) await run("UPDATE award_winners SET project_id = ?, title = ?, notes = ?, source = 'automatic', selected_by = NULL WHERE id = ?", winner.project.project_id, title, notes, existing.id);
-      else await run("INSERT INTO award_winners (id, chapter_slug, award_type, round_id, placement, project_id, title, notes, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'automatic')", newId(), chapterSlug, awardType, roundId, placement, winner.project.project_id, title, notes);
-      if (round.format === "oral" && placement === 1) await run("UPDATE registrations SET fair_selected = 1, updated_at = CURRENT_TIMESTAMP WHERE project_id = ? AND chapter_slug = ? AND role = 'student'", winner.project.project_id, chapterSlug);
+      if (existing) await run("UPDATE award_winners SET project_id = ?, title = ?, notes = ?, source = 'automatic', selected_by = NULL WHERE id = ?", winner.projectId, title, notes, existing.id);
+      else await run("INSERT INTO award_winners (id, chapter_slug, award_type, round_id, placement, project_id, title, notes, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'automatic')", newId(), chapterSlug, awardType, roundId, placement, winner.projectId, title, notes);
+      if (round.format === "oral" && placement === 1) await run("UPDATE registrations SET fair_selected = 1, updated_at = CURRENT_TIMESTAMP WHERE project_id = ? AND chapter_slug = ? AND role = 'student'", winner.projectId, chapterSlug);
       created++;
     }
   }
   return created;
+}
+
+export async function finalizeAutomaticWinnersIfReady(chapterSlug: string, roundId: string): Promise<{ ready: boolean; count: number }> {
+  const remaining = await first<{ n: number }>("SELECT COUNT(*) AS n FROM proctor_assignments WHERE round_id = ? AND active = 1 AND scoring_status != 'closed'", roundId);
+  if ((remaining?.n ?? 0) > 0) return { ready: false, count: 0 };
+  const results = await listRoundResults(chapterSlug, roundId);
+  if (results.some((result) => result.tied)) return { ready: false, count: 0 };
+  return { ready: true, count: await populateAutomaticWinnersForRound(chapterSlug, roundId) };
 }
