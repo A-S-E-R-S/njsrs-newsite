@@ -1,0 +1,21 @@
+import { requireChapterAdmin } from "@/lib/admin";
+import { listJudgingRounds } from "@/lib/judging";
+import { listProctorAssignments, listProctors } from "@/lib/proctors";
+import { addProctorAction, assignProctorAction, removeProctorAction } from "@/app/actions/proctors";
+import ActionForm from "@/components/ActionForm";
+import InlineAction from "@/components/InlineAction";
+import SubmitButton from "@/components/SubmitButton";
+import { Card, Field, Input, Select, dangerButtonClass, smallButtonClass } from "@/components/ui";
+
+type Props = { params: Promise<{ chapter: string }> };
+export default async function ProctorsAdminPage({ params }: Props) {
+  const { chapter: slug } = await params; const { chapter } = await requireChapterAdmin(slug);
+  const [proctors, assignments, rounds] = await Promise.all([listProctors(slug), listProctorAssignments(slug), listJudgingRounds(slug)]);
+  const categoryOptions = [...chapter.categories, "__ALL_POSTER__", "__ALL_FINAL__"];
+  const categoryLabel = (value: string) => value === "__ALL_POSTER__" ? "All poster judging" : value === "__ALL_FINAL__" ? "Final round (one room)" : value;
+  return <div className="space-y-6">
+    <Card title="Add a proctor"><p className="mb-4 text-sm font-light">Proctors receive their own login and only see their assigned room, presenter order, Slides links, timing controls, attendance, and judge scoring status.</p><ActionForm action={addProctorAction} className="grid gap-4 sm:grid-cols-3" resetOnSuccess><input type="hidden" name="chapter" value={slug} /><Field label="First name" required><Input name="firstName" required /></Field><Field label="Last name" required><Input name="lastName" required /></Field><Field label="Email" required><Input name="email" type="email" required /></Field><div className="sm:col-span-3"><SubmitButton>Add proctor and send login link</SubmitButton></div></ActionForm></Card>
+    <Card title="Assign rooms and categories"><p className="mb-4 text-sm font-light">Assign each proctor to one category and room for a round. Oral categories can use different rooms; poster judging and the final round each use one shared room. The default timing expectation is 18 minutes per presenter: 10-minute presentation, 5-minute judge Q&A, and 3-minute audience Q&A.</p><div className="space-y-3">{proctors.filter((p) => p.status === "active").map((p) => <ActionForm key={p.id} action={assignProctorAction} className="grid gap-3 border-2 border-brand-pale p-3 sm:grid-cols-5"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="proctorId" value={p.id} /><div className="self-center text-sm font-medium">{p.first_name} {p.last_name}</div><Field label="Round"><Select name="roundId" required defaultValue=""><option value="">Choose</option>{rounds.filter((r, i) => r.format === "oral" || rounds.findIndex((candidate) => candidate.format === r.format) === i).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field><Field label="Category"><Select name="category" required defaultValue=""><option value="">Choose</option>{categoryOptions.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}</Select></Field><Field label="Room"><Input name="room" required placeholder="Room 201" /></Field><Field label="Minutes / presenter"><Input name="expectedMinutes" type="number" defaultValue="18" min="1" max="120" /></Field><div className="sm:col-span-5"><SubmitButton className={smallButtonClass}>Save assignment</SubmitButton></div></ActionForm>)}</div></Card>
+    <Card title="Current proctors and assignments"><div className="space-y-3">{proctors.map((p) => <div key={p.id} className="border-2 border-brand-pale p-4"><div className="flex flex-wrap items-center justify-between gap-3"><span><span className="font-medium">{p.first_name} {p.last_name}</span> · {p.email} <span className="text-xs uppercase text-ink-soft">{p.status}</span></span><InlineAction action={removeProctorAction} fields={{ chapter: slug, proctorId: p.id }} label="Remove access" className={dangerButtonClass} confirm="Remove this proctor's event access?" /></div>{assignments.filter((a) => a.proctor_id === p.id).map((a) => <p key={a.id} className="mt-2 text-sm font-light">{a.round_name} · {categoryLabel(a.category)} · {a.room} · {a.expected_minutes} min per presenter</p>)}</div>)}</div></Card>
+  </div>;
+}

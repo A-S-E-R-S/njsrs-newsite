@@ -1,11 +1,9 @@
 import { requireChapterAdmin } from "@/lib/admin";
-import { deleteChapterAction, updateChapterIdentityAction, updateRegistrationSettingsAction } from "@/app/actions/admin";
+import { deleteChapterAction, updateChapterEventSettingsAction, updateChapterIdentityAction, updateRegistrationSettingsAction } from "@/app/actions/admin";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Card, DefinitionList, Field, Input, Textarea, dangerButtonClass } from "@/components/ui";
 import { EVENT_DEFAULT_ISO } from "@/lib/event";
-import { formatDate } from "@/lib/chapters";
-import Link from "next/link";
 
 type Props = { params: Promise<{ chapter: string }> };
 
@@ -26,17 +24,28 @@ export default async function ChapterSettingsPage({ params }: Props) {
   const { chapter: c, scope } = await requireChapterAdmin(slug);
   return (
     <div className="space-y-6">
-      <Card title="Key event dates">
-        <DefinitionList items={[
-          ["Registration opens", formatDate(c.registrationOpenDate) ?? EVENT_DEFAULT_ISO.registrationOpen],
-          ["Registration deadline", formatDate(c.registrationDeadline) ?? EVENT_DEFAULT_ISO.registration],
-          ["Internal school review", formatDate(c.internalReviewDeadline) ?? EVENT_DEFAULT_ISO.internalReview],
-          ["Payment deadline", formatDate(c.paymentDeadline) ?? EVENT_DEFAULT_ISO.payment],
-          ["Fair participants announced", formatDate(c.finalistSelectionDate) ?? EVENT_DEFAULT_ISO.finalistSelection],
-          ["Fair date", formatDate(c.eventDate) ?? EVENT_DEFAULT_ISO.fair],
-        ]} />
-        <p className="mt-4 text-sm font-light">These dates are currently edited under the public event page settings.</p>
-        <Link href={`/admin/${slug}/page`} className="mt-3 inline-block text-sm font-medium text-brand underline">Edit dates and public event content</Link>
+      <Card title="Dates, deadlines, and event-day settings">
+        <p className="mb-5 text-sm font-light">Configure the dates, announcement, venue, schedule, fee, and award information used across the public site and dashboards.</p>
+        <ActionForm action={updateChapterEventSettingsAction} className="space-y-5">
+          <input type="hidden" name="chapter" value={slug} />
+          <Field label="Announcement" hint="Optional banner, such as Registration closes March 1."><Textarea name="announcement" rows={2} defaultValue={c.announcement} /></Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Event date"><Input name="eventDate" type="date" defaultValue={c.eventDate ?? EVENT_DEFAULT_ISO.fair} /></Field>
+            <Field label="Event time / format"><Input name="eventDetails" defaultValue={c.eventDetails} placeholder="8:30 AM - 5:30 PM, in person" /></Field>
+            <Field label="Registration opens"><Input name="registrationOpenDate" type="date" defaultValue={c.registrationOpenDate ?? EVENT_DEFAULT_ISO.registrationOpen} /></Field>
+            <Field label="Registration deadline"><Input name="registrationDeadline" type="date" defaultValue={c.registrationDeadline ?? EVENT_DEFAULT_ISO.registration} /></Field>
+            <Field label="Preliminary judging starts"><Input name="preliminaryJudgingStart" type="date" defaultValue={c.preliminaryJudgingStart ?? ""} /></Field>
+            <Field label="Preliminary judging ends"><Input name="preliminaryJudgingEnd" type="date" defaultValue={c.preliminaryJudgingEnd ?? ""} /></Field>
+            <Field label="Payment deadline"><Input name="paymentDeadline" type="date" defaultValue={c.paymentDeadline ?? EVENT_DEFAULT_ISO.payment} /></Field>
+            <Field label="Internal school review deadline"><Input name="internalReviewDeadline" type="date" defaultValue={c.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview} /></Field>
+            <Field label="Fair participant selection"><Input name="finalistSelectionDate" type="date" defaultValue={c.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection} /></Field>
+            <Field label="Student entry fee"><Input name="studentFee" defaultValue={c.studentFee} placeholder="$30 per student" /></Field>
+          </div>
+          <Field label="Venue"><Input name="venue" defaultValue={c.venue ?? ""} /></Field>
+          <Field label="Event-day schedule" hint="One per line: time | title | description"><Textarea name="eventSchedule" rows={8} defaultValue={c.eventSchedule ? (() => { try { return (JSON.parse(c.eventSchedule) as { time: string; title: string; description: string }[]).map((item) => `${item.time} | ${item.title} | ${item.description}`).join("\n"); } catch { return ""; } })() : ""} placeholder="8:30–11:00 AM | Category judging | Oral presentations in assigned categories." /></Field>
+          <Field label="Special awards"><Textarea name="specialAwards" rows={3} defaultValue={c.specialAwards ?? ""} /></Field>
+          <SubmitButton>Save dates and event settings</SubmitButton>
+        </ActionForm>
       </Card>
       <Card title="Registration">
         <ActionForm action={updateRegistrationSettingsAction} className="space-y-5">
@@ -69,9 +78,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
               <Field label="Short name" required hint="e.g. NJSRS">
                 <Input name="shortName" defaultValue={c.shortName} required maxLength={20} />
               </Field>
-              <Field label="Subdomain" hint={`<sub>.njsrs.org (also add it to wrangler.jsonc routes)`}>
-                <Input name="subdomain" defaultValue={c.subdomain ?? ""} maxLength={30} />
-              </Field>
+              <input type="hidden" name="subdomain" value={c.subdomain ?? ""} />
             </div>
             <Field label="Full name" required>
               <Input name="fullName" defaultValue={c.fullName} required maxLength={150} />
@@ -95,7 +102,6 @@ export default async function ChapterSettingsPage({ params }: Props) {
                 ["Name", c.name],
                 ["Short name", c.shortName],
                 ["Full name", c.fullName],
-                ["Subdomain", c.subdomain],
                 ["Published", c.published ? "Yes" : "No (draft)"],
               ]}
             />

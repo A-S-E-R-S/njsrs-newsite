@@ -15,6 +15,10 @@ export async function createJudgingRoundAction(_prev: ActionState, fd: FormData)
   const format = str(fd, "format");
   if (!name) return { error: "Enter a round name." };
   if (!["oral", "poster", "final"].includes(format)) return { error: "Choose a valid judging format." };
+  if (format === "poster" || format === "final") {
+    const existing = await first<{ id: string }>("SELECT id FROM judging_rounds WHERE chapter_slug = ? AND format = ? LIMIT 1", chapter, format);
+    if (existing) return { error: `Only one ${format === "poster" ? "poster judging" : "final round"} is allowed for the event.` };
+  }
   try {
     await run("INSERT INTO judging_rounds (id, chapter_slug, name, format) VALUES (?, ?, ?, ?)", newId(), chapter, name, format);
   } catch {
@@ -37,7 +41,9 @@ export async function createJudgeAssignmentAction(_prev: ActionState, fd: FormDa
   const project = await first<{ id: string }>("SELECT id FROM projects WHERE id = ? AND chapter_slug = ?", projectId, chapter);
   if (!round || !judge || !project) return { error: "Choose a valid round, approved judge, and project." };
   const category = await first<{ category: string }>("SELECT COALESCE(focus_other, focus, '') AS category FROM projects WHERE id = ?", projectId);
-  const configuredRoom = await first<{ room: string; session_label: string }>("SELECT room, session_label FROM judging_room_assignments WHERE round_id = ? AND category = ?", roundId, category?.category ?? "");
+  const roundFormat = await first<{ format: string }>("SELECT format FROM judging_rounds WHERE id = ?", roundId);
+  const roomCategory = roundFormat?.format === "poster" ? "__ALL_POSTER__" : roundFormat?.format === "final" ? "__ALL_FINAL__" : category?.category ?? "";
+  const configuredRoom = await first<{ room: string; session_label: string }>("SELECT room, session_label FROM judging_room_assignments WHERE round_id = ? AND category = ?", roundId, roomCategory);
   const room = str(fd, "room", 100) || configuredRoom?.room || "";
   const session = str(fd, "session", 100) || configuredRoom?.session_label || "";
   try {

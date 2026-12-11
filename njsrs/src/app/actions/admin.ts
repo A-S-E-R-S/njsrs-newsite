@@ -567,6 +567,31 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
   if (!description) errors.push("A short description is required.");
   if (contactEmail && !isEmail(contactEmail)) errors.push("Contact email isn't valid.");
   const site = optionalUrl(fd, "site", errors);
+  if (errors.length) return { error: errors.join(" ") };
+
+  await run(
+    `UPDATE chapters SET description = ?, about = ?, local_rules = ?, photos = ?, contact_email = ?, site = ?, founded = ?,
+       updated_at = CURRENT_TIMESTAMP
+     WHERE slug = ?`,
+    description,
+    text(fd, "about", 20000),
+    text(fd, "localRules", 20000),
+    chapterPhotos(fd),
+    contactEmail || null,
+    site,
+    str(fd, "founded", 20) || null,
+    ctx.slug
+  );
+  await audit(ctx.user.id, ctx.slug, "chapter.page");
+  refreshChapter(ctx.slug);
+  revalidatePath("/", "layout");
+  return { message: "NJSRS page saved." };
+}
+
+export async function updateChapterEventSettingsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const errors: string[] = [];
   const eventDate = optionalDate(fd, "eventDate", errors, "Event date");
   const registrationOpenDate = optionalDate(fd, "registrationOpenDate", errors, "Registration opening date");
   const deadline = optionalDate(fd, "registrationDeadline", errors, "Registration deadline");
@@ -577,41 +602,11 @@ export async function updateChapterPageAction(_prev: ActionState, fd: FormData):
   const finalistSelectionDate = optionalDate(fd, "finalistSelectionDate", errors, "Fair participant selection date");
   const schedule = text(fd, "eventSchedule", 12000).split("\n").map((line) => line.split("|").map((part) => part.trim())).filter((parts) => parts.length >= 3 && parts[0] && parts[1] && parts[2]).slice(0, 12).map(([time, title, description]) => ({ time, title, description }));
   if (errors.length) return { error: errors.join(" ") };
-
-  await run(
-    `UPDATE chapters SET description = ?, about = ?, local_rules = ?, photos = ?, announcement = ?, contact_email = ?, site = ?, venue = ?,
-       founded = ?, event_date = ?, event_details = ?, registration_open_date = ?, registration_deadline = ?,
-       preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?, finalist_selection_date = ?,
-       event_schedule = ?, special_awards = ?, student_fee = ?,
-       updated_at = CURRENT_TIMESTAMP
-     WHERE slug = ?`,
-    description,
-    text(fd, "about", 20000),
-    text(fd, "localRules", 20000),
-    chapterPhotos(fd),
-    text(fd, "announcement", 2000),
-    contactEmail || null,
-    site,
-    str(fd, "venue", 300) || null,
-    str(fd, "founded", 20) || null,
-    eventDate,
-    str(fd, "eventDetails", 200),
-    registrationOpenDate,
-    deadline,
-    judgingStart,
-    judgingEnd,
-    paymentDeadline,
-    internalReviewDeadline,
-    finalistSelectionDate,
-    JSON.stringify(schedule),
-    text(fd, "specialAwards", 5000) || null,
-    str(fd, "studentFee", 100),
-    ctx.slug
-  );
-  await audit(ctx.user.id, ctx.slug, "chapter.page");
-  refreshChapter(ctx.slug);
-  revalidatePath("/", "layout");
-  return { message: "NJSRS page saved." };
+  await run(`UPDATE chapters SET announcement = ?, event_date = ?, event_details = ?, registration_open_date = ?, registration_deadline = ?, preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?, finalist_selection_date = ?, event_schedule = ?, special_awards = ?, student_fee = ?, venue = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?`,
+    text(fd, "announcement", 2000), eventDate, str(fd, "eventDetails", 200), registrationOpenDate, deadline, judgingStart, judgingEnd, paymentDeadline, internalReviewDeadline, finalistSelectionDate, JSON.stringify(schedule), text(fd, "specialAwards", 5000) || null, str(fd, "studentFee", 100), str(fd, "venue", 300) || null, ctx.slug);
+  await audit(ctx.user.id, ctx.slug, "chapter.event_settings");
+  refreshChapter(ctx.slug); revalidatePath("/competition"); revalidatePath(`/admin/${ctx.slug}/settings`);
+  return { message: "Event dates and settings saved." };
 }
 
 export async function updateRegistrationSettingsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

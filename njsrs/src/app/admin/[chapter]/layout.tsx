@@ -22,6 +22,7 @@ export default async function ChapterAdminLayout({
     ] },
     { label: "Judging & awards", tabs: [
       { href: `/admin/${slug}/judging`, label: "Judging" },
+        { href: `/admin/${slug}/proctors`, label: "Proctors" },
       { href: `/admin/${slug}/awards`, label: "Awards & sponsors" },
     ] },
     { label: "Event setup", tabs: [

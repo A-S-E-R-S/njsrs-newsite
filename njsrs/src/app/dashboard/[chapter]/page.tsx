@@ -9,6 +9,8 @@ import { Alert, PageShell, StatusBadge } from "@/components/ui";
 import StudentDashboard from "@/components/dashboard/StudentDashboard";
 import SraDashboard from "@/components/dashboard/SraDashboard";
 import JudgeDashboard from "@/components/dashboard/JudgeDashboard";
+import ProctorDashboard from "@/components/dashboard/ProctorDashboard";
+import { getProctorForUser } from "@/lib/proctors";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
@@ -17,8 +19,8 @@ type Props = { params: Promise<{ chapter: string }> };
 export default async function ChapterDashboardPage({ params }: Props) {
   const { chapter: slug } = await params;
   const user = await requireVerifiedUser(`/dashboard/${slug}`);
-  const [chapter, reg] = await Promise.all([getChapter(slug), getUserRegistrationInChapter(user.id, slug)]);
-  if (!chapter || !reg) notFound();
+  const [chapter, reg, proctor] = await Promise.all([getChapter(slug), getUserRegistrationInChapter(user.id, slug), getProctorForUser(user.id, slug)]);
+  if (!chapter || (!reg && !proctor)) notFound();
 
   const facts = [
     chapter.eventDate && ["Event", formatDate(chapter.eventDate) + (chapter.eventDetails ? ` · ${chapter.eventDetails}` : "")],
@@ -37,7 +39,7 @@ export default async function ChapterDashboardPage({ params }: Props) {
       }
       title={
         <span className="flex flex-wrap items-center gap-3">
-          {ROLE_LABELS[reg.role]} Dashboard <StatusBadge status={reg.status} />
+          {reg ? `${ROLE_LABELS[reg.role]} Dashboard` : "Proctor Dashboard"} {reg && <StatusBadge status={reg.status} />}
         </span>
       }
       intro="New Jersey Science Research Symposium"
@@ -53,9 +55,10 @@ export default async function ChapterDashboardPage({ params }: Props) {
             ))}
           </div>
         )}
-        {reg.role === "student" && <StudentDashboard user={user} reg={reg} chapter={chapter} />}
-        {reg.role === "sra" && <SraDashboard user={user} reg={reg} chapter={chapter} />}
-        {reg.role === "judge" && <JudgeDashboard reg={reg} chapter={chapter} />}
+        {reg?.role === "student" && <StudentDashboard user={user} reg={reg} chapter={chapter} />}
+        {reg?.role === "sra" && <SraDashboard user={user} reg={reg} chapter={chapter} />}
+        {reg?.role === "judge" && <JudgeDashboard reg={reg} chapter={chapter} />}
+        {proctor && <ProctorDashboard userId={user.id} chapter={chapter} />}
       </div>
     </PageShell>
   );

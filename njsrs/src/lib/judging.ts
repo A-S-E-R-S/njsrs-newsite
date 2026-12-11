@@ -38,6 +38,7 @@ export type JudgeAssignment = {
   comments: string | null;
   submitted_at: number | null;
   rank_choice: number | null;
+  attendance_status?: string | null;
 };
 
 export async function listJudgingRounds(slug: string): Promise<JudgingRound[]> {
@@ -73,13 +74,14 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
     `SELECT a.id, a.round_id, j.name AS round_name, j.format, a.room, a.session_label, a.order_index,
             u.first_name || ' ' || u.last_name AS judge_name,
             p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS project_category,
-            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice
+            p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice, ec.attendance_status
      FROM judge_assignments a
      JOIN judging_rounds j ON j.id = a.round_id
      JOIN registrations jr ON jr.id = a.judge_registration_id
      JOIN users u ON u.id = jr.user_id
      JOIN projects p ON p.id = a.project_id
      LEFT JOIN judge_scores s ON s.assignment_id = a.id
+     LEFT JOIN event_checkins ec ON ec.registration_id = jr.id AND ec.chapter_slug = j.chapter_slug
      WHERE j.chapter_slug = ? AND jr.user_id = ? AND j.active = 1
      ORDER BY j.created_at DESC, a.order_index, p.project_code, p.title`,
     slug,
@@ -122,7 +124,7 @@ export async function listRoundResults(slug: string, roundId: string): Promise<R
     if (!grouped.has(assignment.project_id)) grouped.set(assignment.project_id, { title: assignment.project_title, code: assignment.project_code, totals: [], ranks: [], judgeCount: 0 });
     const project = grouped.get(assignment.project_id)!;
     project.judgeCount += 1;
-    if (values.length === JUDGING_CRITERIA.length) project.totals.push(values.reduce((sum, value) => sum + value, 0));
+    if (assignment.attendance_status !== "absent" && values.length === JUDGING_CRITERIA.length) project.totals.push(values.reduce((sum, value) => sum + value, 0));
     if (assignment.rank_choice) project.ranks.push(assignment.rank_choice);
   }
   const results: RoundResult[] = Array.from(grouped.entries()).map(([projectId, project]) => {
