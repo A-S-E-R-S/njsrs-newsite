@@ -110,7 +110,7 @@ export function scoreMap(value: string | null): Record<string, number> {
   return parseJSON<Record<string, number>>(value, {});
 }
 
-export type RoundResult = { projectId: string; projectTitle: string; projectCode: string | null; judgeCount: number; submittedCount: number; robustMean: number | null; median: number | null; rankMedian: number | null; tied: boolean };
+export type RoundResult = { projectId: string; projectTitle: string; projectCode: string | null; judgeCount: number; submittedCount: number; robustMean: number | null; median: number | null; rankMedian: number | null; tied: boolean; tieGroup: string | null };
 
 /** Transparent scoring summary: trim one high and one low total when four or more judges score a project. */
 export async function listRoundResults(slug: string, roundId: string): Promise<RoundResult[]> {
@@ -125,19 +125,56 @@ export async function listRoundResults(slug: string, roundId: string): Promise<R
     if (values.length === JUDGING_CRITERIA.length) project.totals.push(values.reduce((sum, value) => sum + value, 0));
     if (assignment.rank_choice) project.ranks.push(assignment.rank_choice);
   }
-  const results = Array.from(grouped.entries()).map(([projectId, project]) => {
+  const results: RoundResult[] = Array.from(grouped.entries()).map(([projectId, project]) => {
     const sorted = [...project.totals].sort((a, b) => a - b);
     const trimmed = sorted.length >= 4 ? sorted.slice(1, -1) : sorted;
     const robustMean = trimmed.length ? trimmed.reduce((sum, value) => sum + value, 0) / trimmed.length : null;
     const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
     const ranks = [...project.ranks].sort((a, b) => a - b);
     const rankMedian = ranks.length ? ranks[Math.floor(ranks.length / 2)] : null;
-    return { projectId, projectTitle: project.title, projectCode: project.code, judgeCount: project.judgeCount, submittedCount: project.totals.length, robustMean, median, rankMedian, tied: false };
+    return { projectId, projectTitle: project.title, projectCode: project.code, judgeCount: project.judgeCount, submittedCount: project.totals.length, robustMean, median, rankMedian, tied: false, tieGroup: null };
   }).sort((a, b) => (b.robustMean ?? -1) - (a.robustMean ?? -1));
   for (let i = 1; i < results.length; i++) {
     const previous = results[i - 1].robustMean;
     const current = results[i].robustMean;
     if (previous !== null && current !== null && Math.abs(previous - current) < 0.01) { results[i - 1].tied = true; results[i].tied = true; }
   }
+  for (let i = 0; i < results.length; i++) {
+    if (!results[i].tied) continue;
+    const currentMean = results[i].robustMean;
+    if (currentMean === null) continue;
+    const group = results.filter((result) => result.tied && result.robustMean !== null && Math.abs(result.robustMean - currentMean) < 0.01).map((result) => result.projectId).sort().join("|");
+    results[i].tieGroup = group;
+  }
+  const groupIds = Array.from(new Set(results.map((result) => result.tieGroup).filter((value): value is string => !!value)));
+  for (const group of groupIds) {
+    const votes = await all<{ winner_project_id: string; n: number }>("SELECT winner_project_id, COUNT(*) AS n FROM tie_break_votes WHERE round_id = ? AND tie_group = ? GROUP BY winner_project_id ORDER BY n DESC", roundId, group);
+    const totalVotes = votes.reduce((sum, vote) => sum + vote.n, 0);
+    const leader = votes[0];
+    if (leader && leader.n > totalVotes / 2) {
+      for (const result of results) if (result.tieGroup === group) result.tied = false;
+      const winner = results.find((result) => result.projectId === leader.winner_project_id);
+      if (winner) winner.robustMean = (winner.robustMean ?? -1) + 0.001;
+    }
+  }
   return results;
+}
+
+export type JudgeTieBreak = { roundId: string; roundName: string; tieGroup: string; projects: { id: string; title: string; code: string | null }[]; vote: string | null };
+
+export async function listJudgeTieBreaks(userId: string, slug: string): Promise<JudgeTieBreak[]> {
+  const rounds = await listJudgingRounds(slug);
+  const output: JudgeTieBreak[] = [];
+  for (const round of rounds) {
+    const results = await listRoundResults(slug, round.id);
+    const groups = Array.from(new Set(results.map((result) => result.tieGroup).filter((value): value is string => !!value && results.some((result) => result.tied && result.tieGroup === value))));
+    for (const tieGroup of groups) {
+      const projects = results.filter((result) => result.tieGroup === tieGroup).map((result) => ({ id: result.projectId, title: result.projectTitle, code: result.projectCode }));
+      const assigned = await first<{ id: string }>(`SELECT ja.id FROM judge_assignments ja WHERE ja.round_id = ? AND ja.judge_registration_id IN (SELECT id FROM registrations WHERE user_id = ?) AND ja.project_id IN (${projects.map(() => "?").join(",")}) LIMIT 1`, round.id, userId, ...projects.map((project) => project.id));
+      if (!assigned) continue;
+      const vote = await first<{ winner_project_id: string }>("SELECT winner_project_id FROM tie_break_votes WHERE round_id = ? AND tie_group = ? AND judge_registration_id IN (SELECT id FROM registrations WHERE user_id = ?)", round.id, tieGroup, userId);
+      output.push({ roundId: round.id, roundName: round.name, tieGroup, projects, vote: vote?.winner_project_id ?? null });
+    }
+  }
+  return output;
 }

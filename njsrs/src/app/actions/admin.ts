@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, audit, batch, first, newId, run, stmt } from "@/lib/db";
-import { accountInviteEmail, appUrl, projectRemovedEmail, resetEmail, schoolPaymentReminderEmail, sendEmail, statusEmail } from "@/lib/email";
+import { accountInviteEmail, appUrl, fairSelectionEmail, missingDocumentEmail, projectRemovedEmail, resetEmail, schoolPaymentReminderEmail, sendEmail, statusEmail } from "@/lib/email";
 import { destroyAllSessions, findUserByEmail, issueResetLink, normalizeEmail, type User } from "@/lib/auth";
 import { adminForChapter, nationalAdmin } from "@/lib/admin";
 import { getChapter } from "@/lib/chapters";
@@ -11,6 +11,7 @@ import type { JudgeData } from "@/lib/registrations";
 import { type ActionState, bool, isEmail, isISODate, str, text } from "@/lib/form";
 import { ROLE_LABELS, isStatus, type Role } from "@/lib/options";
 import { EVENT_DATES } from "@/lib/event";
+import { purgeDocumentObjects } from "@/lib/documents";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 const DENIED: ActionState = { error: "You don't have permission to manage this chapter." };
@@ -88,6 +89,7 @@ export async function setRegistrationStatusAction(_prev: ActionState, fd: FormDa
   if (!isStatus(status)) return { error: "Invalid status." };
   const reg = await loadReg(ctx.slug, str(fd, "id"));
   if (!reg) return { error: "Registration not found." };
+  await purgeDocumentObjects({ registrationId: reg.id });
   if (reg.status === status) return {};
 
   await run(
@@ -153,10 +155,42 @@ export async function setFairSelectionAction(_prev: ActionState, fd: FormData): 
   if (!ctx) return DENIED;
   const id = str(fd, "id");
   const selected = bool(fd, "selected") ? 1 : 0;
+  const reg = await first<{ email: string; first_name: string; school_id: string | null }>("SELECT u.email, u.first_name, r.school_id FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.id = ? AND r.chapter_slug = ? AND r.role = 'student'", id, ctx.slug);
   await run("UPDATE registrations SET fair_selected = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ? AND role = 'student'", selected, id, ctx.slug);
+  const chapter = await getChapter(ctx.slug);
+  if (reg) {
+    await sendEmail(fairSelectionEmail(reg.email, reg.first_name, chapter?.shortName ?? "NJSRS", !!selected, `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
+    if (reg.school_id) {
+      const sra = await first<{ email: string; first_name: string }>("SELECT u.email, u.first_name FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.school_id = ? AND r.chapter_slug = ? AND r.role = 'sra' AND r.status = 'approved' LIMIT 1", reg.school_id, ctx.slug);
+      if (sra) await sendEmail(fairSelectionEmail(sra.email, sra.first_name, chapter?.shortName ?? "NJSRS", !!selected, `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
+    }
+  }
   await audit(ctx.user.id, ctx.slug, "registration.fair_selection", id, selected ? "selected" : "not selected");
   refreshChapter(ctx.slug);
   return { message: selected ? "Student marked as selected for the fair." : "Fair selection removed." };
+}
+
+export async function sendMissingDocumentRemindersAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const chapter = await getChapter(ctx.slug);
+  const rows = await all<{ email: string; first_name: string; school_id: string | null; missing: string }>(`SELECT u.email, u.first_name, r.school_id, GROUP_CONCAT(dr.name, ', ') AS missing
+    FROM registrations r JOIN users u ON u.id = r.user_id JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1 AND dr.required = 1 AND dr.stage = 'registration'
+    LEFT JOIN documents d ON d.registration_id = r.id AND d.requirement_id = dr.id AND d.status != 'superseded'
+    WHERE r.chapter_slug = ? AND r.role = 'student' AND r.status = 'approved' AND d.id IS NULL GROUP BY r.id`, ctx.slug);
+  let sent = 0;
+  for (const row of rows) {
+    const url = `${await appUrl()}/dashboard/${ctx.slug}`;
+    await sendEmail(missingDocumentEmail(row.email, row.first_name, chapter?.shortName ?? "NJSRS", row.missing, chapter?.registrationDeadline ?? EVENT_DATES.registration, url, chapter?.email ?? undefined));
+    if (row.school_id) {
+      const sra = await first<{ email: string; first_name: string }>("SELECT u.email, u.first_name FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.school_id = ? AND r.chapter_slug = ? AND r.role = 'sra' AND r.status = 'approved' LIMIT 1", row.school_id, ctx.slug);
+      if (sra) await sendEmail(missingDocumentEmail(sra.email, sra.first_name, chapter?.shortName ?? "NJSRS", `${row.first_name}: ${row.missing}`, chapter?.registrationDeadline ?? EVENT_DATES.registration, url, chapter?.email ?? undefined));
+    }
+    sent++;
+  }
+  await audit(ctx.user.id, ctx.slug, "documents.missing_reminders", null, `${sent} students`);
+  refreshChapter(ctx.slug);
+  return { message: `Sent ${sent} missing-document reminder${sent === 1 ? "" : "s"}.` };
 }
 
 export async function updateAdminNotesAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -282,6 +316,10 @@ export async function deleteRegistrationAction(_prev: ActionState, fd: FormData)
   if (reg.role === "student") {
     const chapter = await getChapter(ctx.slug);
     await sendEmail(projectRemovedEmail(reg.email, reg.first_name, chapter?.shortName ?? "NJSRS", `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
+    if (reg.school_id) {
+      const sra = await first<{ email: string; first_name: string }>("SELECT u.email, u.first_name FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.school_id = ? AND r.chapter_slug = ? AND r.role = 'sra' AND r.status = 'approved' LIMIT 1", reg.school_id, ctx.slug);
+      if (sra) await sendEmail(projectRemovedEmail(sra.email, sra.first_name, chapter?.shortName ?? "NJSRS", `${await appUrl()}/dashboard/${ctx.slug}`, chapter?.email ?? undefined));
+    }
   }
   await audit(ctx.user.id, ctx.slug, `${reg.role}.delete`, reg.id, `${reg.first_name} (${reg.email})`);
   refreshChapter(ctx.slug);

@@ -7,6 +7,7 @@ export type SpecialAward = {
 };
 
 export type SpecialAwardJudge = { award_id: string; judge_registration_id: string; name: string; institution: string };
+export type AwardWinner = { id: string; award_type: string; award_id: string | null; round_id: string | null; project_id: string; title: string; notes: string; project_title: string; project_code: string | null };
 
 export async function listSpecialAwards(slug: string): Promise<SpecialAward[]> {
   return all<SpecialAward>("SELECT * FROM special_awards WHERE chapter_slug = ? ORDER BY sort_order, name", slug);
@@ -30,4 +31,9 @@ export async function listSpecialAwardsForJudge(userId: string, slug: string): P
      JOIN registrations r ON r.id = saj.judge_registration_id
      WHERE sa.chapter_slug = ? AND r.user_id = ? AND sa.active = 1 ORDER BY sa.sort_order, sa.name`, slug, userId
   );
+}
+
+export async function listAwardWinners(slug: string): Promise<AwardWinner[]> {
+  return all<AwardWinner>(`SELECT aw.id, aw.award_type, aw.award_id, aw.round_id, aw.project_id, aw.title, aw.notes, p.title AS project_title, p.project_code
+    FROM award_winners aw JOIN projects p ON p.id = aw.project_id WHERE aw.chapter_slug = ? ORDER BY aw.award_type, aw.title, p.project_code, p.title`, slug);
 }

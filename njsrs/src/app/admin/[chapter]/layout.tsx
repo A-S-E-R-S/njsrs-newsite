@@ -13,6 +13,7 @@ export default async function ChapterAdminLayout({
   const { chapter, scope } = await requireChapterAdmin(slug);
   const groups = [
     { label: "Dashboard", tabs: [{ href: `/admin/${slug}`, label: "Overview" }] },
+    { label: "Event day", tabs: [{ href: `/admin/${slug}/day-of`, label: "Check-in & print" }] },
     { label: "People & registration", tabs: [
       { href: `/admin/${slug}/students`, label: "Students" },
       { href: `/admin/${slug}/sras`, label: "SRAs" },

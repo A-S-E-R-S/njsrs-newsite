@@ -37,7 +37,7 @@ import {
   SHIRT_SIZES,
   wordCount,
 } from "@/lib/options";
-import { safeDocumentName } from "@/lib/documents";
+import { purgeDocumentObjects, safeDocumentName } from "@/lib/documents";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
@@ -140,6 +140,7 @@ async function freeSlot(userId: string, chapterSlug: string): Promise<D1Prepared
   const reg = await getUserRegistrationInChapter(userId, chapterSlug);
   if (!reg) return [];
   if (reg.status !== "withdrawn") return null;
+  await purgeDocumentObjects({ registrationId: reg.id });
   const statements = [stmt("DELETE FROM registrations WHERE id = ?", reg.id)];
   if (reg.project_id) {
     const others = await first<{ n: number }>(

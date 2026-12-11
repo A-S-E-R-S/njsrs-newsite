@@ -1,5 +1,5 @@
 import "server-only";
-import { all, first } from "@/lib/db";
+import { all, env, first, run } from "@/lib/db";
 
 export type DocumentRequirement = {
   id: string;
@@ -109,6 +109,21 @@ export async function getDocument(id: string): Promise<(DocumentRow & { r2_key: 
   } catch {
     return null;
   }
+}
+
+/** Delete stored bytes while retaining document metadata for audit/history. */
+export async function purgeDocumentObjects(where: { registrationId?: string; requirementId?: string }): Promise<number> {
+  const clauses = ["storage_deleted_at IS NULL", "r2_key IS NOT NULL", "r2_key != ''"];
+  const params: unknown[] = [];
+  if (where.registrationId) { clauses.push("registration_id = ?"); params.push(where.registrationId); }
+  if (where.requirementId) { clauses.push("requirement_id = ?"); params.push(where.requirementId); }
+  if (params.length === 0) return 0;
+  const rows = await all<{ id: string; r2_key: string }>(`SELECT id, r2_key FROM documents WHERE ${clauses.join(" AND ")}`, ...params);
+  let deleted = 0;
+  for (const row of rows) {
+    try { await env().UPLOADS.delete(row.r2_key); await run("UPDATE documents SET storage_deleted_at = CURRENT_TIMESTAMP WHERE id = ?", row.id); deleted++; } catch (error) { console.warn("R2 cleanup failed", row.r2_key, error); }
+  }
+  return deleted;
 }
 
 export function formatBytes(bytes: number): string {

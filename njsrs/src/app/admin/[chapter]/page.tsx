@@ -5,7 +5,7 @@ import { ROLE_PLURAL, type Role } from "@/lib/options";
 import { Card, StatusBadge } from "@/components/ui";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
-import { sendPaymentRemindersAction } from "@/app/actions/admin";
+import { sendMissingDocumentRemindersAction, sendPaymentRemindersAction } from "@/app/actions/admin";
 
 type Props = { params: Promise<{ chapter: string }> };
 
@@ -67,10 +67,13 @@ export default async function ChapterOverview({ params }: Props) {
 
       <Card title="Payment follow-up">
         <p className="mb-3 text-sm font-light">Send a reminder to every active student registration without a recorded payment. Payment is due {chapter.paymentDeadline ?? "the configured payment deadline"}.</p>
-        <ActionForm action={sendPaymentRemindersAction}>
+        <div className="flex flex-wrap gap-3"><ActionForm action={sendPaymentRemindersAction}>
           <input type="hidden" name="chapter" value={slug} />
           <SubmitButton>Send payment reminders</SubmitButton>
-        </ActionForm>
+        </ActionForm><ActionForm action={sendMissingDocumentRemindersAction}>
+          <input type="hidden" name="chapter" value={slug} />
+          <SubmitButton>Send missing-document reminders</SubmitButton>
+        </ActionForm></div>
       </Card>
 
       {[

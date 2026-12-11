@@ -200,3 +200,11 @@ export function documentReviewEmail(
     text: `Hi ${firstName},\n\nYour ${documentName} for ${chapterName} was marked ${status.replace("_", " ")}.${feedback ? `\n\nAdmin feedback:\n${feedback}` : ""}\n\nReview the status and next steps on your dashboard:\n${dashboardUrl}`,
   };
 }
+
+export function fairSelectionEmail(to: string, firstName: string, chapterName: string, selected: boolean, dashboardUrl: string, replyTo?: string): Message {
+  return { to, replyTo, subject: `${chapterName} fair participant update`, text: `Hi ${firstName},\n\nYour project has ${selected ? "been selected for" : "not been selected for"} the ${chapterName} fair. ${selected ? "Please review your finalist document checklist and next steps on your dashboard." : "Thank you for participating in the preliminary review."}\n\nDashboard:\n${dashboardUrl}` };
+}
+
+export function missingDocumentEmail(to: string, firstName: string, chapterName: string, documents: string, dueDate: string, dashboardUrl: string, replyTo?: string): Message {
+  return { to, replyTo, subject: `${chapterName} document reminder`, text: `Hi ${firstName},\n\nThe following required item${documents.includes(",") ? "s are" : " is"} still missing: ${documents}. Please submit it by ${dueDate}.\n\nReview your dashboard:\n${dashboardUrl}` };
+}

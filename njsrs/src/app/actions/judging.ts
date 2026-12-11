@@ -36,11 +36,15 @@ export async function createJudgeAssignmentAction(_prev: ActionState, fd: FormDa
   const judge = await first<{ id: string }>("SELECT id FROM registrations WHERE id = ? AND chapter_slug = ? AND role = 'judge' AND status = 'approved'", judgeId, chapter);
   const project = await first<{ id: string }>("SELECT id FROM projects WHERE id = ? AND chapter_slug = ?", projectId, chapter);
   if (!round || !judge || !project) return { error: "Choose a valid round, approved judge, and project." };
+  const category = await first<{ category: string }>("SELECT COALESCE(focus_other, focus, '') AS category FROM projects WHERE id = ?", projectId);
+  const configuredRoom = await first<{ room: string; session_label: string }>("SELECT room, session_label FROM judging_room_assignments WHERE round_id = ? AND category = ?", roundId, category?.category ?? "");
+  const room = str(fd, "room", 100) || configuredRoom?.room || "";
+  const session = str(fd, "session", 100) || configuredRoom?.session_label || "";
   try {
     await run(
       `INSERT INTO judge_assignments (id, round_id, judge_registration_id, project_id, room, session_label, order_index)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      newId(), roundId, judgeId, projectId, str(fd, "room", 100), str(fd, "session", 100), Number(str(fd, "order")) || 0
+      newId(), roundId, judgeId, projectId, room, session, Number(str(fd, "order")) || 0
     );
   } catch {
     return { error: "That judge is already assigned to this project in this round." };
@@ -77,18 +81,22 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
   return { message: "Evaluation saved.", ok: Date.now() };
 }
 
-export async function resolveTieAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+export async function submitTieBreakVoteAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user?.emailVerified) return { error: "Please log in and verify your email first." };
   const chapter = str(fd, "chapter");
-  const ctx = await adminForChapter(chapter);
-  if (!ctx) return { error: "You don't have permission to resolve ties." };
   const roundId = str(fd, "roundId");
-  const projectId = str(fd, "projectId");
-  const valid = await first<{ id: string }>("SELECT p.id FROM projects p JOIN judging_rounds r ON r.chapter_slug = p.chapter_slug WHERE p.id = ? AND r.id = ? AND r.chapter_slug = ?", projectId, roundId, chapter);
-  if (!valid) return { error: "That project is not part of this judging round." };
-  const notes = text(fd, "notes", 2000);
-  if (!notes) return { error: "Record why the tie was resolved this way." };
-  await run("INSERT INTO judging_tie_resolutions (id, round_id, project_id, decision, notes, resolved_by) VALUES (?, ?, ?, 'selected', ?, ?) ON CONFLICT(round_id, project_id) DO UPDATE SET notes = excluded.notes, resolved_by = excluded.resolved_by, created_at = unixepoch()", newId(), roundId, projectId, notes, ctx.user.id);
-  await audit(ctx.user.id, chapter, "judging.tie.resolve", projectId, notes);
+  const tieGroup = str(fd, "tieGroup", 500);
+  const winnerProjectId = str(fd, "winnerProjectId");
+  const judge = await first<{ id: string }>("SELECT id FROM registrations WHERE user_id = ? AND chapter_slug = ? AND role = 'judge' AND status = 'approved'", user.id, chapter);
+  if (!judge) return { error: "Only an approved judge can submit this tie-break vote." };
+  const projectIds = tieGroup.split("|").filter(Boolean);
+  if (!projectIds.includes(winnerProjectId)) return { error: "Choose one of the tied projects." };
+  const assigned = await first<{ id: string }>(`SELECT id FROM judge_assignments WHERE round_id = ? AND judge_registration_id = ? AND project_id IN (${projectIds.map(() => "?").join(",")}) LIMIT 1`, roundId, judge.id, ...projectIds);
+  if (!assigned) return { error: "You can only vote on a tie involving a project you judged." };
+  await run("INSERT INTO tie_break_votes (id, chapter_slug, round_id, tie_group, judge_registration_id, winner_project_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(round_id, tie_group, judge_registration_id) DO UPDATE SET winner_project_id = excluded.winner_project_id, created_at = CURRENT_TIMESTAMP", newId(), chapter, roundId, tieGroup, judge.id, winnerProjectId);
+  await audit(user.id, chapter, "judging.tie.vote", roundId, winnerProjectId);
+  revalidatePath(`/dashboard/${chapter}`);
   revalidatePath(`/admin/${chapter}/judging`);
-  return { message: "Tie decision recorded." };
+  return { message: "Tie-break vote recorded." };
 }

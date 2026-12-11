@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { first, env, newId, run } from "@/lib/db";
 import { getChapter } from "@/lib/chapters";
-import { safeDocumentName } from "@/lib/documents";
+import { purgeDocumentObjects, safeDocumentName } from "@/lib/documents";
 import type { ActionState } from "@/lib/form";
 
 const MAX_FALLBACK_BYTES = 25 * 1024 * 1024;
@@ -54,6 +54,7 @@ export async function uploadDocumentAction(_prev: ActionState, fd: FormData): Pr
   const uploads = requirement.input_type === "link" ? [{ id: newId(), file: null as File | null }] : files.map((file) => ({ id: newId(), file }));
   const uploadedKeys: string[] = [];
   try {
+    if (studentComment) await purgeDocumentObjects({ registrationId: registration.id, requirementId });
     await run(
       "UPDATE documents SET status = 'superseded', updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND requirement_id = ? AND status != 'superseded' AND ? = 1",
       userId, requirementId, studentComment ? 1 : 0

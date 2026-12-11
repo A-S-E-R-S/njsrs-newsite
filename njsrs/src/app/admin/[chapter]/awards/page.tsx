@@ -1,14 +1,16 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { getSponsors, sponsorTierNames } from "@/lib/sponsors";
-import { listSpecialAwardJudges, listSpecialAwards } from "@/lib/awards";
-import { listApprovedJudges } from "@/lib/judging";
+import { listAwardWinners, listSpecialAwardJudges, listSpecialAwards } from "@/lib/awards";
+import { listApprovedJudges, listApprovedProjects, listJudgingRounds } from "@/lib/judging";
 import {
   assignSpecialAwardJudgeAction,
+  deleteAwardWinnerAction,
   deleteSpecialAwardAction,
   deleteSponsorAction,
   removeSpecialAwardJudgeAction,
   saveSpecialAwardAction,
   saveSponsorAction,
+  saveAwardWinnerAction,
 } from "@/app/actions/awards";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
@@ -20,8 +22,8 @@ type Props = { params: Promise<{ chapter: string }> };
 export default async function AwardsAdminPage({ params }: Props) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
-  const [sponsors, awards, judges, awardJudges] = await Promise.all([
-    getSponsors(slug), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug),
+  const [sponsors, awards, judges, awardJudges, winners, projects, rounds] = await Promise.all([
+    getSponsors(slug), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug),
   ]);
   const assigned = (awardId: string) => awardJudges.filter((judge) => judge.award_id === awardId);
 
@@ -105,6 +107,20 @@ export default async function AwardsAdminPage({ params }: Props) {
           <p className="mt-1 text-sm font-light">The backend can export award and judging-result data as CSV for review. Canva/PDF template generation is not enabled yet.</p>
           <button type="button" disabled className="mt-3 cursor-not-allowed border-2 border-brand-pale px-4 py-2 text-sm font-medium text-ink-soft">Export awards (work in progress)</button>
         </div>
+      </Card>
+      <Card title="Official award winners">
+        <p className="mb-5 text-sm font-light">Record the official special, oral, poster, and final winners. These records feed the day-of award sheets and preserve the event results.</p>
+        <ActionForm action={saveAwardWinnerAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" resetOnSuccess>
+          <input type="hidden" name="chapter" value={slug} />
+          <Field label="Award type"><Select name="awardType" defaultValue="special"><option value="special">Special award</option><option value="oral">Category oral</option><option value="poster">Category poster</option><option value="final">Final round</option></Select></Field>
+          <Field label="Award title" required><Input name="title" required placeholder="Best Environmental Research" /></Field>
+          <Field label="Project" required><Select name="projectId" required defaultValue=""><option value="">Choose a project</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.code ?? "Project"} · {p.title}</option>)}</Select></Field>
+          <Field label="Special award (if applicable)"><Select name="awardId" defaultValue=""><option value="">None</option>{awards.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
+          <Field label="Judging round (if applicable)"><Select name="roundId" defaultValue=""><option value="">None</option>{rounds.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+          <Field label="Notes" className="sm:col-span-2"><Textarea name="notes" rows={2} placeholder="Tie-break, placement, or announcement notes" /></Field>
+          <div className="sm:col-span-2 lg:col-span-4"><SubmitButton>Save winner</SubmitButton></div>
+        </ActionForm>
+        <div className="mt-6 space-y-2">{winners.map((winner) => <div key={winner.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-3 text-sm"><span><span className="font-bold">{winner.title}</span> · {winner.project_code ?? "Project"} · {winner.project_title} <span className="ml-2 text-xs uppercase text-ink-soft">{winner.award_type}</span></span><InlineAction action={deleteAwardWinnerAction} fields={{ chapter: slug, id: winner.id }} label="Remove" className={dangerButtonClass} confirm="Remove this official winner record?" /></div>)}</div>
       </Card>
     </div>
   );

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { adminForChapter } from "@/lib/admin";
-import { audit, newId, run } from "@/lib/db";
+import { audit, first, newId, run } from "@/lib/db";
+import { purgeDocumentObjects } from "@/lib/documents";
 import { type ActionState, str, text } from "@/lib/form";
 
 export async function saveDocumentRequirementAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -39,7 +40,11 @@ export async function deleteDocumentRequirementAction(_prev: ActionState, fd: Fo
   const chapter = str(fd, "chapter");
   const ctx = chapter ? await adminForChapter(chapter) : null;
   if (!ctx) return { error: "You don't have permission to manage document requirements." };
-  await run("UPDATE document_requirements SET active = 0, updated_at = unixepoch() WHERE id = ? AND chapter_slug = ?", str(fd, "id"), chapter);
+  const id = str(fd, "id");
+  const requirement = await first<{ id: string }>("SELECT id FROM document_requirements WHERE id = ? AND chapter_slug = ?", id, chapter);
+  if (!requirement) return { error: "Document requirement not found." };
+  await purgeDocumentObjects({ requirementId: id });
+  await run("UPDATE document_requirements SET active = 0, updated_at = unixepoch() WHERE id = ? AND chapter_slug = ?", id, chapter);
   revalidatePath(`/admin/${chapter}/documents`);
   revalidatePath(`/register/${chapter}/student`);
   return { message: "Requirement hidden from registration." };

@@ -1,10 +1,10 @@
 import type { Chapter } from "@/lib/chapters";
 import { formatDate } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
-import { JUDGING_CRITERIA, listJudgeAssignments, scoreMap } from "@/lib/judging";
+import { JUDGING_CRITERIA, listJudgeAssignments, listJudgeTieBreaks, scoreMap } from "@/lib/judging";
 import { listSpecialAwardsForJudge } from "@/lib/awards";
 import type { JudgeData, RegistrationRow } from "@/lib/registrations";
-import { submitJudgeScoreAction } from "@/app/actions/judging";
+import { submitJudgeScoreAction, submitTieBreakVoteAction } from "@/app/actions/judging";
 import { updateJudgeDetailsAction, withdrawAction } from "@/app/actions/dashboard";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
@@ -15,6 +15,7 @@ import { EVENT_DEFAULT_ISO } from "@/lib/event";
 export default async function JudgeDashboard({ reg, chapter }: { reg: RegistrationRow; chapter: Chapter }) {
   const d = parseJSON<Partial<JudgeData>>(reg.data, {});
   const assignments = reg.status === "approved" ? await listJudgeAssignments(reg.user_id, chapter.slug) : [];
+  const tieBreaks = reg.status === "approved" ? await listJudgeTieBreaks(reg.user_id, chapter.slug) : [];
   const specialAwards = reg.status === "approved" ? await listSpecialAwardsForJudge(reg.user_id, chapter.slug) : [];
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const options = chapter.judgeAvailability.includes(d.availability ?? "")
@@ -41,6 +42,12 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
       )}
       {reg.status === "rejected" && <Alert tone="error">Your judge registration was not approved this year.</Alert>}
       {reg.status === "withdrawn" && <Alert tone="info">You withdrew this registration.</Alert>}
+
+      {reg.status === "approved" && (
+        <Card title="Tie-break decisions">
+          {tieBreaks.length === 0 ? <p className="text-sm font-light">No tie-break vote is waiting for you.</p> : <div className="space-y-4"><p className="text-sm font-light">The system detected a close tie involving projects you judged. Vote for the strongest project below; the result is decided by the judging panel, not by an administrator.</p>{tieBreaks.map((tie) => <ActionForm key={`${tie.roundId}-${tie.tieGroup}`} action={submitTieBreakVoteAction} className="border-2 border-brand-pale p-4"><input type="hidden" name="chapter" value={chapter.slug} /><input type="hidden" name="roundId" value={tie.roundId} /><input type="hidden" name="tieGroup" value={tie.tieGroup} /><Field label={`${tie.roundName}: choose one project`}><Select name="winnerProjectId" defaultValue={tie.vote ?? ""} required><option value="">Select project</option>{tie.projects.map((project) => <option key={project.id} value={project.id}>{project.code ?? "Project"} · {project.title}</option>)}</Select></Field><SubmitButton className="mt-3">Submit tie-break vote</SubmitButton></ActionForm>)}</div>}
+        </Card>
+      )}
 
       {reg.status === "approved" && (
         <Card title="Special awards assigned to you">
