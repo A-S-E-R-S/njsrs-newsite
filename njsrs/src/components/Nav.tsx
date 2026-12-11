@@ -4,6 +4,7 @@ import { getAdminScope, getCurrentUser, isAnyAdmin } from "@/lib/auth";
 
 const navLinks = [
   { href: "/competition", label: "Compete" },
+  { href: "/live", label: "Live" },
   { href: "/donate", label: "Donate" },
   { href: "/about", label: "About" },
 ];

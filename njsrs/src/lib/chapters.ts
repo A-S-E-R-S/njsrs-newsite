@@ -38,6 +38,8 @@ export type ChapterRow = {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  finalists_revealed: number;
+  finalists_revealed_at: string | null;
 };
 
 export type ChapterPhoto = { src: string; caption: string };
@@ -74,6 +76,8 @@ export type Chapter = {
   judgeAvailability: string[];
   published: boolean;
   sortOrder: number;
+  finalistsRevealed: boolean;
+  finalistsRevealedAt: string | null;
 };
 
 export function toChapter(r: ChapterRow): Chapter {
@@ -127,6 +131,8 @@ export function toChapter(r: ChapterRow): Chapter {
     judgeAvailability: parseJSON<string[]>(r.judge_availability, []),
     published: !!r.published,
     sortOrder: r.sort_order,
+    finalistsRevealed: !!r.finalists_revealed,
+    finalistsRevealedAt: r.finalists_revealed_at,
   };
 }
 

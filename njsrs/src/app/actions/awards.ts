@@ -115,8 +115,10 @@ export async function saveAwardWinnerAction(_prev: ActionState, fd: FormData): P
   if (!valid) return { error: "Choose a project from this event." };
   const awardId = str(fd, "awardId") || null;
   const roundId = str(fd, "roundId") || null;
-  if (id) await run(`UPDATE award_winners SET award_type = ?, award_id = ?, round_id = ?, project_id = ?, title = ?, notes = ?, source = 'manual', selected_by = ? WHERE id = ? AND chapter_slug = ?`, awardType, awardId, roundId, projectId, title, text(fd, "notes", 1000), ctx.user.id, id, ctx.slug);
-  else await run(`INSERT INTO award_winners (id, chapter_slug, award_type, award_id, round_id, project_id, title, notes, selected_by, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')`, newId(), ctx.slug, awardType, awardId, roundId, projectId, title, text(fd, "notes", 1000), ctx.user.id);
+  const placement = Math.max(1, Math.min(3, Number(str(fd, "placement")) || 1));
+  if (id) await run(`UPDATE award_winners SET award_type = ?, award_id = ?, round_id = ?, placement = ?, project_id = ?, title = ?, notes = ?, source = 'manual', selected_by = ? WHERE id = ? AND chapter_slug = ?`, awardType, awardId, roundId, placement, projectId, title, text(fd, "notes", 1000), ctx.user.id, id, ctx.slug);
+  else await run(`INSERT INTO award_winners (id, chapter_slug, award_type, award_id, round_id, placement, project_id, title, notes, selected_by, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')`, newId(), ctx.slug, awardType, awardId, roundId, placement, projectId, title, text(fd, "notes", 1000), ctx.user.id);
+  if (awardType === "oral" && placement === 1) await run("UPDATE registrations SET fair_selected = 1, updated_at = CURRENT_TIMESTAMP WHERE project_id = ? AND chapter_slug = ? AND role = 'student'", projectId, ctx.slug);
   await audit(ctx.user.id, ctx.slug, "award_winner.save", projectId, title);
   refresh(ctx.slug);
   return { message: "Award winner recorded." };

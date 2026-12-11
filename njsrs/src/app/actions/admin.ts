@@ -170,6 +170,23 @@ export async function setFairSelectionAction(_prev: ActionState, fd: FormData): 
   return { message: selected ? "Student marked as selected for the fair." : "Fair selection removed." };
 }
 
+export async function revealFinalistsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const chapter = await getChapter(ctx.slug);
+  const already = await first<{ finalists_revealed: number }>("SELECT finalists_revealed FROM chapters WHERE slug = ?", ctx.slug);
+  if (already?.finalists_revealed) return { error: "Finalists have already been revealed." };
+  const ready = await first<{ n: number }>("SELECT COUNT(*) AS n FROM registrations WHERE chapter_slug = ? AND role = 'student' AND status = 'approved' AND fair_selected = 1", ctx.slug);
+  if (!ready?.n) return { error: "No oral category finalists have been selected yet. Finish and close the oral judging rooms first." };
+  await run("UPDATE chapters SET finalists_revealed = 1, finalists_revealed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE slug = ?", ctx.slug);
+  const students = await all<{ email: string; first_name: string; fair_selected: number }>("SELECT u.email, u.first_name, r.fair_selected FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.chapter_slug = ? AND r.role = 'student' AND r.status = 'approved'", ctx.slug);
+  const dashboardUrl = `${await appUrl()}/dashboard/${ctx.slug}`;
+  for (const student of students) await sendEmail(fairSelectionEmail(student.email, student.first_name, chapter?.shortName ?? "NJSRS", !!student.fair_selected, dashboardUrl, chapter?.email ?? undefined));
+  await audit(ctx.user.id, ctx.slug, "finalists.reveal", null, `${students.filter((student) => student.fair_selected).length} selected`);
+  refreshChapter(ctx.slug); revalidatePath("/live"); revalidatePath("/competition");
+  return { message: `Finalists revealed. Sent ${students.length} student notifications.` };
+}
+
 export async function sendMissingDocumentRemindersAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await chapterAdmin(fd);
   if (!ctx) return DENIED;

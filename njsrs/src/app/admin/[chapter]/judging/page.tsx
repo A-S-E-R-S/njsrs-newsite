@@ -1,6 +1,8 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { listApprovedJudges, listApprovedProjects, listJudgingRounds, listRoundAssignments, listRoundResults } from "@/lib/judging";
 import { createJudgeAssignmentAction, createJudgingRoundAction } from "@/app/actions/judging";
+import { revealFinalistsAction } from "@/app/actions/admin";
+import { getChapter } from "@/lib/chapters";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Card, Field, Input, Select } from "@/components/ui";
@@ -10,6 +12,7 @@ type Props = { params: Promise<{ chapter: string }> };
 export default async function JudgingAdminPage({ params }: Props) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
+  const chapter = await getChapter(slug);
   const [rounds, judges, projects] = await Promise.all([
     listJudgingRounds(slug),
     listApprovedJudges(slug),
@@ -20,6 +23,13 @@ export default async function JudgingAdminPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
+      <Card title="Final-round finalists">
+        <p className="text-sm font-light">The system automatically advances each oral category&apos;s 1st-place project after all oral judging rooms finish. Results stay private during judging and lunch until you reveal them publicly.</p>
+        <ActionForm action={revealFinalistsAction} className="mt-4 flex flex-wrap items-center gap-3">
+          <input type="hidden" name="chapter" value={slug} />
+          <SubmitButton disabled={!!chapter?.finalistsRevealed} confirm="Reveal the final-round finalists publicly and send selection emails now?">{chapter?.finalistsRevealed ? "Finalists already revealed" : "Reveal Final Round Finalists"}</SubmitButton>
+        </ActionForm>
+      </Card>
       <Card title="Create a judging round">
         <p className="text-sm font-light">Create a live oral, poster, or final round before assigning judges to projects.</p>
         <ActionForm action={createJudgingRoundAction} className="mt-5 grid gap-4 sm:grid-cols-[2fr_1fr_auto]" resetOnSuccess>
