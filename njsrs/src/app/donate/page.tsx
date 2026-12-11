@@ -171,7 +171,7 @@ export default async function DonatePage() {
         Donations are processed by NJSRS and support the NJSRS event.
       </p>
       <Suspense>
-      <SponsorInquiryForm />
+      {event && <SponsorInquiryForm chapter={event.slug} />}
       </Suspense>
     </div>
   );

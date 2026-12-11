@@ -24,9 +24,9 @@ export default async function ChapterAdminLayout({
       { href: `/admin/${slug}/judging`, label: "Judging" },
         { href: `/admin/${slug}/proctors`, label: "Proctors" },
       { href: `/admin/${slug}/awards`, label: "Awards & sponsors" },
+        { href: `/admin/${slug}/sponsor-inquiries`, label: "Sponsor inquiries" },
     ] },
     { label: "Event setup", tabs: [
-      { href: `/admin/${slug}/page`, label: "NJSRS page" },
       { href: `/admin/${slug}/categories`, label: "Categories" },
       { href: `/admin/${slug}/settings`, label: "Dates & settings" },
       { href: `/admin/${slug}/documents`, label: "Documents" },

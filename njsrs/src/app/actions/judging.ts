@@ -5,6 +5,7 @@ import { audit, first, newId, run } from "@/lib/db";
 import { adminForChapter } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { JUDGING_CRITERIA } from "@/lib/judging";
+import { populateAutomaticWinnersForRound } from "@/lib/awards";
 import { type ActionState, str, text } from "@/lib/form";
 
 export async function createJudgingRoundAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -113,6 +114,12 @@ export async function setProctorScoringStateAction(_prev: ActionState, fd: FormD
   const pending = await first<{ n: number }>(`SELECT COUNT(DISTINCT ja.judge_registration_id) AS n FROM judge_assignments ja JOIN judging_rounds jr ON jr.id = ja.round_id JOIN projects p ON p.id = ja.project_id LEFT JOIN judge_scores js ON js.assignment_id = ja.id LEFT JOIN event_checkins ec ON ec.registration_id = ja.judge_registration_id AND ec.chapter_slug = ? WHERE ja.round_id = ? AND ja.room = ? AND COALESCE(ec.attendance_status, 'present') != 'absent' AND js.id IS NULL AND (COALESCE(p.focus_other, p.focus, '') = ? OR (jr.format = 'poster' AND ? = '__ALL_POSTER__') OR (jr.format = 'final' AND ? = '__ALL_FINAL__'))`, chapter, assignment.round_id, assignment.room, assignment.category, assignment.category, assignment.category);
   if ((pending?.n ?? 0) > 0) return { error: `${pending!.n} present judge score${pending!.n === 1 ? " is" : "s are"} still missing. Do not end judging until every present judge has submitted.` };
   await run("UPDATE proctor_assignments SET scoring_status = 'closed', scoring_closed_at = CURRENT_TIMESTAMP, scoring_closed_by = ? WHERE id = ?", user.id, assignment.id);
+  const remaining = await first<{ n: number }>("SELECT COUNT(*) AS n FROM proctor_assignments WHERE round_id = ? AND active = 1 AND scoring_status != 'closed'", assignment.round_id);
+  if ((remaining?.n ?? 0) === 0) {
+    await populateAutomaticWinnersForRound(chapter, assignment.round_id);
+    revalidatePath(`/admin/${chapter}/awards`);
+    revalidatePath(`/admin/${chapter}/day-of`);
+  }
   await audit(user.id, chapter, "judging.scoring.close", assignment.id);
   revalidatePath(`/dashboard/${chapter}`); return { message: "Scoring is closed. Judges can no longer submit scores for this room." };
 }

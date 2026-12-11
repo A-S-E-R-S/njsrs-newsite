@@ -1,8 +1,11 @@
-"use client";
+import ActionForm from "@/components/ActionForm";
+import SubmitButton from "@/components/SubmitButton";
+import { submitSponsorInquiryAction } from "@/app/actions/sponsors";
 
-export default function SponsorInquiryForm() {
+export default function SponsorInquiryForm({ chapter }: { chapter: string }) {
   return (
-    <form onSubmit={(event) => event.preventDefault()} className="mt-6 space-y-5">
+    <ActionForm action={submitSponsorInquiryAction} className="mt-6 space-y-5" resetOnSuccess>
+      <input type="hidden" name="chapter" value={chapter} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium">
@@ -39,10 +42,7 @@ export default function SponsorInquiryForm() {
         <textarea required name="message" maxLength={3000} rows={5} className="mt-2 block w-full resize-y border-2 border-brand-pale px-3 py-2 font-normal" />
       </label>
       <p className="text-sm font-light leading-[1.6] text-ink-soft">Donations and sponsorship inquiries support the NJSRS event, including student access, judging, awards, materials, and event logistics.</p>
-      <button type="button" disabled className="bg-brand px-6 py-3 font-medium text-white opacity-60">
-        Inquiry form coming soon
-      </button>
-      <p className="text-sm font-light text-ink-soft">This form is not accepting submissions yet.</p>
-    </form>
+      <SubmitButton>Send sponsorship inquiry</SubmitButton>
+    </ActionForm>
   );
 }

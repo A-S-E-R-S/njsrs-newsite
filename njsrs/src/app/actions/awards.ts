@@ -106,6 +106,7 @@ export async function removeSpecialAwardJudgeAction(_prev: ActionState, fd: Form
 export async function saveAwardWinnerAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await admin(fd);
   if (!ctx) return DENIED;
+  const id = str(fd, "id");
   const awardType = str(fd, "awardType");
   const projectId = str(fd, "projectId");
   const title = str(fd, "title", 200);
@@ -114,8 +115,8 @@ export async function saveAwardWinnerAction(_prev: ActionState, fd: FormData): P
   if (!valid) return { error: "Choose a project from this event." };
   const awardId = str(fd, "awardId") || null;
   const roundId = str(fd, "roundId") || null;
-  await run(`INSERT INTO award_winners (id, chapter_slug, award_type, award_id, round_id, project_id, title, notes, selected_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, newId(), ctx.slug, awardType, awardId, roundId, projectId, title, text(fd, "notes", 1000), ctx.user.id);
+  if (id) await run(`UPDATE award_winners SET award_type = ?, award_id = ?, round_id = ?, project_id = ?, title = ?, notes = ?, source = 'manual', selected_by = ? WHERE id = ? AND chapter_slug = ?`, awardType, awardId, roundId, projectId, title, text(fd, "notes", 1000), ctx.user.id, id, ctx.slug);
+  else await run(`INSERT INTO award_winners (id, chapter_slug, award_type, award_id, round_id, project_id, title, notes, selected_by, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')`, newId(), ctx.slug, awardType, awardId, roundId, projectId, title, text(fd, "notes", 1000), ctx.user.id);
   await audit(ctx.user.id, ctx.slug, "award_winner.save", projectId, title);
   refresh(ctx.slug);
   return { message: "Award winner recorded." };

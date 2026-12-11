@@ -1,5 +1,5 @@
 import "server-only";
-import { all } from "@/lib/db";
+import { all, first, newId, parseJSON, run } from "@/lib/db";
 
 export type SpecialAward = {
   id: string; chapter_slug: string; name: string; donor: string; description: string;
@@ -7,7 +7,7 @@ export type SpecialAward = {
 };
 
 export type SpecialAwardJudge = { award_id: string; judge_registration_id: string; name: string; institution: string };
-export type AwardWinner = { id: string; award_type: string; award_id: string | null; round_id: string | null; project_id: string; title: string; notes: string; project_title: string; project_code: string | null };
+export type AwardWinner = { id: string; award_type: string; award_id: string | null; round_id: string | null; project_id: string; title: string; notes: string; project_title: string; project_code: string | null; source?: string };
 
 export async function listSpecialAwards(slug: string): Promise<SpecialAward[]> {
   return all<SpecialAward>("SELECT * FROM special_awards WHERE chapter_slug = ? ORDER BY sort_order, name", slug);
@@ -34,6 +34,41 @@ export async function listSpecialAwardsForJudge(userId: string, slug: string): P
 }
 
 export async function listAwardWinners(slug: string): Promise<AwardWinner[]> {
-  return all<AwardWinner>(`SELECT aw.id, aw.award_type, aw.award_id, aw.round_id, aw.project_id, aw.title, aw.notes, p.title AS project_title, p.project_code
+  return all<AwardWinner>(`SELECT aw.id, aw.award_type, aw.award_id, aw.round_id, aw.project_id, aw.title, aw.notes, aw.source, p.title AS project_title, p.project_code
     FROM award_winners aw JOIN projects p ON p.id = aw.project_id WHERE aw.chapter_slug = ? ORDER BY aw.award_type, aw.title, p.project_code, p.title`, slug);
+}
+
+/** Creates automatic category/poster/final suggestions once every room in a round closes scoring. Manual edits are preserved. */
+export async function populateAutomaticWinnersForRound(chapterSlug: string, roundId: string): Promise<number> {
+  const round = await first<{ format: "oral" | "poster" | "final"; name: string }>("SELECT format, name FROM judging_rounds WHERE id = ? AND chapter_slug = ?", roundId, chapterSlug);
+  if (!round) return 0;
+  const rows = await all<{ project_id: string; project_title: string; project_code: string | null; category: string; scores: string | null; attendance_status: string | null }>(`SELECT ja.project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS category, js.scores, ec.attendance_status
+    FROM judge_assignments ja JOIN projects p ON p.id = ja.project_id JOIN registrations jr ON jr.id = ja.judge_registration_id
+    LEFT JOIN judge_scores js ON js.assignment_id = ja.id
+    LEFT JOIN event_checkins ec ON ec.registration_id = jr.id AND ec.chapter_slug = ?
+    WHERE ja.round_id = ? AND COALESCE(ec.attendance_status, 'present') != 'absent'`, chapterSlug, roundId);
+  const groups = new Map<string, { project_id: string; title: string; code: string | null; totals: number[] }[]>();
+  for (const row of rows) {
+    const scores = parseJSON<Record<string, number>>(row.scores, {});
+    const values = ["question", "methods", "evidence", "analysis", "communication"].map((key) => scores[key]).filter((value): value is number => Number.isFinite(value));
+    if (values.length !== 5) continue;
+    const group = round.format === "oral" ? row.category : "__overall__";
+    const list = groups.get(group) ?? [];
+    let project = list.find((item) => item.project_id === row.project_id);
+    if (!project) { project = { project_id: row.project_id, title: row.project_title, code: row.project_code, totals: [] }; list.push(project); }
+    project.totals.push(values.reduce((sum, value) => sum + value, 0)); groups.set(group, list);
+  }
+  let created = 0;
+  for (const [group, projects] of groups) {
+    const ranked = projects.map((project) => { const sorted = [...project.totals].sort((a, b) => a - b); const usable = sorted.length >= 4 ? sorted.slice(1, -1) : sorted; return { project, mean: usable.reduce((sum, value) => sum + value, 0) / usable.length }; }).sort((a, b) => b.mean - a.mean || (a.project.code ?? a.project.title).localeCompare(b.project.code ?? b.project.title));
+    const winner = ranked[0]; if (!winner) continue;
+    const awardType = round.format;
+    const title = round.format === "oral" ? `${group} oral winner` : round.format === "poster" ? "Poster session winner" : "Final round winner";
+    const existing = await first<{ id: string; source: string }>("SELECT id, source FROM award_winners WHERE chapter_slug = ? AND award_type = ? AND round_id = ? AND title = ? LIMIT 1", chapterSlug, awardType, roundId, title);
+    if (existing?.source === "manual") continue;
+    if (existing) await run("UPDATE award_winners SET project_id = ?, notes = ?, source = 'automatic', selected_by = NULL WHERE id = ?", winner.project.project_id, `Automatically populated from ${round.name}; review if a correction is needed.`, existing.id);
+    else await run("INSERT INTO award_winners (id, chapter_slug, award_type, round_id, project_id, title, notes, source) VALUES (?, ?, ?, ?, ?, ?, ?, 'automatic')", newId(), chapterSlug, awardType, roundId, winner.project.project_id, title, `Automatically populated from ${round.name}; review if a correction is needed.`);
+    created++;
+  }
+  return created;
 }
