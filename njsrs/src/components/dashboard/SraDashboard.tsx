@@ -9,7 +9,6 @@ import {
   type StudentData,
 } from "@/lib/registrations";
 import {
-  sraSetPaymentAction,
   sraSetSchoolPaymentAction,
   sraSetStudentStatusAction,
   updateSraTitleAction,
@@ -35,7 +34,7 @@ export default async function SraDashboard({
 }) {
   const data = parseJSON<SraData>(reg.data, { title: "" });
   const [school, students, sras] = await Promise.all([
-    reg.school_id ? first<{ name: string; town: string }>("SELECT name, town FROM schools WHERE id = ?", reg.school_id) : null,
+    reg.school_id ? first<{ name: string; town: string; payment_received: number }>("SELECT name, town, payment_received FROM schools WHERE id = ?", reg.school_id) : null,
     reg.school_id && reg.status === "approved" ? getStudentsAtSchool(reg.school_id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
   ]);
@@ -49,7 +48,6 @@ export default async function SraDashboard({
     total: students.filter((s) => s.status !== "withdrawn").length,
     pending: students.filter((s) => s.status === "pending").length,
     approved: students.filter((s) => s.status === "approved").length,
-    paid: students.filter((s) => s.payment_received && s.status !== "withdrawn").length,
     missingSoa: students.filter((s) => s.status !== "withdrawn" && !s.soa_completed_at).length,
   };
   const missingDocuments = students.filter((s) => (documentStatuses[s.registration_id]?.submitted ?? 0) < (documentStatuses[s.registration_id]?.required ?? 0)).length;
@@ -61,7 +59,7 @@ export default async function SraDashboard({
     <>
       <DeadlineNotice deadlines={[
         { label: "School project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Finalize the school list of up to 15 projects." },
-        { label: "Payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Make sure student fees are collected and recorded." },
+        { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "The SRA manages one payment for the school." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Students selected for the fair receive final presentation instructions." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
@@ -136,12 +134,12 @@ export default async function SraDashboard({
               <strong className="font-medium">{counts.approved}</strong> approved
             </span>
             <span>
-              <strong className="font-medium">{counts.paid}</strong> paid
+              <strong className="font-medium">{school?.payment_received ? "Paid" : "Unpaid"}</strong> school payment
             </span>
             <span className={counts.missingSoa ? "text-red-700" : ""}><strong className="font-medium">{counts.missingSoa}</strong> missing SOA</span>
             <span className={missingDocuments ? "text-red-700" : ""}><strong className="font-medium">{missingDocuments}</strong> missing required files</span>
             <span className={counts.total > SCHOOL_PROJECT_LIMIT ? "text-red-700" : ""}><strong className="font-medium">{Math.max(0, counts.total - SCHOOL_PROJECT_LIMIT)}</strong> over the {SCHOOL_PROJECT_LIMIT}-student limit</span>
-            <span className="text-ink-soft"><strong className="font-medium">{Math.max(0, counts.total - counts.paid)}</strong> payment follow-ups</span>
+            <span className="text-ink-soft"><strong className="font-medium">{school?.payment_received ? 0 : 1}</strong> payment follow-up</span>
           </div>
           <div className="mb-5 border-2 border-brand-pale bg-strip p-4">
             <p className="font-medium">School payment</p>
@@ -166,7 +164,6 @@ export default async function SraDashboard({
                     <th className="px-5 py-2 sm:px-6">Student</th>
                     <th className="px-3 py-2">Project</th>
                     <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2">Payment</th>
                     <th className="px-3 py-2">Files</th>
                     <th className="px-3 py-2">Actions</th>
                   </tr>
@@ -199,22 +196,6 @@ export default async function SraDashboard({
                         </td>
                         <td className="px-3 py-3">
                           <StatusBadge status={s.status} />
-                        </td>
-                        <td className="px-3 py-3">
-                          {s.status === "withdrawn" ? (
-                            "—"
-                          ) : (
-                            <InlineAction
-                              action={sraSetPaymentAction}
-                              fields={{ ...base, paid: s.payment_received ? "0" : "1" }}
-                              label={s.payment_received ? "✓ Received" : "Mark received"}
-                              className={
-                                s.payment_received
-                                  ? "inline-flex border-2 border-green-700 bg-green-50 px-3 py-1 text-sm font-medium text-green-800 hover:bg-white"
-                                  : smallButtonClass
-                              }
-                            />
-                          )}
                         </td>
                         <td className="px-3 py-3 text-xs">
                           {documentStatuses[s.registration_id] ? `${documentStatuses[s.registration_id].submitted}/${documentStatuses[s.registration_id].required} required` : "—"}

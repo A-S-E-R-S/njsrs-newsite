@@ -20,7 +20,7 @@ import {
   deleteRegistrationAction,
   markVerifiedAction,
   sendPasswordLinkAction,
-  setPaymentAction,
+  setSchoolPaymentAction,
   setFairSelectionAction,
   setProjectCodeAction,
   setRegistrationStatusAction,
@@ -114,13 +114,13 @@ export default async function RegistrationDetailPage({ params }: Props) {
                   : "Individual project",
               ],
               [
-                "Entry fee",
-                <ActionForm key="fee" action={setPaymentAction} className="flex items-center gap-3">
+                "School payment",
+                <ActionForm key="fee" action={setSchoolPaymentAction} className="flex items-center gap-3">
                   <input type="hidden" name="chapter" value={slug} />
-                  <input type="hidden" name="id" value={r.id} />
-                  <input type="hidden" name="paid" value={r.payment_received ? "0" : "1"} />
-                  <span>{r.payment_received ? "Received" : "Not received"}</span>
-                  <SubmitButton className={smallButtonClass}>{r.payment_received ? "Mark unpaid" : "Mark received"}</SubmitButton>
+                  <input type="hidden" name="schoolId" value={r.school_id ?? ""} />
+                  <input type="hidden" name="paid" value={r.school_payment_received ? "0" : "1"} />
+                  <span>{r.school_payment_received ? "Received" : "Not received"}</span>
+                  <SubmitButton className={smallButtonClass}>{r.school_payment_received ? "Mark unpaid" : "Mark school paid"}</SubmitButton>
                 </ActionForm>,
               ],
             ]}
@@ -178,7 +178,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
                       <Link href={`/admin/${slug}/registrations/${s.registration_id}`} className="text-brand underline">
                         {s.first_name} {s.last_name}
                       </Link>{" "}
-                      · {s.project_title} <StatusBadge status={s.status} /> {s.payment_received ? "· paid" : ""}
+                      · {s.project_title} <StatusBadge status={s.status} />
                     </span>
                   ))
                 : "None yet",

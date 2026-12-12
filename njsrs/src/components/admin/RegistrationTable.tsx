@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { listRegistrations, type AdminListRow, type ListFilters } from "@/lib/admin";
 import { getSchools, type JudgeData, type SraData, type StudentData } from "@/lib/registrations";
+import { documentProgressForRegistrations } from "@/lib/documents";
 import { parseJSON } from "@/lib/db";
 import { ROLE_PLURAL, STATUSES, type Role } from "@/lib/options";
-import { setPaymentAction, setRegistrationStatusAction } from "@/app/actions/admin";
+import { setRegistrationStatusAction } from "@/app/actions/admin";
 import InlineAction from "@/components/InlineAction";
 import { StatusBadge, dangerButtonClass, inputClass, secondaryButtonClass, smallButtonClass } from "@/components/ui";
 
@@ -57,6 +58,7 @@ export default async function RegistrationTable({
     const students = await listRegistrations(slug, "student", { status: "active" });
     for (const s of students) if (s.school_id) sraStudentCounts.set(s.school_id, (sraStudentCounts.get(s.school_id) ?? 0) + 1);
   }
+  const documentProgress = role === "student" ? await documentProgressForRegistrations(rows.map((row) => row.id)) : {};
   const qs = new URLSearchParams(
     Object.entries(filters).filter(([, v]) => v) as [string, string][]
   ).toString();
@@ -108,7 +110,7 @@ export default async function RegistrationTable({
       </p>
 
       <div className="mt-2 overflow-x-auto border-t-2 border-brand">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full min-w-[980px] text-left text-sm">
           <thead className="border-b-2 border-brand-pale text-xs uppercase tracking-wide text-ink-soft">
             {role === "student" && (
               <tr>
@@ -116,8 +118,9 @@ export default async function RegistrationTable({
                 <th className={th}>School</th>
                 <th className={th}>Grade</th>
                 <th className={th}>Project</th>
+                <th className={th}>Documents</th>
                 <th className={th}>Status</th>
-                <th className={th}>Fee</th>
+                <th className={th}>School payment</th>
                 <th className={th}>Actions</th>
               </tr>
             )}
@@ -147,7 +150,7 @@ export default async function RegistrationTable({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center font-light">
+                <td colSpan={role === "student" ? 8 : 7} className="px-3 py-6 text-center font-light">
                   No matches.
                 </td>
               </tr>
@@ -167,21 +170,21 @@ export default async function RegistrationTable({
                       <span className="font-light">{row.project_title}</span>
                       {row.is_team ? <span className="block text-xs text-ink-soft">Team project</span> : null}
                     </td>
+                    <td className={`${td} min-w-[190px] text-xs`}>
+                      <div className="space-y-1">
+                        <p className={row.soa_completed_at ? "text-green-700" : "text-red-700"}><span aria-hidden="true">{row.soa_completed_at ? "☑" : "☐"}</span> SOA {row.soa_completed_at ? "signed" : "missing"}</p>
+                        {(documentProgress[row.id] ?? []).map((item) => {
+                          const accepted = item.status === "accepted";
+                          const submitted = !!item.status;
+                          const needsChanges = item.status === "needs_revision" || item.status === "rejected";
+                          return <p key={item.name} className={accepted ? "text-green-700" : needsChanges ? "text-red-700" : submitted ? "text-amber-700" : "text-red-700"}><span aria-hidden="true">{accepted ? "☑" : submitted ? "◐" : "☐"}</span> {item.name}: {accepted ? "accepted" : needsChanges ? "changes needed" : submitted ? "uploaded" : "missing"}</p>;
+                        })}
+                      </div>
+                    </td>
                     <td className={td}>
                       <StatusBadge status={row.status} />
                     </td>
-                    <td className={td}>
-                      <InlineAction
-                        action={setPaymentAction}
-                        fields={{ chapter: slug, id: row.id, paid: row.payment_received ? "0" : "1" }}
-                        label={row.payment_received ? "✓ Paid" : "Unpaid"}
-                        className={
-                          row.payment_received
-                            ? "inline-flex border-2 border-green-700 bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800"
-                            : "inline-flex border-2 border-brand-pale px-2 py-0.5 text-xs font-medium text-ink-soft hover:border-brand"
-                        }
-                      />
-                    </td>
+                    <td className={td}><span className={row.school_payment_received ? "font-medium text-green-700" : "text-ink-soft"}>{row.school_payment_received ? "✓ School paid" : "School unpaid"}</span><span className="mt-1 block text-xs text-ink-soft">Recorded by SRA or admin</span></td>
                     <td className={td}>
                       <QuickStatus slug={slug} row={row} />
                     </td>

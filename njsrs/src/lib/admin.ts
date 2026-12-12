@@ -75,6 +75,8 @@ export type AdminListRow = {
   status: Status;
   data: string;
   payment_received: number;
+  school_payment_received: number;
+  soa_completed_at: string | null;
   admin_notes: string;
   created_at: string;
   first_name: string;
@@ -122,7 +124,7 @@ export async function listRegistrations(slug: string, role: Role, f: ListFilters
     params.push(like, like, like, like, like);
   }
   return all<AdminListRow>(
-    `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, r.admin_notes, r.created_at,
+    `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, COALESCE(s.payment_received, 0) AS school_payment_received, r.soa_completed_at, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
             r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
@@ -142,7 +144,7 @@ export async function listRegistrations(slug: string, role: Role, f: ListFilters
 
 export async function getRegistrationForAdmin(slug: string, id: string): Promise<AdminListRow | null> {
   return first<AdminListRow>(
-    `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, r.admin_notes, r.created_at,
+    `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, COALESCE(s.payment_received, 0) AS school_payment_received, r.soa_completed_at, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
             r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,

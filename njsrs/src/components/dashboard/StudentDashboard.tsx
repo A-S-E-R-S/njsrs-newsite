@@ -59,7 +59,7 @@ export default async function StudentDashboard({
     <>
       <DeadlineNotice deadlines={[
         { label: "SOA and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Submit your signed SOA and confirm your project." },
-        { label: "Payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Entry payment must be received." },
+        { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Your SRA manages the school payment." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Selected students receive final presentation instructions." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
@@ -72,7 +72,7 @@ export default async function StudentDashboard({
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           <li><strong className="font-medium">{chapter.internalReviewDeadline ? formatDate(chapter.internalReviewDeadline) : EVENT_DATES.internalReview}:</strong> suggested school internal review</li>
           <li><strong className="font-medium">{chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration}:</strong> school project selection deadline</li>
-          <li><strong className="font-medium">{chapter.paymentDeadline ? formatDate(chapter.paymentDeadline) : EVENT_DATES.payment}:</strong> payment due</li>
+          <li><strong className="font-medium">{chapter.paymentDeadline ? formatDate(chapter.paymentDeadline) : EVENT_DATES.payment}:</strong> school payment managed by your SRA</li>
           <li><strong className="font-medium">{chapter.eventDate ? formatDate(chapter.eventDate) : EVENT_DATES.fair}:</strong> NJSRS fair</li>
         </ul>
       </Card>
@@ -88,7 +88,7 @@ export default async function StudentDashboard({
             ["Grade", data.grade ? `${data.grade}th` : null],
             ["Shirt size", data.shirtSize],
             ["Project ID", project?.projectCode ?? "Assigned later"],
-            ["Entry fee", chapter.studentFee ? `${chapter.studentFee} · ${reg.payment_received ? "Received" : "Not received yet"}` : reg.payment_received ? "Received" : null],
+            ["Entry fee", chapter.studentFee ? `${chapter.studentFee} · Your SRA records the school payment` : "Your SRA records the school payment"],
             [
               "Science Research Advisor",
               (approvedSras.length ? approvedSras : sras).map((s) => (
