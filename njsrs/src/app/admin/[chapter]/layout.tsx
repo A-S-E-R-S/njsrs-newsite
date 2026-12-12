@@ -15,6 +15,7 @@ export default async function ChapterAdminLayout({
     { label: "Dashboard", tabs: [{ href: `/admin/${slug}`, label: "Overview" }] },
     { label: "Event day", tabs: [{ href: `/admin/${slug}/day-of`, label: "Check-in & print" }] },
     { label: "People & registration", tabs: [
+      { href: `/admin/${slug}/review`, label: "Review queue" },
       { href: `/admin/${slug}/students`, label: "Students" },
       { href: `/admin/${slug}/sras`, label: "SRAs" },
       { href: `/admin/${slug}/judges`, label: "Judges" },
@@ -33,6 +34,7 @@ export default async function ChapterAdminLayout({
       { href: `/admin/${slug}/email`, label: "Email sending" },
       { href: `/admin/${slug}/admins`, label: "Administrators" },
       { href: `/admin/${slug}/activity`, label: "Activity" },
+      { href: `/admin/${slug}/test-data`, label: "Test data" },
     ] },
   ];
   return (

@@ -15,7 +15,7 @@ import {
   rateLimit,
   type User,
 } from "@/lib/auth";
-import { getChapter, type Chapter } from "@/lib/chapters";
+import { getChapter, isDatePastInEastern, type Chapter } from "@/lib/chapters";
 import {
   getSchoolSras,
   getUserRegistrationInChapter,
@@ -126,6 +126,9 @@ function planUserId(plan: AccountPlan): string {
 async function loadOpenChapter(slug: string, role: Role): Promise<{ chapter: Chapter } | { error: ActionState }> {
   const chapter = await getChapter(slug);
   if (!chapter || !chapter.published) return { error: { error: "That chapter doesn't exist." } };
+  if (role === "student" && isDatePastInEastern(chapter.registrationDeadline)) {
+    return { error: { error: `${chapter.shortName} registration closed after ${chapter.registrationDeadline}. Existing registrations remain available in the dashboard.` } };
+  }
   if (!chapter.regOpen[role]) {
     return { error: { error: `${chapter.shortName} isn't accepting this type of registration right now.` } };
   }
@@ -208,7 +211,7 @@ async function finish(
       console.error("registration notification failed", err);
     }
   }
-  const dashboard = `/dashboard/${chapter.slug}`;
+  const dashboard = `/dashboard/${chapter.slug}?registered=1`;
   if (plan.kind === "new") {
     await createSession(plan.id);
     try {

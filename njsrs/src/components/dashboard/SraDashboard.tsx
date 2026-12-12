@@ -50,7 +50,9 @@ export default async function SraDashboard({
     pending: students.filter((s) => s.status === "pending").length,
     approved: students.filter((s) => s.status === "approved").length,
     paid: students.filter((s) => s.payment_received && s.status !== "withdrawn").length,
+    missingSoa: students.filter((s) => s.status !== "withdrawn" && !s.soa_completed_at).length,
   };
+  const missingDocuments = students.filter((s) => (documentStatuses[s.registration_id]?.submitted ?? 0) < (documentStatuses[s.registration_id]?.required ?? 0)).length;
   const activeStudentCount = students.filter((student) => student.status !== "withdrawn" && student.status !== "rejected").length;
   const feePerStudent = Number((chapter.studentFee ?? "").replace(/[^0-9.]/g, "")) || 0;
   const requiredFee = feePerStudent * activeStudentCount;
@@ -126,7 +128,7 @@ export default async function SraDashboard({
               This school currently has {counts.total} student registrations. Determine the {SCHOOL_PROJECT_LIMIT} projects to keep by {chapter.registrationDeadline ?? "the registration deadline"}; if it remains over the limit, the first {SCHOOL_PROJECT_LIMIT} will be retained for fair planning.
             </Alert>
           )}
-          <div className="mb-5 flex flex-wrap gap-4 text-sm">
+          <div className="mb-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <span>
               <strong className="font-medium">{counts.pending}</strong> pending
             </span>
@@ -136,6 +138,10 @@ export default async function SraDashboard({
             <span>
               <strong className="font-medium">{counts.paid}</strong> paid
             </span>
+            <span className={counts.missingSoa ? "text-red-700" : ""}><strong className="font-medium">{counts.missingSoa}</strong> missing SOA</span>
+            <span className={missingDocuments ? "text-red-700" : ""}><strong className="font-medium">{missingDocuments}</strong> missing required files</span>
+            <span className={counts.total > SCHOOL_PROJECT_LIMIT ? "text-red-700" : ""}><strong className="font-medium">{Math.max(0, counts.total - SCHOOL_PROJECT_LIMIT)}</strong> over the {SCHOOL_PROJECT_LIMIT}-student limit</span>
+            <span className="text-ink-soft"><strong className="font-medium">{Math.max(0, counts.total - counts.paid)}</strong> payment follow-ups</span>
           </div>
           <div className="mb-5 border-2 border-brand-pale bg-strip p-4">
             <p className="font-medium">School payment</p>

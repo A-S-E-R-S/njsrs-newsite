@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getChapter, getPublishedChapters } from "@/lib/chapters";
+import { getChapter, getPublishedChapters, isDatePastInEastern } from "@/lib/chapters";
 import { PageShell } from "@/components/ui";
 import { ROLES, ROLE_BLURBS, ROLE_LABELS, isRole } from "@/lib/options";
 
@@ -17,7 +17,7 @@ export default async function RegisterChapterPage({ params }: Props) {
   const { chapter: param } = await params;
 
   if (isRole(param)) {
-    const chapters = (await getPublishedChapters()).filter((c) => c.regOpen[param]);
+    const chapters = (await getPublishedChapters()).filter((c) => c.regOpen[param] && !(param === "student" && isDatePastInEastern(c.registrationDeadline)));
     if (chapters.length === 1) redirect(`/register/${chapters[0].slug}/${param}`);
     return (
       <PageShell eyebrow="Register" title={`Register as ${param === "sra" ? "an SRA" : `a ${ROLE_LABELS[param].toLowerCase()}`}`} intro="Choose a registration role for NJSRS.">
@@ -49,7 +49,7 @@ export default async function RegisterChapterPage({ params }: Props) {
               <p className="font-condensed text-xl uppercase tracking-tight text-brand">{ROLE_LABELS[r]}</p>
               <p className="mt-1 text-sm font-light">{ROLE_BLURBS[r]}</p>
             </div>
-            {chapter.regOpen[r] ? (
+            {chapter.regOpen[r] && !(r === "student" && isDatePastInEastern(chapter.registrationDeadline)) ? (
               <Link
                 href={`/register/${chapter.slug}/${r}`}
                 className="bg-brand px-5 py-2.5 font-medium text-white transition hover:bg-brand-dark"

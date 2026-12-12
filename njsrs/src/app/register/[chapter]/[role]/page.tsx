@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { formatDate, getChapter } from "@/lib/chapters";
+import { formatDate, getChapter, isDatePastInEastern } from "@/lib/chapters";
 import { getSchools, getSchoolsWithSras, getUserRegistrationInChapter } from "@/lib/registrations";
 import { ROLE_LABELS, isRole } from "@/lib/options";
 import { Alert, PageShell, TextLink } from "@/components/ui";
@@ -41,6 +41,7 @@ export default async function RegisterFormPage({ params }: Props) {
     judge: "Register as a Judge",
   };
   const registrationDeadlineLabel = chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration;
+  const registrationOpen = chapter.regOpen[role] && !(role === "student" && isDatePastInEastern(chapter.registrationDeadline));
   const intros = {
     student: (
       <>
@@ -60,7 +61,7 @@ export default async function RegisterFormPage({ params }: Props) {
         <TextLink href={`/dashboard/${chapter.slug}`}>Go to your dashboard</TextLink>.
       </Alert>
     );
-  } else if (!chapter.regOpen[role]) {
+  } else if (!registrationOpen) {
     body = (
       <Alert tone="warning">
         {chapter.shortName} isn&apos;t accepting {ROLE_LABELS[role].toLowerCase()} registrations right now.
@@ -110,14 +111,14 @@ export default async function RegisterFormPage({ params }: Props) {
 
   return (
     <PageShell eyebrow={`${chapter.shortName} registration`} title={titles[role]} intro={intros[role]}>
-      {!existing && chapter.regOpen[role] && (
+      {!existing && registrationOpen && (
         <Alert tone="warning">
           <strong className="font-medium">Firm deadline: {registrationDeadlineLabel}.</strong> Registration, project information,
           required SOA signatures, and required materials must be submitted by this date. No exceptions.
         </Alert>
       )}
       {!existing && <p className="mt-4 text-sm font-light">Each person may have only one active role for this NJSRS event: student, SRA, or judge. Withdraw the current registration before applying for a different role.</p>}
-      {prior?.status === "withdrawn" && chapter.regOpen[role] && (
+      {prior?.status === "withdrawn" && registrationOpen && (
         <div className="mb-6">
           <Alert tone="info">
             You previously withdrew from {chapter.shortName}. Registering again replaces that registration.

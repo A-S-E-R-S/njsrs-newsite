@@ -194,3 +194,16 @@ export function isEventDateToday(iso: string | null): boolean {
   const today = `${values.year}-${values.month}-${values.day}`;
   return today === iso;
 }
+
+/** Whether an ISO date has passed in Eastern Time, after the full calendar day ends. */
+export function isDatePastInEastern(iso: string | null): boolean {
+  if (!iso) return false;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}` > iso;
+}

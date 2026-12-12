@@ -121,6 +121,54 @@ export async function setRegistrationStatusAction(_prev: ActionState, fd: FormDa
   return { message: `Marked ${status}.` };
 }
 
+/** Creates isolated, unpublished sandbox records for admin rehearsal. */
+export async function createTestDataAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const source = await getChapter(ctx.slug);
+  if (!source) return { error: "Event not found." };
+  const testSlug = `${ctx.slug}-sandbox`;
+  if (await first<{ slug: string }>("SELECT slug FROM chapters WHERE slug = ?", testSlug)) {
+    return { message: "The isolated test sandbox already exists. Use it from the admin panel or clear it first." };
+  }
+  const schoolId = newId();
+  const sraId = newId();
+  const judgeId = newId();
+  const studentId = newId();
+  const sraRegId = newId();
+  const judgeRegId = newId();
+  const studentRegId = newId();
+  const projectId = newId();
+  await batch([
+    stmt(`INSERT INTO chapters (slug, name, short_name, full_name, description, about, announcement, event_details, student_fee, contact_email, venue, event_date, registration_deadline, registration_open_date, payment_deadline, internal_review_deadline, finalist_selection_date, event_schedule, special_awards, categories, judge_availability, published, sort_order, subdomain)
+      VALUES (?, ?, ?, ?, ?, '', 'SANDBOX — no live registrations or emails', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 999, NULL)`,
+      testSlug, `${source.name} Test Sandbox`, "TEST", `${source.fullName} Test Sandbox`, "Isolated admin rehearsal data", source.studentFee, source.email, source.venue, source.eventDate, source.registrationDeadline, source.registrationOpenDate, source.paymentDeadline, source.internalReviewDeadline, source.finalistSelectionDate, source.eventSchedule, source.specialAwards, JSON.stringify(source.categories), JSON.stringify(source.judgeAvailability)),
+    stmt("INSERT INTO schools (id, chapter_slug, name, town) VALUES (?, ?, ?, ?)", schoolId, testSlug, "NJSRS Test School", "Sandbox"),
+    stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", sraId, `njsrs-test-sra@invalid`, "Test", "SRA"),
+    stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", judgeId, `njsrs-test-judge@invalid`, "Test", "Judge"),
+    stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", studentId, `njsrs-test-student@invalid`, "Test", "Student"),
+    stmt("INSERT INTO projects (id, chapter_slug, title, description, domains, methods, focus, focus_other, project_code) VALUES (?, ?, ?, ?, '[]', '[]', ?, '', ?)", projectId, testSlug, "Test project — conditional documents", "Sandbox project for rehearsing review and registration workflows.", source.categories[0] ?? "Other", "TEST-01"),
+    stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, data) VALUES (?, ?, ?, 'sra', 'approved', ?, ?)", sraRegId, sraId, testSlug, schoolId, JSON.stringify({ title: "Test SRA" })),
+    stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, data) VALUES (?, ?, ?, 'judge', 'approved', ?, ?)", judgeRegId, judgeId, testSlug, schoolId, JSON.stringify({ institution: "NJSRS Test Institution", expertise: "General science" })),
+    stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data) VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?)", studentRegId, studentId, testSlug, schoolId, projectId, JSON.stringify({ grade: "11", shirtSize: "M" })),
+  ]);
+  await audit(ctx.user.id, ctx.slug, "admin.test_sandbox.created", testSlug, "Created isolated SRA, judge, student, school, and project fixtures");
+  revalidatePath(`/admin/${ctx.slug}`);
+  return { message: `Test sandbox created at /admin/${testSlug}. No live event data or email recipients were used.` };
+}
+
+export async function clearTestDataAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  const testSlug = `${ctx.slug}-sandbox`;
+  const users = await all<{ id: string }>("SELECT id FROM users WHERE email LIKE 'njsrs-test-%@invalid'");
+  await run("DELETE FROM chapters WHERE slug = ?", testSlug);
+  for (const user of users) await run("DELETE FROM users WHERE id = ?", user.id);
+  await audit(ctx.user.id, ctx.slug, "admin.test_sandbox.cleared", testSlug);
+  revalidatePath(`/admin/${ctx.slug}`);
+  return { message: "The isolated test sandbox was removed. Live event data was not changed." };
+}
+
 export async function setPaymentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const ctx = await chapterAdmin(fd);
   if (!ctx) return DENIED;

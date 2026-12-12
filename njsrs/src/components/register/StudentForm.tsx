@@ -240,6 +240,20 @@ export default function StudentForm({
         </Section>
       )}
 
+      <section className="border-2 border-brand bg-strip p-5" aria-labelledby="registration-preflight">
+        <h2 id="registration-preflight" className="font-condensed text-xl uppercase tracking-tight text-brand">Before you submit</h2>
+        <p className="mt-2 text-sm font-light">The form will also highlight anything missing. Confirm these items now:</p>
+        <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          <li>✓ School with a registered SRA</li>
+          <li>✓ Project title, description, domain, and method</li>
+          <li>✓ Student, parent/guardian, and teacher signatures</li>
+          <li>✓ Mentor signature if a mentor was involved</li>
+          <li>✓ Research paper and abstract</li>
+          <li>✓ Conditional research documents, if shown above</li>
+        </ul>
+        <p className="mt-3 text-sm font-medium">Everything is due by the registration deadline shown above. No exceptions.</p>
+      </section>
+
       <div className="border-t-2 border-brand-pale pt-6">
         <p className="mb-5 text-sm font-light">
           Your registration is submitted immediately after your SRA registers your school; SRA approval is not required

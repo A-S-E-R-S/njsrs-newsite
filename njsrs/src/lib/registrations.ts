@@ -198,6 +198,7 @@ export type StudentListItem = {
   email: string;
   status: Status;
   payment_received: number;
+  soa_completed_at: string | null;
   data: string;
   created_at: string;
   email_verified_at: string | null;
@@ -210,7 +211,7 @@ export type StudentListItem = {
 
 const STUDENT_LIST_SQL = `
   SELECT r.id AS registration_id, u.id AS user_id, u.first_name, u.last_name, u.email, r.status,
-         r.payment_received, r.data, r.created_at, u.email_verified_at, r.project_id,
+         r.payment_received, r.soa_completed_at, r.data, r.created_at, u.email_verified_at, r.project_id,
          p.title AS project_title, p.project_code, p.is_team, s.name AS school_name
   FROM registrations r
   JOIN users u ON u.id = r.user_id

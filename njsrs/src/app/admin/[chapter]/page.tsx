@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getChapterCounts, listRegistrations, requireChapterAdmin } from "@/lib/admin";
+import { all } from "@/lib/db";
 import { formatDate } from "@/lib/chapters";
 import { ROLE_PLURAL, type Role } from "@/lib/options";
 import { Card, StatusBadge } from "@/components/ui";
@@ -18,6 +19,33 @@ export default async function ChapterOverview({ params }: Props) {
     listRegistrations(slug, "judge", { status: "pending" }),
     listRegistrations(slug, "student", { status: "pending" }),
   ]);
+  const [rounds, rooms, proctors, awards] = await Promise.all([
+    all<{ n: number }>("SELECT COUNT(*) AS n FROM judging_rounds WHERE chapter_slug = ? AND active = 1", slug).catch(() => []),
+    all<{ n: number }>("SELECT COUNT(*) AS n FROM judging_room_assignments WHERE chapter_slug = ?", slug).catch(() => []),
+    all<{ n: number }>("SELECT COUNT(*) AS n FROM proctor_assignments WHERE chapter_slug = ? AND active = 1", slug).catch(() => []),
+    all<{ n: number }>("SELECT COUNT(*) AS n FROM award_winners WHERE chapter_slug = ?", slug).catch(() => []),
+  ]);
+  const readiness = [
+    ["Dates", !!chapter.eventDate && !!chapter.registrationDeadline && !!chapter.paymentDeadline],
+    ["Venue", !!chapter.venue],
+    ["Categories", chapter.categories.length > 0],
+    ["Schedule", !!chapter.eventSchedule],
+    ["Judging rounds", (rounds[0]?.n ?? 0) > 0],
+    ["Room assignments", (rooms[0]?.n ?? 0) > 0],
+    ["Proctor assignments", (proctors[0]?.n ?? 0) > 0],
+    ["Approved judges", counts.judge.approved > 0],
+    ["Award records", (awards[0]?.n ?? 0) > 0],
+    ["Email contact", !!chapter.email],
+  ] as const;
+  const readinessHref = (label: string) => {
+    if (["Dates", "Venue", "Schedule"].includes(label)) return `/admin/${slug}/settings`;
+    if (label === "Categories") return `/admin/${slug}/categories`;
+    if (["Judging rounds", "Room assignments"].includes(label)) return `/admin/${slug}/judging`;
+    if (label === "Proctor assignments") return `/admin/${slug}/proctors`;
+    if (label === "Approved judges") return `/admin/${slug}/judges`;
+    if (label === "Award records") return `/admin/${slug}/awards`;
+    return `/admin/${slug}/email`;
+  };
 
   const roles: Role[] = ["student", "sra", "judge"];
   const listPath = (r: Role) => `/admin/${slug}/${r === "sra" ? "sras" : `${r}s`}`;
@@ -62,6 +90,13 @@ export default async function ChapterOverview({ params }: Props) {
               <p className="mt-1 text-sm font-light leading-[1.5]">{description}</p>
             </Link>
           ))}
+        </div>
+      </Card>
+
+      <Card title="Event readiness">
+        <p className="mb-4 text-sm font-light">Use this before opening registration and again before event day. Green items are configured; yellow items still need attention.</p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {readiness.map(([label, ready]) => <Link key={label} href={readinessHref(label)} className={`border-2 px-3 py-2 text-sm ${ready ? "border-green-700 bg-green-50 text-green-900" : "border-amber-400 bg-amber-50 text-amber-900"}`}><span className="font-medium">{ready ? "Ready" : "Needs setup"}</span> · {label}</Link>)}
         </div>
       </Card>
 

@@ -1,5 +1,6 @@
 import "server-only";
-import { all, env, first, run } from "@/lib/db";
+import { all, env, first, parseJSON, run } from "@/lib/db";
+import { documentConditionApplies } from "@/lib/options";
 
 export type DocumentRequirement = {
   id: string;
@@ -67,16 +68,24 @@ export async function documentStatusForRegistrations(registrationIds: string[]):
   if (!registrationIds.length) return {};
   try {
     const placeholders = registrationIds.map(() => "?").join(",");
-    const rows = await all<{ registration_id: string; required: number; submitted: number; accepted: number }>(
-      `SELECT r.id AS registration_id,
-         COALESCE(SUM(CASE WHEN dr.required = 1 THEN 1 ELSE 0 END), 0) AS required,
-         COUNT(DISTINCT CASE WHEN dr.required = 1 AND d.id IS NOT NULL THEN dr.id END) AS submitted,
-         COUNT(DISTINCT CASE WHEN dr.required = 1 AND d.status = 'accepted' THEN dr.id END) AS accepted
-       FROM registrations r LEFT JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1 AND (dr.stage = 'registration' OR (dr.stage = 'finalist' AND r.fair_selected = 1))
+    const rows = await all<{ registration_id: string; requirement_id: string; required: number; submitted: number; accepted: number; condition_key: string; methods: string }>(
+      `SELECT r.id AS registration_id, dr.id AS requirement_id, dr.required, dr.condition_key, COALESCE(p.methods, '[]') AS methods,
+         COUNT(DISTINCT CASE WHEN d.id IS NOT NULL THEN d.id END) AS submitted,
+         COUNT(DISTINCT CASE WHEN d.status = 'accepted' THEN d.id END) AS accepted
+       FROM registrations r LEFT JOIN projects p ON p.id = r.project_id
+       LEFT JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1 AND (dr.stage = 'registration' OR (dr.stage = 'finalist' AND r.fair_selected = 1))
        LEFT JOIN documents d ON d.registration_id = r.id AND d.requirement_id = dr.id AND d.status != 'superseded'
-       WHERE r.id IN (${placeholders}) GROUP BY r.id`, ...registrationIds
+       WHERE r.id IN (${placeholders}) GROUP BY r.id, dr.id`, ...registrationIds
     );
-    return Object.fromEntries(rows.map((row) => [row.registration_id, row]));
+    const result: Record<string, { required: number; submitted: number; accepted: number }> = {};
+    for (const row of rows) {
+      if (!row.requirement_id || !documentConditionApplies(row.condition_key, parseJSON<string[]>(row.methods, []))) continue;
+      const current = (result[row.registration_id] ??= { required: 0, submitted: 0, accepted: 0 });
+      current.required += row.required ? 1 : 0;
+      current.submitted += row.required && row.submitted ? 1 : 0;
+      current.accepted += row.required && row.accepted ? 1 : 0;
+    }
+    return result;
   } catch {
     return {};
   }
@@ -86,13 +95,14 @@ export async function documentProgressForRegistrations(registrationIds: string[]
   if (!registrationIds.length) return {};
   try {
     const placeholders = registrationIds.map(() => "?").join(",");
-    const rows = await all<{ registration_id: string; name: string; required: number; status: string | null }>(
-      `SELECT r.id AS registration_id, dr.name, dr.required, d.status
-       FROM registrations r JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1 AND (dr.stage = 'registration' OR (dr.stage = 'finalist' AND r.fair_selected = 1))
+    const rows = await all<{ registration_id: string; name: string; required: number; status: string | null; condition_key: string; methods: string }>(
+      `SELECT r.id AS registration_id, dr.name, dr.required, d.status, dr.condition_key, COALESCE(p.methods, '[]') AS methods
+       FROM registrations r JOIN projects p ON p.id = r.project_id JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1 AND (dr.stage = 'registration' OR (dr.stage = 'finalist' AND r.fair_selected = 1))
        LEFT JOIN documents d ON d.registration_id = r.id AND d.requirement_id = dr.id AND d.status != 'superseded'
        WHERE r.id IN (${placeholders}) ORDER BY dr.sort_order, dr.name`, ...registrationIds
     );
     return rows.reduce<Record<string, { name: string; required: number; status: string | null }[]>>((result, row) => {
+      if (!documentConditionApplies(row.condition_key, parseJSON<string[]>(row.methods, []))) return result;
       (result[row.registration_id] ??= []).push(row);
       return result;
     }, {});
