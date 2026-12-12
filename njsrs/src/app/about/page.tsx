@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "About",
@@ -7,14 +6,6 @@ export const metadata: Metadata = {
     "NJSRS is a student-run New Jersey science research symposium focused on research competition, mentorship, and useful feedback.",
   alternates: { canonical: "/about" },
 };
-
-const team = [
-  { name: "Subhi Stephan", role: "Technology Committee Chair", image: "/images/people/subhi_stephan.png" },
-  { name: "Paridhi Tyagi", role: "Secretary, Event Development Chair", image: "/images/people/pari_tyagi.jpg" },
-  { name: "Daniel Han", role: "Treasurer, Finance Chair", image: "/images/people/daniel_han.jpg" },
-  { name: "Ahisha Ravi", role: "President, Logistics Chair", image: "/images/people/ahisha_ravi.jpg" },
-  { name: "Aaron Yu", role: "Judging Outreach Chair", image: "/images/people/aaron_yu.jpg" },
-];
 
 export default function AboutPage() {
   return (
@@ -81,28 +72,6 @@ export default function AboutPage() {
         rigorous.
       </p>
 
-      <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Our team</h2>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {team.map((m) => (
-          <div key={m.name} className="overflow-hidden border-2 border-brand-pale">
-            <div className="relative aspect-[4/3] bg-brand-pale">
-              <Image src={m.image} alt={m.name} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
-            </div>
-            <div className="p-5">
-              <p className="font-medium">{m.name}</p>
-              <p className="mt-1 text-sm font-light">{m.role}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Get in touch</h2>
-      <p className="mt-3 font-light leading-[1.6]">
-        Questions about competing, judging, or sponsoring NJSRS?{" "}
-        <a className="font-medium text-brand underline" href="mailto:contact@asers.org">
-          contact@asers.org
-        </a>
-      </p>
     </div>
   );
 }
