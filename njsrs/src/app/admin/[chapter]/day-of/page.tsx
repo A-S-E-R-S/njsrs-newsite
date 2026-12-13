@@ -14,7 +14,7 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const { chapter } = await requireChapterAdmin(slug);
   const like = `%${(query.q ?? "").replace(/[%_]/g, "")}%`;
-  const [people, rounds, rooms, winners, assignments, alerts] = await Promise.all([
+  const [people, rounds, rooms, winners, assignments, alerts, presentationLinks] = await Promise.all([
     all<{ registration_id: string; role: string; first_name: string; last_name: string; email: string; school_name: string | null; project_code: string | null; project_title: string | null; checked_in_at: string | null; checked_out_at: string | null }>(
       `SELECT r.id AS registration_id, r.role, u.first_name, u.last_name, u.email, s.name AS school_name, p.project_code, p.title AS project_title, ec.checked_in_at, ec.checked_out_at
        FROM registrations r JOIN users u ON u.id = r.user_id LEFT JOIN schools s ON s.id = r.school_id LEFT JOIN projects p ON p.id = r.project_id
@@ -29,6 +29,7 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
       FROM judge_assignments a JOIN judging_rounds jr ON jr.id = a.round_id JOIN registrations r ON r.id = a.judge_registration_id JOIN users u ON u.id = r.user_id JOIN projects p ON p.id = a.project_id
       WHERE jr.chapter_slug = ? ORDER BY jr.created_at, a.room, a.session_label, category, judge_name, p.project_code`, slug).catch(() => []),
     all<{ message: string; room: string; category: string; created_at: string }>(`SELECT pa.room, pa.category, pa.message, pa.created_at FROM proctor_alerts pa JOIN proctor_assignments p ON p.id = pa.assignment_id WHERE pa.chapter_slug = ? AND pa.acknowledged_at IS NULL ORDER BY pa.created_at DESC`, slug).catch(() => []),
+    all<{ project_code: string | null; project_title: string; source_url: string }>(`SELECT p.project_code, p.title AS project_title, d.source_url FROM documents d JOIN registrations r ON r.id = d.registration_id JOIN projects p ON p.id = r.project_id WHERE d.chapter_slug = ? AND d.source_url IS NOT NULL AND d.status != 'superseded' ORDER BY p.project_code, d.created_at DESC`, slug).catch(() => []),
   ]);
   const dayRounds = rounds.filter((round, index) => round.format === "oral" || rounds.findIndex((candidate) => candidate.format === round.format) === index);
   const roomCategories = (format: string) => format === "oral" ? chapter.categories : [format === "poster" ? "__ALL_POSTER__" : "__ALL_FINAL__"];
@@ -49,6 +50,11 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
     </Card>
     <Card title="Printable judge schedules and room lists">
       {assignments.length === 0 ? <p className="text-sm font-light">No judge assignments have been created yet.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b-2 border-brand-pale text-xs uppercase text-ink-soft"><tr><th className="px-3 py-2">Round / session</th><th className="px-3 py-2">Room</th><th className="px-3 py-2">Category</th><th className="px-3 py-2">Judge</th><th className="px-3 py-2">Project</th></tr></thead><tbody>{assignments.map((item, index) => <tr key={`${item.round_name}-${item.judge_name}-${item.project_code}-${index}`} className="border-b border-brand-pale"><td className="px-3 py-2">{item.round_name}{item.session_label && <span className="block text-xs font-light">{item.session_label}</span>}</td><td className="px-3 py-2">{item.room || "—"}</td><td className="px-3 py-2">{item.category || "—"}</td><td className="px-3 py-2">{item.judge_name}</td><td className="px-3 py-2">{item.project_code ?? "Project"} · {item.project_title}</td></tr>)}</tbody></table></div>}
+    </Card>
+    <Card title="Backup presentation links and exports">
+      <p className="mb-4 text-sm font-light">Print or save these links before event day so the event team has a single backup list if a judge or proctor cannot find a presentation.</p>
+      {presentationLinks.length === 0 ? <p className="text-sm font-light">No Google Slides links have been submitted yet.</p> : <div className="space-y-2 text-sm">{presentationLinks.map((item, index) => <p key={`${item.project_code}-${index}`}><span className="font-medium">{item.project_code ?? "Project"} · {item.project_title}:</span> <a className="break-all text-brand underline" href={item.source_url} target="_blank" rel="noreferrer">{item.source_url}</a></p>)}</div>}
+      <div className="mt-5 flex flex-wrap gap-3 border-t-2 border-brand-pale pt-4 text-sm"><a className="text-brand underline" href={`/admin/${slug}/export/student`}>Download student CSV</a><a className="text-brand underline" href={`/admin/${slug}/export/judge`}>Download judge CSV</a><a className="text-brand underline" href={`/admin/${slug}/export/sra`}>Download SRA CSV</a></div>
     </Card>
   </div>;
 }

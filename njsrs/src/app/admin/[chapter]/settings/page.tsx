@@ -44,7 +44,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
           <Field label="Venue"><Input name="venue" defaultValue={c.venue ?? ""} /></Field>
           <Field label="Event-day schedule" hint="One per line: time | title | description"><Textarea name="eventSchedule" rows={8} defaultValue={c.eventSchedule ? (() => { try { return (JSON.parse(c.eventSchedule) as { time: string; title: string; description: string }[]).map((item) => `${item.time} | ${item.title} | ${item.description}`).join("\n"); } catch { return ""; } })() : ""} placeholder="8:30–11:00 AM | Category judging | Oral presentations in assigned categories." /></Field>
           <Field label="Special awards"><Textarea name="specialAwards" rows={3} defaultValue={c.specialAwards ?? ""} /></Field>
-          <SubmitButton>Save dates and event settings</SubmitButton>
+          <SubmitButton confirm="Save these event dates and deadlines? Existing public timelines and registration rules will update immediately.">Save dates and event settings</SubmitButton>
         </ActionForm>
       </Card>
       <Card title="Registration">
@@ -63,7 +63,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
           <Field label="Judge availability options" hint="One per line. Judges pick one when they register. Leave empty to skip the question.">
             <Textarea name="judgeAvailability" rows={4} defaultValue={c.judgeAvailability.join("\n")} maxLength={3000} />
           </Field>
-          <SubmitButton>Save registration settings</SubmitButton>
+          <SubmitButton confirm="Change registration availability? This can open or close registration for real participants.">Save registration settings</SubmitButton>
         </ActionForm>
       </Card>
 

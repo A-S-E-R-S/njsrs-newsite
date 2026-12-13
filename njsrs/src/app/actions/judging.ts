@@ -95,6 +95,29 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
   return { message: "Evaluation saved.", ok: Date.now() };
 }
 
+/** Emergency/admin entry for paper score sheets when a judge cannot submit online. */
+export async function adminManualScoreAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = await adminForChapter(chapter);
+  if (!ctx) return { error: "You don't have permission to enter scores." };
+  const assignmentId = str(fd, "assignmentId");
+  const assignment = await first<{ id: string; chapter_slug: string }>("SELECT a.id, jr.chapter_slug FROM judge_assignments a JOIN judging_rounds jr ON jr.id = a.round_id WHERE a.id = ? AND jr.chapter_slug = ?", assignmentId, chapter);
+  if (!assignment) return { error: "That judging assignment was not found." };
+  const scores: Record<string, number> = {};
+  for (const [key] of JUDGING_CRITERIA) {
+    const score = Number(str(fd, `score_${key}`));
+    if (!Number.isInteger(score) || score < 1 || score > 5) return { error: "Give every rubric category a score from 1 to 5." };
+    scores[key] = score;
+  }
+  const rankChoice = Number(str(fd, "rankChoice"));
+  await run(`INSERT INTO judge_scores (id, assignment_id, scores, comments, rank_choice) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(assignment_id) DO UPDATE SET scores = excluded.scores, comments = excluded.comments, rank_choice = excluded.rank_choice, updated_at = unixepoch(), submitted_at = unixepoch()`,
+    newId(), assignmentId, JSON.stringify(scores), text(fd, "comments", 5000), Number.isInteger(rankChoice) && rankChoice > 0 ? rankChoice : null);
+  await audit(ctx.user.id, chapter, "judging.score.manual_admin", assignmentId, "Entered from paper/offline score sheet");
+  revalidatePath(`/admin/${chapter}/judging`);
+  return { message: "Manual score saved." };
+}
+
 export async function setProctorScoringStateAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user?.emailVerified) return { error: "Please log in and verify your email first." };

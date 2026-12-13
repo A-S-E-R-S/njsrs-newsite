@@ -37,7 +37,7 @@ export default function RulesPage() {
       <p className="mt-3 font-light leading-[1.7]">NJSRS may conduct an eligibility or safety review and may set additional requirements. Students should submit the required documentation with their symposium registration.</p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Participation responsibilities</h2>
-      <p className="mt-3 font-light leading-[1.7]">Before a project is accepted, NJSRS may require separate acknowledgments from the student, a parent or legal guardian, and the teacher or research mentor. These acknowledgments may address supervision, research approvals, venue rules, emergency procedures, and the student&apos;s responsibilities during the symposium.</p>
+      <p className="mt-3 font-light leading-[21.7]">Before a project is accepted, NJSRS may require separate acknowledgments from the student, a parent or legal guardian, and the teacher or research mentor. These acknowledgments may address supervision, research approvals, venue rules, emergency procedures, and the student&apos;s responsibilities during the symposium.</p>
       <p className="mt-3 font-light leading-[1.7]">The registration checklist stays short and updates when you change your project conditions. NJSRS may request clarification or additional documentation during review.</p>
 
       <h2 className="mt-12 text-2xl font-bold tracking-[-0.015em]">Student contribution</h2>

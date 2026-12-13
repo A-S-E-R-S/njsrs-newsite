@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { all, audit, batch, first, newId, run, stmt } from "@/lib/db";
+import { all, audit, batch, env, first, newId, run, stmt } from "@/lib/db";
 import { accountInviteEmail, appUrl, fairSelectionEmail, missingDocumentEmail, projectRemovedEmail, resetEmail, schoolPaymentReminderEmail, sendEmail, statusEmail } from "@/lib/email";
 import { destroyAllSessions, findUserByEmail, issueResetLink, normalizeEmail, type User } from "@/lib/auth";
 import { adminForChapter, nationalAdmin } from "@/lib/admin";
@@ -134,11 +134,27 @@ export async function createTestDataAction(_prev: ActionState, fd: FormData): Pr
   const schoolId = newId();
   const sraId = newId();
   const judgeId = newId();
+  const proctorId = newId();
   const studentId = newId();
   const sraRegId = newId();
   const judgeRegId = newId();
   const studentRegId = newId();
   const projectId = newId();
+  const oralRoundId = newId();
+  const posterRoundId = newId();
+  const finalRoundId = newId();
+  const proctorRecordId = newId();
+  const proctorAssignmentId = newId();
+  const proctorSessionId = newId();
+  const presenterProgressId = newId();
+  const judgeAssignmentId = newId();
+  const judgeScoreId = newId();
+  const specialAwardId = newId();
+  const awardSpecialId = newId();
+  const awardOralId = newId();
+  const awardPosterId = newId();
+  const awardFinalId = newId();
+  const methods = JSON.stringify(["Survey study"]);
   await batch([
     stmt(`INSERT INTO chapters (slug, name, short_name, full_name, description, about, announcement, event_details, student_fee, contact_email, venue, event_date, registration_deadline, registration_open_date, payment_deadline, internal_review_deadline, finalist_selection_date, event_schedule, special_awards, categories, judge_availability, published, sort_order, subdomain)
       VALUES (?, ?, ?, ?, ?, '', 'SANDBOX — no live registrations or emails', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 999, NULL)`,
@@ -147,11 +163,46 @@ export async function createTestDataAction(_prev: ActionState, fd: FormData): Pr
     stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", sraId, `njsrs-test-sra@invalid`, "Test", "SRA"),
     stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", judgeId, `njsrs-test-judge@invalid`, "Test", "Judge"),
     stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", studentId, `njsrs-test-student@invalid`, "Test", "Student"),
-    stmt("INSERT INTO projects (id, chapter_slug, title, description, domains, methods, focus, focus_other, project_code) VALUES (?, ?, ?, ?, '[]', '[]', ?, '', ?)", projectId, testSlug, "Test project — conditional documents", "Sandbox project for rehearsing review and registration workflows.", source.categories[0] ?? "Other", "TEST-01"),
+    stmt("INSERT INTO users (id, email, first_name, last_name, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)", proctorId, `njsrs-test-proctor@invalid`, "Test", "Proctor"),
+    stmt("INSERT INTO projects (id, chapter_slug, title, description, domains, methods, focus, focus_other, project_code) VALUES (?, ?, ?, ?, '[]', ?, ?, '', ?)", projectId, testSlug, "Test project — conditional documents", "Sandbox project for rehearsing review and judging workflows.", methods, source.categories[0] ?? "Other", "TEST-01"),
     stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, data) VALUES (?, ?, ?, 'sra', 'approved', ?, ?)", sraRegId, sraId, testSlug, schoolId, JSON.stringify({ title: "Test SRA" })),
     stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, data) VALUES (?, ?, ?, 'judge', 'approved', ?, ?)", judgeRegId, judgeId, testSlug, schoolId, JSON.stringify({ institution: "NJSRS Test Institution", expertise: "General science" })),
-    stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data) VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?)", studentRegId, studentId, testSlug, schoolId, projectId, JSON.stringify({ grade: "11", shirtSize: "M" })),
+    stmt("INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data, fair_selected, soa_student_signature, soa_parent_name, soa_parent_signature, soa_teacher_name, soa_teacher_signature, soa_student_contribution, soa_outside_assistance, soa_ai_disclosure, soa_completed_at, photo_release_opt_out) VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 1)", studentRegId, studentId, testSlug, schoolId, projectId, JSON.stringify({ grade: "11", shirtSize: "M" }), "Test Student", "Test Parent", "Test Parent", "Test Teacher", "Test Teacher", "Test contribution", "N/A", "N/A"),
+    stmt("INSERT INTO proctors (id, chapter_slug, user_id, status) VALUES (?, ?, ?, 'active')", proctorRecordId, testSlug, proctorId),
+    stmt("INSERT INTO judging_rounds (id, chapter_slug, name, format) VALUES (?, ?, 'Test category judging', 'oral'), (?, ?, 'Test poster session', 'poster'), (?, ?, 'Test final round', 'final')", oralRoundId, testSlug, posterRoundId, testSlug, finalRoundId, testSlug),
+    stmt("INSERT INTO proctor_assignments (id, chapter_slug, proctor_id, round_id, category, room, expected_minutes, scoring_status) VALUES (?, ?, ?, ?, ?, 'Test Room 1', 18, 'open')", proctorAssignmentId, testSlug, proctorRecordId, oralRoundId, source.categories[0] ?? "Other"),
+    stmt("INSERT INTO proctor_sessions (id, assignment_id, current_project_id, current_index, phase, started_at) VALUES (?, ?, ?, 0, 'presentation', CURRENT_TIMESTAMP)", proctorSessionId, proctorAssignmentId, projectId),
+    stmt("INSERT INTO proctor_presenter_progress (id, session_id, project_id, status, started_at) VALUES (?, ?, ?, 'presenting', CURRENT_TIMESTAMP)", presenterProgressId, proctorSessionId, projectId),
+    stmt("INSERT INTO judge_assignments (id, round_id, judge_registration_id, project_id, room, session_label, order_index) VALUES (?, ?, ?, ?, 'Test Room 1', 'Test session', 1)", judgeAssignmentId, oralRoundId, judgeRegId, projectId),
+    stmt("INSERT INTO judge_scores (id, assignment_id, scores, comments, rank_choice) VALUES (?, ?, ?, 'Sandbox score for testing results and awards.', 1)", judgeScoreId, judgeAssignmentId, JSON.stringify({ question: 5, methods: 4, evidence: 5, analysis: 4, communication: 5 })),
+    stmt("INSERT INTO special_awards (id, chapter_slug, name, donor, description, active, sort_order) VALUES (?, ?, 'Sandbox special award', 'Test donor', 'Synthetic award for rehearsal.', 1, 1)", specialAwardId, testSlug),
+    stmt("INSERT INTO special_award_judges (award_id, judge_registration_id) VALUES (?, ?)", specialAwardId, judgeRegId),
+    stmt("INSERT INTO award_winners (id, chapter_slug, award_type, award_id, round_id, project_id, title, source, placement) VALUES (?, ?, 'special', ?, NULL, ?, 'Sandbox special award', 'manual', 1), (?, ?, 'oral', NULL, ?, ?, 'Category 1st place', 'automatic', 1), (?, ?, 'poster', NULL, ?, ?, 'Poster 1st place', 'automatic', 1), (?, ?, 'final', NULL, ?, ?, 'Final 1st place', 'automatic', 1)", awardSpecialId, testSlug, specialAwardId, projectId, awardOralId, testSlug, oralRoundId, projectId, awardPosterId, testSlug, posterRoundId, projectId, awardFinalId, testSlug, finalRoundId, projectId),
   ]);
+  const sourceRequirements = await all<{ id: string; role: string; name: string; description: string; kind: string; required: number; deadline: string | null; allowed_extensions: string; max_bytes: number; active: number; sort_order: number; stage: string; input_type: string; max_files: number; total_max_bytes: number; condition_key: string }>(
+    "SELECT id, role, name, description, kind, required, deadline, allowed_extensions, max_bytes, active, sort_order, stage, input_type, max_files, total_max_bytes, condition_key FROM document_requirements WHERE chapter_slug = ? AND active = 1",
+    ctx.slug
+  ).catch(() => []);
+  const requirementIds = new Map<string, string>();
+  for (const requirement of sourceRequirements) {
+    const id = `${testSlug}-${requirement.id}`.slice(0, 180);
+    requirementIds.set(requirement.id, id);
+    await run("INSERT INTO document_requirements (id, chapter_slug, role, name, description, kind, required, deadline, allowed_extensions, max_bytes, active, sort_order, stage, input_type, max_files, total_max_bytes, condition_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", id, testSlug, requirement.role, requirement.name, requirement.description, requirement.kind, requirement.required, requirement.deadline, requirement.allowed_extensions, requirement.max_bytes, 1, requirement.sort_order, requirement.stage, requirement.input_type, requirement.max_files, requirement.total_max_bytes, requirement.condition_key);
+  }
+  const testFiles = sourceRequirements.filter((item) => item.role === "student" && item.stage === "registration" && item.input_type === "file").slice(0, 3);
+  for (const [index, requirement] of testFiles.entries()) {
+    const requirementId = requirementIds.get(requirement.id);
+    if (!requirementId) continue;
+    const documentId = newId();
+    const key = `documents/${testSlug}/${studentId}/${documentId}/sandbox-${index + 1}.pdf`;
+    await env().UPLOADS.put(key, new TextEncoder().encode("%PDF-1.4\n% NJSRS sandbox test file\n"), { httpMetadata: { contentType: "application/pdf" } });
+    await run("INSERT INTO documents (id, requirement_id, chapter_slug, user_id, registration_id, r2_key, original_name, content_type, size_bytes, status, review_notes) VALUES (?, ?, ?, ?, ?, ?, ?, 'application/pdf', ?, ?, ?)", documentId, requirementId, testSlug, studentId, studentRegId, key, `sandbox-${index + 1}.pdf`, 37, index === 1 ? "needs_revision" : index === 2 ? "accepted" : "submitted", index === 1 ? "Sandbox feedback: test resubmission workflow." : "");
+  }
+  const finalistLink = sourceRequirements.find((item) => item.role === "student" && item.stage === "finalist" && item.input_type === "link");
+  if (finalistLink) {
+    const requirementId = requirementIds.get(finalistLink.id);
+    if (requirementId) await run("INSERT INTO documents (id, requirement_id, chapter_slug, user_id, registration_id, r2_key, original_name, content_type, size_bytes, source_url, status) VALUES (?, ?, ?, ?, ?, ?, 'Sandbox Google Slides link', 'text/uri-list', 0, ?, 'accepted')", newId(), requirementId, testSlug, studentId, studentRegId, `links/${testSlug}/${studentId}/sandbox-final-slides`, "https://docs.google.com/presentation/d/sandbox-test");
+  }
   await audit(ctx.user.id, ctx.slug, "admin.test_sandbox.created", testSlug, "Created isolated SRA, judge, student, school, and project fixtures");
   revalidatePath(`/admin/${ctx.slug}`);
   return { message: `Test sandbox created at /admin/${testSlug}. No live event data or email recipients were used.` };
@@ -162,6 +213,8 @@ export async function clearTestDataAction(_prev: ActionState, fd: FormData): Pro
   if (!ctx) return DENIED;
   const testSlug = `${ctx.slug}-sandbox`;
   const users = await all<{ id: string }>("SELECT id FROM users WHERE email LIKE 'njsrs-test-%@invalid'");
+  const objects = await all<{ r2_key: string }>("SELECT r2_key FROM documents WHERE chapter_slug = ? AND r2_key != ''", testSlug).catch(() => []);
+  for (const object of objects) await env().UPLOADS.delete(object.r2_key).catch(() => undefined);
   await run("DELETE FROM chapters WHERE slug = ?", testSlug);
   for (const user of users) await run("DELETE FROM users WHERE id = ?", user.id);
   await audit(ctx.user.id, ctx.slug, "admin.test_sandbox.cleared", testSlug);

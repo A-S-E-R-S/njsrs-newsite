@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, rateLimit } from "@/lib/auth";
 import { first, env, newId, run } from "@/lib/db";
 import { getChapter } from "@/lib/chapters";
 import { purgeDocumentObjects, safeDocumentName } from "@/lib/documents";
@@ -15,11 +15,12 @@ export async function uploadDocumentAction(_prev: ActionState, fd: FormData): Pr
   const requirementId = typeof fd.get("requirementId") === "string" ? String(fd.get("requirementId")) : "";
   const files = fd.getAll("file").filter((value): value is File => value instanceof File && value.size > 0);
   if (!user || !chapterSlug || !requirementId) return { error: "Choose a document requirement and sign in first." };
+  if (!(await rateLimit(`document-upload:${user.id}`, 30, 60 * 60 * 1000))) return { error: "Too many uploads. Please wait before trying again." };
   const chapter = await getChapter(chapterSlug);
   if (!chapter) return { error: "That event could not be found." };
   const userId = user.id;
-  const requirement = await first<{ id: string; max_bytes: number; allowed_extensions: string; active: number; input_type: string; max_files: number; total_max_bytes: number }>(
-    "SELECT id, max_bytes, allowed_extensions, active, input_type, max_files, total_max_bytes FROM document_requirements WHERE id = ? AND chapter_slug = ? AND active = 1",
+  const requirement = await first<{ id: string; role: string; max_bytes: number; allowed_extensions: string; active: number; input_type: string; max_files: number; total_max_bytes: number }>(
+    "SELECT id, role, max_bytes, allowed_extensions, active, input_type, max_files, total_max_bytes FROM document_requirements WHERE id = ? AND chapter_slug = ? AND active = 1",
     requirementId, chapterSlug
   );
   if (!requirement) return { error: "That document requirement is no longer active. Refresh the page." };
@@ -43,7 +44,7 @@ export async function uploadDocumentAction(_prev: ActionState, fd: FormData): Pr
     "SELECT id FROM registrations WHERE user_id = ? AND chapter_slug = ? AND status != 'withdrawn' LIMIT 1",
     userId, chapterSlug
   );
-  if (!registration) return { error: "Register for the event before uploading documents." };
+  if (!registration || requirement.role !== "student") return { error: "Only the registered student can upload this document." };
   const studentComment = typeof fd.get("studentComment") === "string" ? String(fd.get("studentComment")).trim().slice(0, 2000) : "";
   const current = await first<{ count: number; bytes: number }>(
     "SELECT COUNT(*) AS count, COALESCE(SUM(size_bytes), 0) AS bytes FROM documents WHERE user_id = ? AND requirement_id = ? AND status != 'superseded'",
