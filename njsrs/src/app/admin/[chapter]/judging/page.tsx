@@ -1,6 +1,6 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { JUDGING_CRITERIA, listApprovedJudges, listApprovedProjects, listJudgingRounds, listRoundAssignments, listRoundResults, scoreMap } from "@/lib/judging";
-import { adminManualScoreAction, createJudgeAssignmentAction, createJudgingRoundAction } from "@/app/actions/judging";
+import { adminManualScoreAction, buildPreliminaryAssignmentsAction, createJudgeAssignmentAction, createJudgingRoundAction } from "@/app/actions/judging";
 import { revealFinalistsAction } from "@/app/actions/admin";
 import { getChapter } from "@/lib/chapters";
 import ActionForm from "@/components/ActionForm";
@@ -42,10 +42,22 @@ export default async function JudgingAdminPage({ params }: Props) {
               <option value="oral">Oral</option>
               <option value="poster">Poster</option>
               <option value="final">Final round</option>
+              <option value="preliminary">Preliminary review</option>
             </Select>
           </Field>
           <div className="self-end"><SubmitButton>Create round</SubmitButton></div>
         </ActionForm>
+      </Card>
+
+      <Card title="Preliminary review setup">
+        <p className="text-sm font-light">Preliminary review is asynchronous: judges review the paper, abstract, and required forms before fair selection. It does not use rooms, proctors, event attendance, or timers.</p>
+        <ActionForm action={buildPreliminaryAssignmentsAction} className="mt-4 grid gap-4 sm:grid-cols-[2fr_1fr_auto]">
+          <input type="hidden" name="chapter" value={slug} />
+          <Field label="Preliminary round" required><Select name="roundId" required><option value="">Choose a preliminary round</option>{rounds.filter((r) => r.format === "preliminary").map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+          <Field label="Judges per project" hint="Two is recommended."><Input name="judgesPerProject" type="number" min="1" max="5" defaultValue="2" /></Field>
+          <div className="self-end"><SubmitButton confirm="Build preliminary assignments? Existing assignments and scores will be preserved.">Build assignments</SubmitButton></div>
+        </ActionForm>
+        {rounds.filter((r) => r.format === "preliminary").map((r) => { const items = assignmentsByRound.find(([id]) => id === r.id)?.[1] ?? []; const submitted = items.filter((a) => a.submitted_at).length; const projectsScored = new Set(items.filter((a) => a.submitted_at).map((a) => a.project_id)).size; return <div key={r.id} className="mt-4 rounded border border-brand-pale p-4 text-sm"><p className="font-medium">{r.name}</p><p className="mt-1 font-light">{projectsScored} projects have at least one completed review · {submitted}/{items.length} judge evaluations submitted.</p></div>; })}
       </Card>
 
       <Card title="Assign judges to projects">

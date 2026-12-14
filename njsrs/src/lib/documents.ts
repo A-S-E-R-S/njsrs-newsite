@@ -111,10 +111,10 @@ export async function documentProgressForRegistrations(registrationIds: string[]
   }
 }
 
-export async function getDocument(id: string): Promise<(DocumentRow & { r2_key: string; user_id: string; chapter_slug: string }) | null> {
+export async function getDocument(id: string): Promise<(DocumentRow & { r2_key: string; user_id: string; chapter_slug: string; registration_id: string }) | null> {
   try {
-    return await first<DocumentRow & { r2_key: string; user_id: string; chapter_slug: string }>(
-      "SELECT id, requirement_id, original_name, content_type, size_bytes, status, review_notes, created_at, r2_key, user_id, chapter_slug FROM documents WHERE id = ?",
+    return await first<DocumentRow & { r2_key: string; user_id: string; chapter_slug: string; registration_id: string }>(
+      "SELECT id, requirement_id, original_name, content_type, size_bytes, status, review_notes, created_at, r2_key, user_id, chapter_slug, registration_id FROM documents WHERE id = ?",
       id
     );
   } catch {

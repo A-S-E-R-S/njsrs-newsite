@@ -13,7 +13,7 @@ export type JudgingRound = {
   id: string;
   chapter_slug: string;
   name: string;
-  format: "oral" | "poster" | "final";
+  format: "preliminary" | "oral" | "poster" | "final";
   active: number;
 };
 
@@ -92,6 +92,21 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
      ORDER BY j.created_at DESC, a.order_index, p.project_code, p.title`,
     slug,
     userId
+  );
+}
+
+export type JudgeDocument = { id: string; name: string; status: string; original_name: string };
+
+/** Documents visible to a judge only when they are assigned to that project. */
+export async function listJudgeProjectDocuments(userId: string, projectId: string): Promise<JudgeDocument[]> {
+  return all<JudgeDocument>(
+    `SELECT d.id, dr.name, d.status, d.original_name
+     FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id
+     WHERE d.status IN ('submitted','under_review','accepted')
+       AND EXISTS (SELECT 1 FROM judge_assignments ja JOIN registrations jr ON jr.id = ja.judge_registration_id
+                   JOIN judging_rounds j ON j.id = ja.round_id
+                   WHERE ja.project_id = ? AND jr.user_id = ? AND jr.role = 'judge' AND jr.status = 'approved' AND j.active = 1)
+     ORDER BY dr.sort_order, dr.name, d.created_at DESC`, projectId, userId
   );
 }
 

@@ -1,7 +1,7 @@
 import type { Chapter } from "@/lib/chapters";
 import { formatDate } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
-import { JUDGING_CRITERIA, listJudgeAssignments, listJudgeTieBreaks, scoreMap } from "@/lib/judging";
+import { JUDGING_CRITERIA, listJudgeAssignments, listJudgeProjectDocuments, listJudgeTieBreaks, scoreMap } from "@/lib/judging";
 import { listSpecialAwardsForJudge } from "@/lib/awards";
 import type { JudgeData, RegistrationRow } from "@/lib/registrations";
 import { submitJudgeScoreAction, submitTieBreakVoteAction } from "@/app/actions/judging";
@@ -15,6 +15,8 @@ import { EVENT_DEFAULT_ISO } from "@/lib/event";
 export default async function JudgeDashboard({ reg, chapter }: { reg: RegistrationRow; chapter: Chapter }) {
   const d = parseJSON<Partial<JudgeData>>(reg.data, {});
   const assignments = reg.status === "approved" ? await listJudgeAssignments(reg.user_id, chapter.slug) : [];
+  const preliminary = await Promise.all(assignments.filter((a) => a.format === "preliminary").map(async (a) => [a.id, await listJudgeProjectDocuments(reg.user_id, a.project_id)] as const));
+  const preliminaryDocs = new Map(preliminary);
   const tieBreaks = reg.status === "approved" ? await listJudgeTieBreaks(reg.user_id, chapter.slug) : [];
   const specialAwards = reg.status === "approved" ? await listSpecialAwardsForJudge(reg.user_id, chapter.slug) : [];
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
@@ -57,14 +59,15 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
 
       {reg.status === "approved" && (
         <Card title="Judging assignments">
-          <Alert tone="warning"><strong className="font-medium">Scoring window:</strong> wait for your room proctor to open scoring before entering scores. Submit every score before the proctor ends the period; after it ends, submissions are locked.</Alert>
+          <Alert tone="warning"><strong className="font-medium">Event-day scoring:</strong> wait for your room proctor to open scoring before entering scores. Submit every score before the proctor ends the period; after it ends, submissions are locked.</Alert>
           {assignments.length === 0 ? (
             <p className="text-sm font-light">No projects have been assigned yet. The NJSRS team will add them when the event schedule is ready.</p>
           ) : (
             <div className="space-y-6">
               {assignments.map((assignment) => {
                 const scores = scoreMap(assignment.score_json);
-                const canScore = assignment.scoring_status === "open" && assignment.judge_attendance_status !== "absent" && assignment.student_attendance_status !== "absent";
+                const isPreliminary = assignment.format === "preliminary";
+                const canScore = isPreliminary || (assignment.scoring_status === "open" && assignment.judge_attendance_status !== "absent" && assignment.student_attendance_status !== "absent");
                 return (
                   <div key={assignment.id} className="border-2 border-brand-pale p-5">
                     <div className="flex flex-wrap justify-between gap-3">
@@ -72,12 +75,12 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                         <p className="font-condensed text-lg uppercase text-brand">{assignment.round_name} · {assignment.format}</p>
                         <h3 className="mt-1 text-xl font-bold">{assignment.project_code ?? "Project"}: {assignment.project_title}</h3>
                         <p className="mt-1 text-sm font-light">{assignment.project_category}{assignment.room ? ` · ${assignment.room}` : ""}{assignment.session_label ? ` · ${assignment.session_label}` : ""}</p>
-                        <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>
+                        {isPreliminary ? <div className="mt-3 space-y-1"><p className="text-sm font-medium">Review documents</p>{(preliminaryDocs.get(assignment.id) ?? []).map((doc) => <a key={doc.id} href={`/api/documents/${doc.id}`} className="block text-sm text-brand underline">{doc.name} · {doc.status}</a>)}</div> : <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>}
                       </div>
                       {assignment.submitted_at && <span className="text-sm font-medium text-green-700">Submitted</span>}
                     </div>
                     <p className="mt-4 whitespace-pre-line text-sm font-light leading-relaxed">{assignment.project_description}</p>
-                    {!canScore && <Alert tone={assignment.judge_attendance_status === "absent" ? "error" : assignment.student_attendance_status === "absent" ? "warning" : assignment.scoring_status === "closed" ? "error" : "info"}>{assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : assignment.student_attendance_status === "absent" ? "This student is marked absent and cannot be scored." : assignment.scoring_status === "closed" ? "The proctor ended scoring for this room. No further scores can be submitted." : "Scoring is not open yet. Wait for the proctor to complete attendance and open the scoring period."}</Alert>}
+                    {!isPreliminary && !canScore && <Alert tone={assignment.judge_attendance_status === "absent" ? "error" : assignment.student_attendance_status === "absent" ? "warning" : assignment.scoring_status === "closed" ? "error" : "info"}>{assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : assignment.student_attendance_status === "absent" ? "This student is marked absent and cannot be scored." : assignment.scoring_status === "closed" ? "The proctor ended scoring for this room. No further scores can be submitted." : "Scoring is not open yet. Wait for the proctor to complete attendance and open the scoring period."}</Alert>}
                     <ActionForm action={submitJudgeScoreAction} className="mt-5 space-y-4">
                       <input type="hidden" name="assignmentId" value={assignment.id} />
                       <div className="grid gap-4 sm:grid-cols-2">

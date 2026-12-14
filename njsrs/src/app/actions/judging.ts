@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { audit, first, newId, run } from "@/lib/db";
+import { all, audit, first, newId, run } from "@/lib/db";
 import { adminForChapter } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { JUDGING_CRITERIA } from "@/lib/judging";
 import { finalizeAutomaticWinnersIfReady } from "@/lib/awards";
+import { isDatePastInEastern } from "@/lib/chapters";
 import { type ActionState, str, text } from "@/lib/form";
 
 export async function createJudgingRoundAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -15,10 +16,10 @@ export async function createJudgingRoundAction(_prev: ActionState, fd: FormData)
   const name = str(fd, "name", 120);
   const format = str(fd, "format");
   if (!name) return { error: "Enter a round name." };
-  if (!["oral", "poster", "final"].includes(format)) return { error: "Choose a valid judging format." };
-  if (format === "poster" || format === "final") {
+  if (!["preliminary", "oral", "poster", "final"].includes(format)) return { error: "Choose a valid judging format." };
+  if (format === "preliminary" || format === "poster" || format === "final") {
     const existing = await first<{ id: string }>("SELECT id FROM judging_rounds WHERE chapter_slug = ? AND format = ? LIMIT 1", chapter, format);
-    if (existing) return { error: `Only one ${format === "poster" ? "poster judging" : "final round"} is allowed for the event.` };
+    if (existing) return { error: `Only one ${format === "preliminary" ? "preliminary review" : format === "poster" ? "poster judging" : "final round"} is allowed for the event.` };
   }
   try {
     await run("INSERT INTO judging_rounds (id, chapter_slug, name, format) VALUES (?, ?, ?, ?)", newId(), chapter, name, format);
@@ -43,7 +44,7 @@ export async function createJudgeAssignmentAction(_prev: ActionState, fd: FormDa
   if (!round || !judge || !project) return { error: "Choose a valid round, approved judge, and project." };
   const category = await first<{ category: string }>("SELECT COALESCE(focus_other, focus, '') AS category FROM projects WHERE id = ?", projectId);
   const roundFormat = await first<{ format: string }>("SELECT format FROM judging_rounds WHERE id = ?", roundId);
-  const roomCategory = roundFormat?.format === "poster" ? "__ALL_POSTER__" : roundFormat?.format === "final" ? "__ALL_FINAL__" : category?.category ?? "";
+  const roomCategory = roundFormat?.format === "poster" ? "__ALL_POSTER__" : roundFormat?.format === "final" ? "__ALL_FINAL__" : roundFormat?.format === "preliminary" ? "" : category?.category ?? "";
   const configuredRoom = await first<{ room: string; session_label: string }>("SELECT room, session_label FROM judging_room_assignments WHERE round_id = ? AND category = ?", roundId, roomCategory);
   const room = str(fd, "room", 100) || configuredRoom?.room || "";
   const session = str(fd, "session", 100) || configuredRoom?.session_label || "";
@@ -61,23 +62,52 @@ export async function createJudgeAssignmentAction(_prev: ActionState, fd: FormDa
   return { message: "Assignment created.", ok: Date.now() };
 }
 
+/** Build a balanced asynchronous preliminary-review panel. No rooms, proctors, or event attendance are involved. */
+export async function buildPreliminaryAssignmentsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = await adminForChapter(chapter);
+  if (!ctx) return { error: "You don't have permission to manage this chapter." };
+  const roundId = str(fd, "roundId");
+  const requested = Math.min(5, Math.max(1, Number(str(fd, "judgesPerProject")) || 2));
+  const round = await first<{ id: string; format: string }>("SELECT id, format FROM judging_rounds WHERE id = ? AND chapter_slug = ?", roundId, chapter);
+  if (!round || round.format !== "preliminary") return { error: "Choose a preliminary review round." };
+  const judges = await all<{ id: string }>("SELECT id FROM registrations WHERE chapter_slug = ? AND role = 'judge' AND status = 'approved' ORDER BY id", chapter);
+  const projects = await all<{ id: string }>(`SELECT p.id FROM projects p WHERE p.chapter_slug = ? AND EXISTS (SELECT 1 FROM registrations r WHERE r.project_id = p.id AND r.role = 'student' AND r.status = 'approved') ORDER BY p.project_code, p.title`, chapter);
+  if (!judges.length || !projects.length) return { error: "You need approved judges and approved student projects first." };
+  const target = Math.min(requested, judges.length);
+  let created = 0;
+  for (let projectIndex = 0; projectIndex < projects.length; projectIndex++) {
+    for (let slot = 0; slot < target; slot++) {
+      const judge = judges[(projectIndex * target + slot) % judges.length];
+      try {
+        await run("INSERT INTO judge_assignments (id, round_id, judge_registration_id, project_id, room, session_label, order_index) VALUES (?, ?, ?, ?, '', 'Preliminary review', ?)", newId(), roundId, judge.id, projects[projectIndex].id, projectIndex);
+        created++;
+      } catch { /* Existing assignments are intentionally preserved when rebuilding. */ }
+    }
+  }
+  await audit(ctx.user.id, chapter, "judging.preliminary.build", roundId, `${created} assignments; ${target} judges per project`);
+  revalidatePath(`/admin/${chapter}/judging`);
+  return { message: `${created} preliminary assignments created. Existing assignments were preserved.`, ok: Date.now() };
+}
+
 export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user?.emailVerified) return { error: "Please log in and verify your email first." };
   const assignmentId = str(fd, "assignmentId");
-  const assignment = await first<{ id: string; chapter_slug: string; scoring_status: string | null; judge_attendance_status: string | null }>(
-    `SELECT a.id, j.chapter_slug, pa.scoring_status, jec.attendance_status AS judge_attendance_status FROM judge_assignments a JOIN judging_rounds j ON j.id = a.round_id
+  const assignment = await first<{ id: string; chapter_slug: string; format: string; preliminary_end: string | null; scoring_status: string | null; judge_attendance_status: string | null }>(
+    `SELECT a.id, j.chapter_slug, j.format, c.preliminary_judging_end AS preliminary_end, pa.scoring_status, jec.attendance_status AS judge_attendance_status FROM judge_assignments a JOIN judging_rounds j ON j.id = a.round_id JOIN chapters c ON c.slug = j.chapter_slug
      JOIN registrations r ON r.id = a.judge_registration_id
      LEFT JOIN proctor_assignments pa ON pa.round_id = a.round_id AND pa.room = a.room AND pa.active = 1
      LEFT JOIN event_checkins jec ON jec.registration_id = r.id AND jec.chapter_slug = j.chapter_slug
      LEFT JOIN projects p ON p.id = a.project_id
      WHERE a.id = ? AND r.user_id = ? AND r.status = 'approved'
-       AND (pa.category = COALESCE(p.focus_other, p.focus, '') OR (pa.category = '__ALL_POSTER__' AND j.format = 'poster') OR (pa.category = '__ALL_FINAL__' AND j.format = 'final'))
-       AND NOT EXISTS (SELECT 1 FROM registrations sr JOIN event_checkins sec ON sec.registration_id = sr.id AND sec.chapter_slug = j.chapter_slug WHERE sr.project_id = a.project_id AND sr.role = 'student' AND sec.attendance_status = 'absent')`,
+       AND (j.format = 'preliminary' OR pa.category = COALESCE(p.focus_other, p.focus, '') OR (pa.category = '__ALL_POSTER__' AND j.format = 'poster') OR (pa.category = '__ALL_FINAL__' AND j.format = 'final'))
+       AND (j.format = 'preliminary' OR NOT EXISTS (SELECT 1 FROM registrations sr JOIN event_checkins sec ON sec.registration_id = sr.id AND sec.chapter_slug = j.chapter_slug WHERE sr.project_id = a.project_id AND sr.role = 'student' AND sec.attendance_status = 'absent'))`,
     assignmentId, user.id
   );
   if (!assignment) return { error: "That judging assignment is not available." };
-  if (assignment.scoring_status !== "open") return { error: assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : "Scoring is not open for this room yet, or the proctor has already ended the scoring period." };
+  if (assignment.format === "preliminary" && isDatePastInEastern(assignment.preliminary_end)) return { error: "The preliminary review deadline has passed." };
+  if (assignment.format !== "preliminary" && assignment.scoring_status !== "open") return { error: assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : "Scoring is not open for this room yet, or the proctor has already ended the scoring period." };
   const scores: Record<string, number> = {};
   for (const [key] of JUDGING_CRITERIA) {
     const score = Number(str(fd, `score_${key}`));
