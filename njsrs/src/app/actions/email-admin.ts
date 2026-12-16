@@ -7,8 +7,8 @@ import { isEmail, type ActionState, str, text } from "@/lib/form";
 import { sendEmail } from "@/lib/email";
 
 const SENDERS = {
-  registration: { email: "registration@asers.org", name: "NJSRS Registration" },
-  director: { email: "fairdirector@asers.org", name: "NJSRS Fair Director" },
+  registration: { email: "registration@njsrs.org", name: "NJSRS Registration" },
+  director: { email: "fairdirector@njsrs.org", name: "NJSRS Fair Director" },
 } as const;
 
 export async function sendAdminEmailAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
