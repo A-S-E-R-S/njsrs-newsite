@@ -16,8 +16,8 @@ export async function submitSponsorInquiryAction(_prev: ActionState, fd: FormDat
   await run("INSERT INTO sponsor_inquiries (id, chapter_slug, name, email, organization, amount, support, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, chapter, name, email, str(fd, "organization", 150), str(fd, "amount", 80), str(fd, "support", 100), message);
   const event = await getChapter(chapter);
   await sendEmail({
-    to: "fairdirector@asers.org",
-    from: { email: "fairdirector@asers.org", name: "NJSRS Fair Director" },
+    to: "fairdirector@njsrs.org",
+    from: { email: "fairdirector@njsrs.org", name: "NJSRS Fair Director" },
     replyTo: email,
     subject: `New sponsor inquiry from ${name}`,
     text: `A new sponsor inquiry was submitted for ${event?.shortName ?? "NJSRS"}.\n\nName: ${name}\nEmail: ${email}\nOrganization: ${str(fd, "organization", 150) || "—"}\nAmount/level: ${str(fd, "amount", 80) || "—"}\nSupport area: ${str(fd, "support", 100) || "—"}\n\n${message}\n\nReview it in the admin panel: ${await appUrl()}/admin/${chapter}/sponsor-inquiries`,
