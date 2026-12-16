@@ -35,20 +35,11 @@ export default async function Footer() {
                 contact@njsrs.org
               </a>
             </li>
+           
             <li>
               <a
                 className="hover:underline"
-                href="https://discord.gg/ZTDKEAS2hB"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Join us on Discord
-              </a>
-            </li>
-            <li>
-              <a
-                className="hover:underline"
-                href="https://www.instagram.com/njsrs_official"
+                href="https://www.instagram.com/millburnscienceresearch"
                 target="_blank"
                 rel="noopener noreferrer"
               >
