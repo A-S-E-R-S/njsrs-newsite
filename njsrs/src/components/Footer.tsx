@@ -32,7 +32,7 @@ export default async function Footer() {
             </li>
             <li>
               <a className="hover:underline" href="mailto:contact@asers.org">
-                contact@asers.org
+                contact@njsrs.org
               </a>
             </li>
             <li>
