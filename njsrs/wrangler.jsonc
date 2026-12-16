@@ -69,10 +69,10 @@
 	"send_email": [{ "name": "EMAIL" }],
 
 	"vars": {
-		"APP_URL": "https://nj.asers.org",
-		"EMAIL_FROM": "registration@asers.org",
-		"EMAIL_FROM_REGISTRATION": "registration@asers.org",
-		"EMAIL_FROM_DIRECTOR": "fairdirector@asers.org",
+		"APP_URL": "https://njsrs.org",
+		"EMAIL_FROM": "registration@njsrs.org",
+		"EMAIL_FROM_REGISTRATION": "registration@njsrs.org",
+		"EMAIL_FROM_DIRECTOR": "fairdirector@njsrs.org",
 		"EMAIL_FROM_NAME": "NJSRS Registration"
 	},
 
@@ -84,7 +84,7 @@
 	 */
 	"routes": [
 		{
-			"pattern": "nj.asers.org",
+			"pattern": "njsrs.org",
 			"custom_domain": true
 		}
 	],
