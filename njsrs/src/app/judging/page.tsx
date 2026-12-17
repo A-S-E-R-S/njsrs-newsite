@@ -28,7 +28,10 @@ export default function JudgingPage() {
       <p className="font-condensed text-lg uppercase tracking-tight text-brand">Judging</p>
       <h1 className="mt-2 text-[46px] font-bold leading-tight tracking-[-0.015em]">How We Judge</h1>
       <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">A good judge should understand the project, ask useful questions, and explain the score. Our process gives judges time to do that and gives students feedback they can use.</p>
-      <a href="#judge-registration" className="mt-7 inline-block bg-brand px-6 py-3 font-condensed text-[22px] uppercase tracking-tight text-white transition hover:bg-brand-dark">Register as a judge</a>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <a href="#judge-registration" className="inline-block bg-brand px-6 py-3 font-condensed text-[22px] uppercase tracking-tight text-white transition hover:bg-brand-dark">Register as a judge</a>
+        <a href="/judgingrubric.pdf" target="_blank" rel="noreferrer" className="inline-block border-2 border-brand px-6 py-3 font-condensed text-[22px] uppercase tracking-tight text-brand transition hover:bg-brand hover:text-white">View Judging Rubric</a>
+      </div>
 
       <section className="mt-12 border-l-4 border-brand bg-strip px-5 py-5">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">What we keep in mind</h2>
@@ -49,22 +52,28 @@ export default function JudgingPage() {
       <p className="mt-4 font-light leading-[1.7]">Oral and poster judges score independently before seeing the other group&apos;s evaluations.</p>
 
       <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">Scoring rubric</h2>
-      <p className="mt-3 font-light leading-[1.7]">Judges score each project on a consistent five-part rubric. The NJSRS criteria are:</p>
+      <p className="mt-3 font-light leading-[1.7]">Judges use a ten-part rubric adapted from the <a href="https://www.jshs.org/" target="_blank" rel="noreferrer" className="font-medium text-brand underline">Junior Science and Humanities Symposium (JSHS)</a> oral judging rubric. Each criterion receives a 1–5 rating, and the published point weight is applied to produce a 100-point total.</p>
       <div className="mt-5 divide-y-2 divide-brand-pale border-y-2 border-brand-pale">
         {[
-          ["Research question and significance", "Is the question clear, meaningful, and appropriate for the project?"],
-          ["Methods and rigor", "Are the methods appropriate, careful, and sufficiently explained?"],
-          ["Evidence and results", "Does the project present relevant evidence and results accurately?"],
-          ["Analysis and conclusions", "Do the interpretation and conclusions follow from the evidence?"],
-          ["Student understanding and communication", "Can the student explain the work, its limits, and what they contributed?"],
-        ].map(([title, body], index) => (
+          ["Identification of the research problem", "Clearly state the problem, explain its significance, and show understanding of existing knowledge.", "5 points"],
+          ["Scientific thought", "Present relevant information and data with thoughtful, in-depth analysis.", "5 points"],
+          ["Creativity and originality", "Show the student’s individual contribution to the project.", "5 points"],
+          ["Acknowledgements", "Credit major assistance and explain how others helped.", "5 points"],
+          ["Research design", "Explain a reproducible design; identify controls and variables, or explain the relationship between an engineering/computing design and its tested end product.", "15 points"],
+          ["Methods", "Describe materials, questions or hypotheses, study design, statistical procedures when used, and the steps taken.", "15 points"],
+          ["Results", "Summarize results, analyze trends, and present data clearly in figures or tables when appropriate.", "15 points"],
+          ["Discussion and conclusions", "Connect conclusions to the problem and results, discuss significance and limitations, and identify implications.", "15 points"],
+          ["References", "Use significant, relevant, published sources and list them clearly.", "5 points"],
+          ["Communication", "Explain the work to judges and non-specialists, define terms, avoid unnecessary jargon, and answer questions thoughtfully.", "15 points"],
+        ].map(([title, body, points], index) => (
           <div key={title} className="grid gap-2 py-4 sm:grid-cols-[40px_230px_1fr]">
             <p className="font-condensed text-xl text-brand">0{index + 1}</p>
-            <h3 className="font-medium">{title}</h3>
+            <div><h3 className="font-medium">{title}</h3><p className="mt-1 text-xs font-medium uppercase tracking-wide text-brand">{points}</p></div>
             <p className="font-light leading-[1.7]">{body}</p>
           </div>
         ))}
       </div>
+      <p className="mt-3 text-sm font-light leading-[1.6]">The complete source rubric is available above. NJSRS credits the Junior Science and Humanities Symposium (JSHS) for the rubric framework used in this judging guide.</p>
 
       <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">What matters</h2>
       <p className="mt-3 font-light leading-[1.7]">Judges focus on scientific quality, evidence, original contribution, and the student&apos;s understanding of the work. They ask what the student actually contributed and whether the conclusion follows from the evidence.</p>

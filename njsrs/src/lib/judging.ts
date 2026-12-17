@@ -2,11 +2,16 @@ import "server-only";
 import { all, first, parseJSON } from "@/lib/db";
 
 export const JUDGING_CRITERIA = [
-  ["question", "Research question and significance"],
-  ["methods", "Methods and rigor"],
-  ["evidence", "Evidence and results"],
-  ["analysis", "Analysis and conclusions"],
-  ["communication", "Student understanding and communication"],
+  ["problem", "Identification of the research problem", 5],
+  ["scientificThought", "Scientific thought", 5],
+  ["creativity", "Creativity and originality", 5],
+  ["acknowledgements", "Acknowledgements", 5],
+  ["researchDesign", "Research design", 15],
+  ["methods", "Methods", 15],
+  ["results", "Results", 15],
+  ["discussion", "Discussion and conclusions", 15],
+  ["references", "References", 5],
+  ["communication", "Communication", 15],
 ] as const;
 
 export type JudgingRound = {
@@ -142,7 +147,10 @@ export async function listRoundResults(slug: string, roundId: string): Promise<R
   const grouped = new Map<string, { title: string; code: string | null; category: string; totals: number[]; ranks: number[]; judgeCount: number }>();
   for (const assignment of assignments) {
     const scores = scoreMap(assignment.score_json);
-    const values = JUDGING_CRITERIA.map(([key]) => scores[key]).filter((value): value is number => Number.isFinite(value));
+    const values = JUDGING_CRITERIA.map(([key, , points]) => {
+      const rating = scores[key];
+      return Number.isFinite(rating) ? (rating / 5) * points : null;
+    }).filter((value): value is number => value !== null);
     if (!grouped.has(assignment.project_id)) grouped.set(assignment.project_id, { title: assignment.project_title, code: assignment.project_code, category: assignment.project_category, totals: [], ranks: [], judgeCount: 0 });
     const project = grouped.get(assignment.project_id)!;
     project.judgeCount += 1;

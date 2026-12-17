@@ -59,7 +59,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
 
       {reg.status === "approved" && (
         <Card title="Judging assignments">
-          <Alert tone="warning"><strong className="font-medium">Event-day scoring:</strong> wait for your room proctor to open scoring before entering scores. Submit every score before the proctor ends the period; after it ends, submissions are locked.</Alert>
+          <Alert tone="warning"><strong className="font-medium">Event-day scoring:</strong> wait for your room proctor to open scoring before entering scores. Submit every score before the proctor ends the period; after it ends, submissions are locked. <a href="/judgingrubric.pdf" target="_blank" rel="noreferrer" className="font-medium underline">View the judging rubric</a>.</Alert>
           {assignments.length === 0 ? (
             <p className="text-sm font-light">No projects have been assigned yet. The NJSRS team will add them when the event schedule is ready.</p>
           ) : (
@@ -84,8 +84,8 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                     <ActionForm action={submitJudgeScoreAction} className="mt-5 space-y-4">
                       <input type="hidden" name="assignmentId" value={assignment.id} />
                       <div className="grid gap-4 sm:grid-cols-2">
-                        {JUDGING_CRITERIA.map(([key, label]) => (
-                          <Field key={key} label={`${label} (1–5)`} required>
+                        {JUDGING_CRITERIA.map(([key, label, points]) => (
+                          <Field key={key} label={`${label} (1–5 rating; ${points} weighted points)`} required>
                             <Select name={`score_${key}`} defaultValue={scores[key]?.toString() ?? ""} required disabled={!canScore}>
                               <option value="">Select score</option>
                               {[1, 2, 3, 4, 5].map((score) => <option key={score} value={score}>{score}</option>)}
