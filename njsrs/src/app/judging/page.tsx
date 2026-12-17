@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 };
 
 const evaluation = [
-  ["Research article", "Reviewers read the short research article and flag questions for the event."],
-  ["Oral presentation", "Students present and answer questions from one panel."],
-  ["Poster session", "A separate panel examines the methods, figures, results, and claims."],
+  ["Preliminary review", "Judges review each 5–20 page research report and required materials before fair participants are selected."],
+  ["Oral presentation", "Selected students give an 8-minute presentation, followed by judge and audience questions in the category round."],
+  ["Poster session", "A separate panel examines the methods, figures, results, and claims during the afternoon poster session."],
 ];
 
 const safeguards = [
@@ -75,12 +75,12 @@ export default function JudgingPage() {
       <p className="mt-3 font-light leading-[1.7]">After judging, students should receive a clear strength, limitation, alternative explanation, possible next analysis or experiment, and question worth pursuing.</p>
 
       <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">How scores are reviewed</h2>
-      <p className="mt-3 font-light leading-[1.7]">Judges naturally use scales differently. Where the judging design and data support it, NJSRS uses statistical review—including <strong className="font-medium">Many-Facet Rasch Measurement (MFRM)</strong>—to study how strictly different judges score and make comparisons across panels more consistent.</p>
+      <p className="mt-3 font-light leading-[1.7]">Judges score independently using the same rubric. NJSRS reviews the score pattern, comments, conflicts, and unusually large differences so results stay as consistent and fair as possible.</p>
       <details className="mt-5 border border-brand-pale p-5">
         <summary className="cursor-pointer font-medium text-brand">Technical details</summary>
         <div className="mt-4 space-y-3 font-light leading-[1.7]">
-          <p>MFRM places project performance, judge severity, and criterion difficulty on a common measurement scale. It supports review; it does not replace scientific judgment or automatically determine winners.</p>
-          <p>Large differences between oral and poster evaluations may trigger review of judge comments, paper concerns, or specific scientific questions. Connected assignments with enough overlap between judges and projects make panel comparisons stronger.</p>
+          <p>Statistical summaries can support review when enough connected assignments are available. They do not replace scientific judgment or automatically determine winners.</p>
+          <p>Large differences may trigger review of judge comments, research concerns, or specific scientific questions. Ties are handled through the assigned judging panel rather than an administrator choosing a winner.</p>
         </div>
       </details>
 
@@ -88,7 +88,7 @@ export default function JudgingPage() {
       <ul className="mt-5 grid gap-2 sm:grid-cols-2">
         {safeguards.map((item) => <li key={item} className="border border-brand-pale px-4 py-3 text-sm font-light">{item}</li>)}
       </ul>
-      <p className="mt-4 font-light leading-[1.7]">Judges receive guidance on evidence, student contribution, limitations, conflicts, and productive discussion. Consensus is not required during regular judging. Final-round winners are selected after finalist discussion and require consensus.</p>
+      <p className="mt-4 font-light leading-[1.7]">Judges receive guidance on evidence, student contribution, limitations, conflicts, and productive discussion. Judges may discuss presentations to produce a final ranking. NJSRS records one 1st, 2nd, and 3rd place in each category and final round; ties are not awarded.</p>
 
       <section className="mt-10 border-2 border-brand-pale px-5 py-5">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">Judge eligibility and conflicts of interest</h2>
@@ -102,7 +102,7 @@ export default function JudgingPage() {
       <section className="mt-14 border-2 border-brand-pale bg-strip px-6 py-7">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Top awards</p>
         <h2 className="mt-1 text-2xl font-bold tracking-[-0.015em]">The cross-category final</h2>
-        <p className="mt-3 font-light leading-[1.7]">The strongest projects from each category advance to a final round in the auditorium. Finalists discuss strengths, weaknesses, and unresolved questions, then reach consensus on the winners of the highest awards across categories.</p>
+        <p className="mt-3 font-light leading-[1.7]">The 1st-place project from each oral category advances to one final round in the auditorium. Finalists give another 8-minute presentation followed by judge questions. The final panel ranks the grand-prize winners.</p>
       </section>
 
       <section id="judge-registration" className="mt-14 border-2 border-dashed border-brand p-7">

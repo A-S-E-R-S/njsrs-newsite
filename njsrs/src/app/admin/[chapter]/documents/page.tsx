@@ -1,7 +1,8 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { all } from "@/lib/db";
+import { getChapter } from "@/lib/chapters";
 import { DocumentRequirement } from "@/lib/documents";
-import { saveDocumentRequirementAction, deleteDocumentRequirementAction } from "@/app/actions/documents-admin";
+import { queueMasterPresentationsAction, saveDocumentRequirementAction, deleteDocumentRequirementAction, uploadMasterPresentationAction } from "@/app/actions/documents-admin";
 import { reviewDocumentAction } from "@/app/actions/documents-review";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
@@ -11,7 +12,11 @@ import { Card, Field, Input, Select, Textarea, dangerButtonClass, secondaryButto
 export default async function DocumentsAdminPage({ params }: { params: Promise<{ chapter: string }> }) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
+  const chapter = await getChapter(slug);
   const requirements = await all<DocumentRequirement>("SELECT * FROM document_requirements WHERE chapter_slug = ? AND active = 1 ORDER BY sort_order, name", slug).catch(() => []);
+  const projectCategories = await all<{ category: string }>("SELECT DISTINCT COALESCE(focus_other, focus, '') AS category FROM projects WHERE chapter_slug = ? AND category IS NOT NULL AND category != '' ORDER BY category", slug).catch(() => []);
+  const categories = Array.from(new Set([...(chapter?.categories ?? []), ...projectCategories.map((item) => item.category).filter(Boolean)]));
+  const masterPresentations = await all<{ id: string; category: string; status: string; source_count: number; uploaded_original_name: string | null; uploaded_size_bytes: number | null; updated_at: string }>("SELECT id, category, status, source_count, uploaded_original_name, uploaded_size_bytes, updated_at FROM master_presentations WHERE chapter_slug = ? ORDER BY category", slug).catch(() => []);
   const reviewQueue = await all<{ id: string; name: string; original_name: string; source_url: string | null; status: string; review_notes: string; student_comment: string; first_name: string; last_name: string; email: string }>(
     `SELECT d.id, dr.name, d.original_name, d.source_url, d.status, d.review_notes, d.student_comment, u.first_name, u.last_name, u.email
      FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id JOIN users u ON u.id = d.user_id
@@ -26,6 +31,25 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
           <ActionForm action={reviewDocumentAction} className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto]"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={item.id} /><Field label="Decision"><Select name="status" defaultValue={item.status}><option value="under_review">Under review</option><option value="needs_revision">Needs changes</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></Select></Field><Field label="Feedback" hint="Required for Needs changes or Rejected"><Textarea name="reviewNotes" defaultValue={item.review_notes} rows={2} /></Field><div className="flex items-end"><SubmitButton className={secondaryButtonClass}>Save review</SubmitButton></div></ActionForm>
         </div>)}</div>}
         <div className="mt-6 border-t-2 border-brand-pale pt-5"><p className="font-medium">Finalist master presentation</p><p className="mt-1 text-sm font-light">Approved finalist presentations can be prepared for one combined event deck after review. Admins will make final formatting adjustments manually.</p><button type="button" disabled className="mt-3 cursor-not-allowed border-2 border-brand-pale px-4 py-2 text-sm font-medium text-ink-soft">Create master presentation (work in progress)</button></div>
+      </Card>
+      <Card title="Category master presentations">
+        <p className="mb-4 text-sm font-light">Queue one placeholder job per category after finalist Google Slides links are accepted. The Google Slides combiner is work in progress; it will not fabricate a deck. After the future integration or your own manual work, upload the corrected .pptx, .ppt, or .pdf here. Uploaded files remain private to chapter admins.</p>
+        <ActionForm action={queueMasterPresentationsAction} className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="chapter" value={slug} />
+          <Field label="Category"><Select name="category" defaultValue="__ALL__"><option value="__ALL__">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</Select></Field>
+          <SubmitButton confirm="Queue master-presentation preparation for the selected categories? Existing uploaded decks will be preserved.">Queue category deck jobs</SubmitButton>
+        </ActionForm>
+        <div className="mt-5 space-y-4">
+          {masterPresentations.length === 0 ? <p className="text-sm font-light">No category jobs have been queued yet.</p> : masterPresentations.map((master) => <div key={master.id} className="border-2 border-brand-pale p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{master.category}</h3><p className="mt-1 text-sm font-light">{master.source_count} accepted finalist Slides link{master.source_count === 1 ? "" : "s"} found · Updated {master.updated_at}</p></div><span className={`text-sm font-medium ${master.status === "uploaded" ? "text-green-700" : "text-amber-700"}`}>{master.status === "uploaded" ? "Uploaded for manual review" : "Queued · work in progress"}</span></div>
+            {master.uploaded_original_name && <p className="mt-2 text-sm">Current file: <a className="text-brand underline" href={`/api/admin/master-presentations/${master.id}`}>{master.uploaded_original_name}</a>{master.uploaded_size_bytes ? ` (${Math.round(master.uploaded_size_bytes / 1024 / 1024)} MB)` : ""}</p>}
+            <ActionForm action={uploadMasterPresentationAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
+              <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="masterId" value={master.id} />
+              <Field label={master.status === "uploaded" ? "Replace corrected version" : "Upload manual version"} hint="PPTX, PPT, or PDF · max 50 MB"><Input name="file" type="file" accept=".pptx,.ppt,.pdf" required /></Field>
+              <SubmitButton confirm="Upload this corrected master presentation and replace the previous version if one exists?">Upload version</SubmitButton>
+            </ActionForm>
+          </div>)}
+        </div>
       </Card>
       <Card title="Required documents">
         <p className="mb-5 text-sm font-light">Control which files appear during registration. Files are stored privately in Cloudflare R2. Use 25 MB for presentations and a smaller limit for forms.</p>

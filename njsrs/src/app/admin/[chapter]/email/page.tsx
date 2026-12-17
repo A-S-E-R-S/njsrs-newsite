@@ -14,8 +14,8 @@ export default async function AdminEmailPage({ params }: { params: Promise<{ cha
         <input type="hidden" name="chapter" value={slug} />
         <Field label="From" required hint="Only these two sender addresses are available to administrators.">
           <Select name="sender" defaultValue="registration" required>
-            <option value="registration">registration@asers.org</option>
-            <option value="director">fairdirector@asers.org</option>
+            <option value="registration">registration@njsrs.org</option>
+            <option value="director">fairdirector@njsrs.org</option>
           </Select>
         </Field>
         <Field label="Recipients" required hint="Use specific addresses only; this tool is for event operations, not bulk marketing.">

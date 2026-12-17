@@ -39,7 +39,7 @@ export async function assignProctorAction(_prev: ActionState, fd: FormData): Pro
   const ctx = await admin(fd); if (!ctx) return DENIED;
   const proctorId = str(fd, "proctorId"); const roundId = str(fd, "roundId"); const category = str(fd, "category", 200); const room = str(fd, "room", 100);
   if (!proctorId || !roundId || !category || !room) return { error: "Choose a proctor, round, category, and room." };
-  const expected = Math.max(1, Math.min(120, Number(str(fd, "expectedMinutes")) || 18));
+  const expected = Math.max(1, Math.min(120, Number(str(fd, "expectedMinutes")) || 16));
   const valid = await first<{ id: string }>("SELECT pa.id FROM proctors p JOIN judging_rounds r ON r.chapter_slug = p.chapter_slug WHERE p.id = ? AND p.chapter_slug = ? AND r.id = ? AND p.status = 'active'", proctorId, ctx.slug, roundId);
   if (!valid) return { error: "Choose a valid active proctor and judging round." };
   const occupied = await first<{ id: string }>("SELECT id FROM proctor_assignments WHERE chapter_slug = ? AND round_id = ? AND category = ? AND proctor_id != ? AND active = 1", ctx.slug, roundId, category, proctorId);

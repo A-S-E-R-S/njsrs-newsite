@@ -46,7 +46,7 @@ export default async function RegisterFormPage({ params }: Props) {
     student: (
       <>
         Register to compete in the {chapter.fullName}. You must have a Science Research Advisor from your school
-        registered first. All student registration materials—including project details and the signed SOA—are due by {registrationDeadlineLabel} with no exceptions.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
+        registered first. Submit your project details, signed SOA, 5–20 page research report, abstract, and applicable forms by {registrationDeadlineLabel} with no exceptions.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
       </>
     ),
     sra: <>Each school must have an SRA before its students can register for the {chapter.fullName}. Register your school first. Your school must finalize its student/project list by {registrationDeadlineLabel}; required materials are due by that date with no exceptions.</>,

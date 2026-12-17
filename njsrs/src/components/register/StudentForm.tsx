@@ -62,7 +62,7 @@ export default function StudentForm({
       <input type="hidden" name="chapter" value={chapterSlug} />
 
       <Alert tone="warning">
-        By the registration deadline, submit your project information, electronic SOA, research paper, abstract, and any applicable approval forms. Final-round presentation links are requested only after fair participants are announced.
+        By the registration deadline, submit your project information, electronic SOA, 5–20 page research report, abstract, and any applicable approval forms. Google Slides links are requested only after fair participants are announced.
       </Alert>
 
       <Section title="About you">
@@ -248,7 +248,7 @@ export default function StudentForm({
           <li>✓ Project title, description, domain, and method</li>
           <li>✓ Student, parent/guardian, and teacher signatures</li>
           <li>✓ Mentor signature if a mentor was involved</li>
-          <li>✓ Research paper and abstract</li>
+          <li>✓ 5–20 page research report and abstract</li>
           <li>✓ Conditional research documents, if shown above</li>
         </ul>
         <p className="mt-3 text-sm font-medium">Everything is due by the registration deadline shown above. No exceptions.</p>

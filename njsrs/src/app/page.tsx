@@ -39,8 +39,8 @@ export default async function Home() {
           </h1>
           <p className="mb-[26px] text-[19px] font-light leading-[1.6] text-ink-soft [text-wrap:pretty]">
             NJSRS is a student-led symposium for high school researchers. Submit a
-            paper, present your project in an oral session and poster session, and
-            get detailed questions and feedback from scientists and engineers.
+            5–20 page research report, present selected projects in an oral session
+            and poster session, and get thoughtful questions from scientists and engineers.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -105,7 +105,7 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <p className="font-condensed text-lg uppercase tracking-tight text-brand">Description of the event</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-[-0.015em]">Present your work, answer questions, leave with a plan.</h2>
-          <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">Students submit a short research article, present their project in an oral and poster session, and receive thoughtful questions and feedback from scientists. NJSRS is built to make the next step in your research clearer.</p>
+          <p className="mt-4 max-w-3xl text-[19px] font-light leading-[1.6]">Students submit a 5–20 page research report for preliminary review. Selected students present in an oral category round, one final round, and a poster session at Millburn High School.</p>
           <Link href="/competition" className="mt-7 inline-flex min-h-12 items-center justify-center bg-brand px-6 font-condensed text-[20px] uppercase tracking-[0.02em] text-white transition hover:bg-brand-dark">Explore the competition</Link>
         </div>
       </section>

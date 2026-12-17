@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 };
 
 const stages = [
-  ["01", "Submit", "A short 1–2 page research article helps judges understand your methods, evidence, and research record. It is not a full-length research paper."],
-  ["02", "Present", "Give a timed oral presentation, answer questions, and discuss your work at a poster session."],
-  ["03", "Improve", "Receive structured feedback from scientists, including a strength, limitation, alternative explanation, and next step."],
-  ["04", "Advance", "The strongest projects from each category move to a cross-category final in the auditorium for the top awards."],
+  ["01", "Register", "Your SRA registers the school first. Then submit your project details, signed SOA, 5–20 page research report, abstract, and applicable forms by the registration deadline."],
+  ["02", "Preliminary review", "Judges review the report and required materials. Only projects selected in preliminary judging present at the fair."],
+  ["03", "Present", "Selected students give an 8-minute oral presentation, answer questions, and share their research at the poster session."],
+  ["04", "Awards", "Category winners advance to one final round. Category, poster, special, and final awards are announced at the event."],
 ];
 
 export default async function CompetitionPage() {
@@ -30,7 +30,7 @@ export default async function CompetitionPage() {
       <section className="mt-10">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Timeline &amp; deadlines</p>
           <p className="mt-3 border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium leading-[1.6]">
-          By the registration deadline, submit your project information, signed SOA, research paper, abstract, and any applicable approval forms. Presentation links are requested only from students selected for the fair.
+          By the registration deadline, submit your project information, signed SOA, 5–20 page research report, abstract, and applicable forms. Google Slides links are requested only from students selected for the fair.
         </p>
         <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
           <div className="relative min-w-[640px] px-6">
@@ -57,16 +57,17 @@ export default async function CompetitionPage() {
       <section className="mt-12 border-2 border-brand-pale bg-strip px-6 py-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold tracking-[-0.015em]">Rules &amp; eligibility</h2>
-          <Link href="/competition/rules" className="font-medium text-brand underline">Read the full rules →</Link>
+          <a href="/njsrsrules.pdf" target="_blank" rel="noreferrer" className="font-medium text-brand underline">Read the full rules</a>
         </div>
         <div className="mt-5 grid gap-x-8 gap-y-2 text-sm font-light leading-[1.6] sm:grid-cols-2">
-          <p><strong className="font-medium">Grades:</strong> 9–12</p>
-          <p><strong className="font-medium">Projects:</strong> Individual or team</p>
+          <p><strong className="font-medium">Eligibility:</strong> New Jersey residents enrolled in a New Jersey high school</p>
+          <p><strong className="font-medium">Projects:</strong> Individual or team projects of no more than two students</p>
           <p><strong className="font-medium">Research:</strong> Original experimental, computational, engineering, or theoretical work</p>
-          <p><strong className="font-medium">At registration:</strong> Research paper, abstract, SOA, and applicable forms</p>
-          <p><strong className="font-medium">After selection:</strong> Google Slides presentation link and fair materials</p>
-          <p><strong className="font-medium">Safety review:</strong> Required where applicable</p>
-          <p><strong className="font-medium">Registration:</strong> Through NJSRS</p>
+          <p><strong className="font-medium">At registration:</strong> 5–20 page report, abstract, signed SOA, and applicable forms</p>
+          <p><strong className="font-medium">After selection:</strong> Google Slides link due by the configured presentation deadline</p>
+          <p><strong className="font-medium">Entry fee:</strong> {event?.studentFee || "$30 per student"}; collected by the SRA and nonrefundable</p>
+          <p><strong className="font-medium">Safety:</strong> Required approvals and documentation depend on the research conditions</p>
+          <p><strong className="font-medium">School limit:</strong> Each high school may enter up to 15 projects</p>
         </div>
       </section>
 
@@ -104,8 +105,8 @@ export default async function CompetitionPage() {
       <section className="mt-8 border-l-4 border-brand bg-strip px-5 py-5">
         <h2 className="text-2xl font-bold tracking-[-0.015em]">A conference-style research event</h2>
         <p className="mt-3 font-light leading-[1.7]">NJSRS is a presentation and evaluation venue, similar to a scientific conference. We do not design, fund, supervise, or approve a student&apos;s research. Students, parents or guardians, advisors, schools, and research institutions remain responsible for the work and the approvals it requires.</p>
-        <p className="mt-3 font-light leading-[1.7]">Students may enter before every approval document has been collected. A project cannot be accepted for the symposium until required institutional documentation is submitted and verified. The full rules explain what may be required and what can be displayed.</p>
-        <Link href="/competition/rules#research-approval" className="mt-4 inline-block font-medium text-brand underline">Read the research and display rules →</Link>
+        <p className="mt-3 font-light leading-[1.7]">NJSRS does not replace the school, mentor, IRB, review committee, or other body responsible for safe and ethical research. The registration checklist shows only the forms relevant to the conditions you select.</p>
+        <a href="/njsrsrules.pdf" target="_blank" rel="noreferrer" className="mt-4 inline-block font-medium text-brand underline">Read the research and display rules</a>
       </section>
 
       <h2 className="mt-14 text-2xl font-bold tracking-[-0.015em]">The competition journey</h2>

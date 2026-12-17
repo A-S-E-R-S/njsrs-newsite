@@ -1,19 +1,19 @@
 export const EVENT_DATES = {
-  registrationOpen: "February 1",
+  registrationOpen: "December 4",
   registration: "March 1",
   internalReview: "February 15",
   payment: "March 22",
-  finalistSelection: "March 15",
+  finalistSelection: "March 29",
   fair: "April 10",
 } as const;
 
 export const EVENT_DEFAULT_ISO = {
-  registrationOpen: "2026-02-01",
-  registration: "2026-03-01",
-  internalReview: "2026-02-15",
-  payment: "2026-03-22",
-  finalistSelection: "2026-03-15",
-  fair: "2026-04-10",
+  registrationOpen: "2026-12-04",
+  registration: "2027-03-01",
+  internalReview: "2027-02-15",
+  payment: "2027-03-22",
+  finalistSelection: "2027-03-29",
+  fair: "2027-04-10",
 } as const;
 
 export const SCHOOL_PROJECT_LIMIT = 15;
@@ -21,11 +21,12 @@ export const SCHOOL_PROJECT_LIMIT = 15;
 export type ScheduleItem = { time: string; title: string; description: string };
 
 export const DEFAULT_EVENT_SCHEDULE: ScheduleItem[] = [
-  { time: "8:30–11:00 AM", title: "Category judging", description: "Oral presentations in assigned categories." },
+  { time: "8:00–8:30 AM", title: "Check-in and set-up", description: "Participants and judges check in and prepare for the day." },
+  { time: "8:30–11:00 AM", title: "Oral category judging", description: "Category presentations in assigned classrooms." },
   { time: "11:00 AM–12:00 PM", title: "Lunch", description: "Break for participants, judges, and volunteers." },
-  { time: "12:00–2:30 PM", title: "Finals", description: "Category finalists present for final evaluation." },
-  { time: "2:45–4:45 PM", title: "Poster session", description: "Category poster session and special-award judging." },
-  { time: "5:00–5:30 PM", title: "Awards", description: "Celebrate student research and announce awards." },
+  { time: "12:00–2:00 PM", title: "Final round", description: "Category winners present in the auditorium for final evaluation." },
+  { time: "2:15–4:30 PM", title: "Poster session", description: "Poster presentations and special-award judging." },
+  { time: "5:00–6:00 PM", title: "Awards and closing remarks", description: "Celebrate student research and announce awards." },
 ];
 
 export function eventSchedule(value: string | null | undefined): ScheduleItem[] {
