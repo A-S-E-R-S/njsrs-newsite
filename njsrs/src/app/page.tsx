@@ -21,6 +21,13 @@ export default async function Home() {
     // Keep the public homepage available while the event database is being initialized.
   }
   const sponsors = event ? await getSponsors(event.slug) : [];
+  const timeline = [
+    [event?.registrationOpenDate ? formatDate(event.registrationOpenDate) || EVENT_DATES.registrationOpen : EVENT_DATES.registrationOpen, "Registration opens"],
+    [event?.registrationDeadline ? formatDate(event.registrationDeadline) || EVENT_DATES.registration : EVENT_DATES.registration, "Registration deadline"],
+    [event?.paymentDeadline ? formatDate(event.paymentDeadline) || EVENT_DATES.payment : EVENT_DATES.payment, "Payment deadline"],
+    [event?.finalistSelectionDate ? formatDate(event.finalistSelectionDate) || EVENT_DATES.finalistSelection : EVENT_DATES.finalistSelection, "Fair participants announced"],
+    [event?.eventDate ? formatDate(event.eventDate) || EVENT_DATES.fair : EVENT_DATES.fair, "Event day"],
+  ];
 
   return (
     <>
@@ -77,17 +84,22 @@ export default async function Home() {
       <section className="bg-brand text-white">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <p className="font-condensed text-lg uppercase tracking-[0.08em] text-brand-pale">NJSRS at a glance</p>
-          <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
+          <div className="mt-6 px-1 pb-2 pt-2 sm:hidden">
+            <ol className="relative ml-3 border-l-2 border-white/50 pl-7">
+              {timeline.map(([date, label], index) => (
+                <li key={label} className={`relative ${index === timeline.length - 1 ? "pb-1" : "pb-7"}`}>
+                  <span className="absolute -left-[42px] top-0 block h-7 w-7 rounded-full border-4 border-brand bg-white shadow-[0_0_0_2px_white]" aria-hidden="true" />
+                  <time className="block text-base font-bold leading-tight text-white">{date}</time>
+                  <span className="mt-1 block text-sm font-medium leading-[1.35] text-brand-pale">{label}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="mt-6 hidden overflow-x-auto px-1 pb-4 pt-2 sm:block">
             <div className="relative min-w-[640px] px-6">
               <div className="absolute left-[10%] right-[10%] top-3 h-1 bg-white/50" aria-hidden="true" />
               <ol className="relative z-10 grid grid-cols-5 gap-4">
-                {[
-                  [event?.registrationOpenDate ? formatDate(event.registrationOpenDate) || EVENT_DATES.registrationOpen : EVENT_DATES.registrationOpen, "Registration opens"],
-                  [event?.registrationDeadline ? formatDate(event.registrationDeadline) || EVENT_DATES.registration : EVENT_DATES.registration, "Registration deadline"],
-                  [event?.paymentDeadline ? formatDate(event.paymentDeadline) || EVENT_DATES.payment : EVENT_DATES.payment, "Payment deadline"],
-                  [event?.finalistSelectionDate ? formatDate(event.finalistSelectionDate) || EVENT_DATES.finalistSelection : EVENT_DATES.finalistSelection, "Fair participants announced"],
-                  [event?.eventDate ? formatDate(event.eventDate) || EVENT_DATES.fair : EVENT_DATES.fair, "Event day"],
-                ].map(([date, label]) => (
+                {timeline.map(([date, label]) => (
                   <li key={label} className="flex flex-col items-center text-center">
                     <span className="block h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-full border-4 border-brand bg-white shadow-[0_0_0_2px_white]" aria-hidden="true" />
                     <time className="mt-4 text-sm font-bold leading-tight text-white">{date}</time>

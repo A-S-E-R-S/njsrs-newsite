@@ -2,7 +2,7 @@ import { requireChapterAdmin } from "@/lib/admin";
 import { all } from "@/lib/db";
 import { getChapter } from "@/lib/chapters";
 import { DocumentRequirement } from "@/lib/documents";
-import { queueMasterPresentationsAction, saveDocumentRequirementAction, deleteDocumentRequirementAction, uploadMasterPresentationAction } from "@/app/actions/documents-admin";
+import { queueMasterPresentationsAction, saveCorrectedMasterPresentationLinkAction, saveDocumentRequirementAction, deleteDocumentRequirementAction } from "@/app/actions/documents-admin";
 import { reviewDocumentAction } from "@/app/actions/documents-review";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
@@ -16,7 +16,7 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
   const requirements = await all<DocumentRequirement>("SELECT * FROM document_requirements WHERE chapter_slug = ? AND active = 1 ORDER BY sort_order, name", slug).catch(() => []);
   const projectCategories = await all<{ category: string }>("SELECT DISTINCT COALESCE(focus_other, focus, '') AS category FROM projects WHERE chapter_slug = ? AND category IS NOT NULL AND category != '' ORDER BY category", slug).catch(() => []);
   const categories = Array.from(new Set([...(chapter?.categories ?? []), ...projectCategories.map((item) => item.category).filter(Boolean)]));
-  const masterPresentations = await all<{ id: string; category: string; status: string; source_count: number; uploaded_original_name: string | null; uploaded_size_bytes: number | null; updated_at: string }>("SELECT id, category, status, source_count, uploaded_original_name, uploaded_size_bytes, updated_at FROM master_presentations WHERE chapter_slug = ? ORDER BY category", slug).catch(() => []);
+  const masterPresentations = await all<{ id: string; category: string; status: string; source_count: number; corrected_source_url: string | null; updated_at: string }>("SELECT id, category, status, source_count, corrected_source_url, updated_at FROM master_presentations WHERE chapter_slug = ? ORDER BY category", slug).catch(() => []);
   const reviewQueue = await all<{ id: string; name: string; original_name: string; source_url: string | null; status: string; review_notes: string; student_comment: string; first_name: string; last_name: string; email: string }>(
     `SELECT d.id, dr.name, d.original_name, d.source_url, d.status, d.review_notes, d.student_comment, u.first_name, u.last_name, u.email
      FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id JOIN users u ON u.id = d.user_id
@@ -33,7 +33,7 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
         <div className="mt-6 border-t-2 border-brand-pale pt-5"><p className="font-medium">Finalist master presentation</p><p className="mt-1 text-sm font-light">Approved finalist presentations can be prepared for one combined event deck after review. Admins will make final formatting adjustments manually.</p><button type="button" disabled className="mt-3 cursor-not-allowed border-2 border-brand-pale px-4 py-2 text-sm font-medium text-ink-soft">Create master presentation (work in progress)</button></div>
       </Card>
       <Card title="Category master presentations">
-        <p className="mb-4 text-sm font-light">Queue one placeholder job per category after finalist Google Slides links are accepted. The Google Slides combiner is work in progress; it will not fabricate a deck. After the future integration or your own manual work, upload the corrected .pptx, .ppt, or .pdf here. Uploaded files remain private to chapter admins.</p>
+        <p className="mb-4 text-sm font-light">Queue one placeholder job per category after finalist Google Slides links are accepted. The Google Slides combiner is work in progress; it will not fabricate a deck. After the future integration or your own manual work, edit the corrected master directly in Google Slides and save its link here. Keep sharing set to Anyone with the link can view.</p>
         <ActionForm action={queueMasterPresentationsAction} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="chapter" value={slug} />
           <Field label="Category"><Select name="category" defaultValue="__ALL__"><option value="__ALL__">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</Select></Field>
@@ -42,11 +42,11 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
         <div className="mt-5 space-y-4">
           {masterPresentations.length === 0 ? <p className="text-sm font-light">No category jobs have been queued yet.</p> : masterPresentations.map((master) => <div key={master.id} className="border-2 border-brand-pale p-4">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{master.category}</h3><p className="mt-1 text-sm font-light">{master.source_count} accepted finalist Slides link{master.source_count === 1 ? "" : "s"} found · Updated {master.updated_at}</p></div><span className={`text-sm font-medium ${master.status === "uploaded" ? "text-green-700" : "text-amber-700"}`}>{master.status === "uploaded" ? "Uploaded for manual review" : "Queued · work in progress"}</span></div>
-            {master.uploaded_original_name && <p className="mt-2 text-sm">Current file: <a className="text-brand underline" href={`/api/admin/master-presentations/${master.id}`}>{master.uploaded_original_name}</a>{master.uploaded_size_bytes ? ` (${Math.round(master.uploaded_size_bytes / 1024 / 1024)} MB)` : ""}</p>}
-            <ActionForm action={uploadMasterPresentationAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
+            {master.corrected_source_url && <p className="mt-2 text-sm">Current corrected deck: <a className="break-all text-brand underline" href={master.corrected_source_url} target="_blank" rel="noreferrer">Open Google Slides</a></p>}
+            <ActionForm action={saveCorrectedMasterPresentationLinkAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
               <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="masterId" value={master.id} />
-              <Field label={master.status === "uploaded" ? "Replace corrected version" : "Upload manual version"} hint="PPTX, PPT, or PDF · max 50 MB"><Input name="file" type="file" accept=".pptx,.ppt,.pdf" required /></Field>
-              <SubmitButton confirm="Upload this corrected master presentation and replace the previous version if one exists?">Upload version</SubmitButton>
+              <Field label={master.status === "uploaded" ? "Replace corrected Google Slides link" : "Save corrected Google Slides link"} hint="Use a Google Slides presentation link · Anyone with the link can view"><Input name="sourceUrl" type="url" placeholder="https://docs.google.com/presentation/d/..." required /></Field>
+              <SubmitButton confirm="Save this corrected Google Slides link for this category?">Save corrected link</SubmitButton>
             </ActionForm>
           </div>)}
         </div>

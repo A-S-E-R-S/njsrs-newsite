@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { adminForChapter } from "@/lib/admin";
-import { all, audit, env, first, newId, run } from "@/lib/db";
-import { formatBytes, purgeDocumentObjects, safeDocumentName } from "@/lib/documents";
+import { all, audit, first, newId, run } from "@/lib/db";
+import { purgeDocumentObjects } from "@/lib/documents";
 import { getChapter, isDatePastInEastern } from "@/lib/chapters";
 import { type ActionState, str, text } from "@/lib/form";
 
@@ -51,9 +51,6 @@ export async function deleteDocumentRequirementAction(_prev: ActionState, fd: Fo
   return { message: "Requirement hidden from registration." };
 }
 
-const MAX_MASTER_BYTES = 50 * 1024 * 1024;
-const MASTER_EXTENSIONS = new Set(["pptx", "ppt", "pdf"]);
-
 async function masterCategories(chapter: string): Promise<string[]> {
   const chapterRow = await getChapter(chapter);
   const rows = await all<{ category: string }>("SELECT DISTINCT COALESCE(focus_other, focus, '') AS category FROM projects WHERE chapter_slug = ? AND category IS NOT NULL AND category != '' ORDER BY category", chapter);
@@ -99,23 +96,17 @@ export async function queueMasterPresentationsAction(_prev: ActionState, fd: For
   return { message: `${queued} category job${queued === 1 ? "" : "s"} queued. The Google Slides combiner is still work in progress; no deck was generated automatically.${preserved ? ` ${preserved} uploaded deck${preserved === 1 ? " was" : "s were"} preserved.` : ""}`, ok: Date.now() };
 }
 
-export async function uploadMasterPresentationAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+export async function saveCorrectedMasterPresentationLinkAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const chapter = str(fd, "chapter");
   const ctx = chapter ? await adminForChapter(chapter) : null;
-  if (!ctx) return { error: "You don't have permission to upload master presentations." };
+  if (!ctx) return { error: "You don't have permission to manage master presentations." };
   const id = str(fd, "masterId");
-  const master = await first<{ id: string; category: string; uploaded_r2_key: string | null }>("SELECT id, category, uploaded_r2_key FROM master_presentations WHERE id = ? AND chapter_slug = ?", id, chapter);
+  const master = await first<{ id: string; category: string }>("SELECT id, category FROM master_presentations WHERE id = ? AND chapter_slug = ?", id, chapter);
   if (!master) return { error: "Master presentation job not found." };
-  const file = fd.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose the corrected presentation file first." };
-  if (file.size > MAX_MASTER_BYTES) return { error: `The corrected file must be ${formatBytes(MAX_MASTER_BYTES)} or smaller.` };
-  const extension = file.name.toLowerCase().split(".").pop() ?? "";
-  if (!MASTER_EXTENSIONS.has(extension)) return { error: "Upload a .pptx, .ppt, or .pdf master presentation." };
-  const key = `master-presentations/${chapter}/${id}/${newId()}-${safeDocumentName(file.name)}`;
-  await env().UPLOADS.put(key, file.stream(), { httpMetadata: { contentType: file.type || "application/octet-stream" } });
-  await run("UPDATE master_presentations SET status = 'uploaded', uploaded_r2_key = ?, uploaded_original_name = ?, uploaded_content_type = ?, uploaded_size_bytes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ?", key, file.name.slice(0, 255), file.type || "application/octet-stream", file.size, id, chapter);
-  if (master.uploaded_r2_key) await env().UPLOADS.delete(master.uploaded_r2_key).catch(() => undefined);
-  await audit(ctx.user.id, chapter, "master_presentations.upload", id, `${master.category} · ${file.name}`);
+  const sourceUrl = str(fd, "sourceUrl", 2000).trim();
+  if (!/^https:\/\/docs\.google\.com\/presentation\/d\/[\w-]+/i.test(sourceUrl)) return { error: "Paste a Google Slides link beginning with https://docs.google.com/presentation/d/." };
+  await run("UPDATE master_presentations SET status = 'uploaded', corrected_source_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chapter_slug = ?", sourceUrl, id, chapter);
+  await audit(ctx.user.id, chapter, "master_presentations.corrected_link", id, `${master.category} · corrected Google Slides link saved`);
   revalidatePath(`/admin/${chapter}/documents`);
-  return { message: `${master.category} master presentation uploaded for manual review.`, ok: Date.now() };
+  return { message: `${master.category} corrected Google Slides link saved for manual review.`, ok: Date.now() };
 }

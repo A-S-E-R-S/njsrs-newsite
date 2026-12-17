@@ -17,16 +17,17 @@
  *    callback endpoint. It must retry safely by idempotency key, limit runtime and
  *    file size, and never expose Google credentials to the NJSRS Worker or browser.
  * 5. The Worker should save only the returned presentation ID/URL after validating
- *    the callback signature and matching the queued category. Admins then download
- *    the deck, make manual formatting changes, and upload the corrected version
- *    here. The uploaded file is private in R2 and is served only to chapter admins.
+ *    the callback signature and matching the queued category. Admins then open the
+ *    deck in Google Slides, make manual formatting changes, and paste the corrected
+ *    Google Slides URL back into this admin page. The Worker stores the URL and audit
+ *    metadata; the Slides content stays in Google Drive.
  * 6. Configure the Apps Script URL, signing secret, Google Drive folder/template
  *    IDs, allowed account, callback URL, and retry policy as production secrets
  *    before enabling the real queue runner.
  *
  * Do not put Google credentials in this repository. The current UI records and
  * displays safe placeholder jobs, but it does not claim that a master deck was
- * generated. The upload step is deliberately manual and admin-only.
+ * generated. Saving the corrected Slides link is deliberately manual and admin-only.
  */
 export const finalistMasterDeckIntegration = "google-apps-script-pending";
 export const finalistMasterDeckStatus = "queued-placeholder-only";
