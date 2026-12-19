@@ -24,6 +24,7 @@ import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import { documentProgressForRegistrations, documentStatusForRegistrations } from "@/lib/documents";
 import { listSignatureArtifactsForRegistrations } from "@/lib/signatures";
 import { formatSignatureTimestamp } from "@/lib/signature-format";
+import DocumentPreview from "@/components/documents/DocumentPreview";
 
 export default async function SraDashboard({
   user,
@@ -211,7 +212,7 @@ export default async function SraDashboard({
                         </td>
                         <td className="px-3 py-3 text-xs">
                           {documentStatuses[s.registration_id] ? `${documentStatuses[s.registration_id].submitted}/${documentStatuses[s.registration_id].required} required` : "—"}
-                          {documentProgress[s.registration_id]?.map((item) => <span key={item.name} className={`block ${item.required && !item.status ? "text-red-700" : "text-ink-soft"}`}>{item.name}: {item.status === "accepted" ? <>accepted {item.document_id && <a href={`/api/documents/${item.document_id}`} target="_blank" rel="noreferrer" className="ml-1 text-brand underline">Preview</a>}</> : item.status ? <>{item.status.replace("_", " ")} {item.document_id && <a href={`/api/documents/${item.document_id}`} target="_blank" rel="noreferrer" className="ml-1 text-brand underline">Preview</a>}</> : item.required ? "missing" : "optional"}</span>)}
+                          {documentProgress[s.registration_id]?.map((item) => <div key={item.name} className={`block ${item.required && !item.status ? "text-red-700" : "text-ink-soft"}`}>{item.name}: {item.status === "accepted" ? <>accepted {item.document_id && <DocumentPreview id={item.document_id} name={item.original_name ?? item.name} contentType={item.content_type} />}</> : item.status ? <>{item.status.replace("_", " ")} {item.document_id && <DocumentPreview id={item.document_id} name={item.original_name ?? item.name} contentType={item.content_type} />}</> : item.required ? "missing" : "optional"}</div>)}
                         </td>
                         <td className="px-3 py-3 text-xs">
                           {(["student", "parent", "teacher", "mentor"] as const).map((role) => <span key={role} className="block"><strong className="capitalize">{role}:</strong> {role === "mentor" && !s.soa_mentor_involved ? "covered by SRA" : signatureTime(s.registration_id, role) ?? "missing"}</span>)}

@@ -11,6 +11,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, DefinitionList, Field, Select, Textarea, dangerButtonClass } from "@/components/ui";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import { EVENT_DEFAULT_ISO } from "@/lib/event";
+import DocumentPreview from "@/components/documents/DocumentPreview";
 
 export default async function JudgeDashboard({ reg, chapter }: { reg: RegistrationRow; chapter: Chapter }) {
   const d = parseJSON<Partial<JudgeData>>(reg.data, {});
@@ -76,7 +77,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                         <p className="font-condensed text-lg uppercase text-brand">{assignment.round_name} · {assignment.format}</p>
                         <h3 className="mt-1 text-xl font-bold">{assignment.project_code ?? "Project"}: {assignment.project_title}</h3>
                         <p className="mt-1 text-sm font-light">{assignment.project_category}{assignment.room ? ` · ${assignment.room}` : ""}{assignment.session_label ? ` · ${assignment.session_label}` : ""}</p>
-                        {isPreliminary ? <div className="mt-3 space-y-1"><p className="text-sm font-medium">Review documents</p>{(preliminaryDocs.get(assignment.id) ?? []).map((doc) => <a key={doc.id} href={`/api/documents/${doc.id}`} className="block text-sm text-brand underline">{doc.name} · {doc.status}</a>)}</div> : <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>}
+                        {isPreliminary ? <div className="mt-3 space-y-1"><p className="text-sm font-medium">Review documents</p>{(preliminaryDocs.get(assignment.id) ?? []).map((doc) => <div key={doc.id} className="text-sm"><span>{doc.name} · {doc.status}</span><DocumentPreview id={doc.id} name={doc.original_name} contentType={doc.content_type} /></div>)}</div> : <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>}
                       </div>
                       {assignment.submitted_at && <span className="text-sm font-medium text-green-700">Submitted</span>}
                     </div>

@@ -100,12 +100,12 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
   );
 }
 
-export type JudgeDocument = { id: string; name: string; status: string; original_name: string };
+export type JudgeDocument = { id: string; name: string; status: string; original_name: string; content_type: string };
 
 /** Documents visible to a judge only when they are assigned to that project. */
 export async function listJudgeProjectDocuments(userId: string, projectId: string): Promise<JudgeDocument[]> {
   return all<JudgeDocument>(
-    `SELECT d.id, dr.name, d.status, d.original_name
+    `SELECT d.id, dr.name, d.status, d.original_name, d.content_type
      FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id
      WHERE d.status IN ('submitted','under_review','accepted')
        AND EXISTS (SELECT 1 FROM judge_assignments ja JOIN registrations jr ON jr.id = ja.judge_registration_id
