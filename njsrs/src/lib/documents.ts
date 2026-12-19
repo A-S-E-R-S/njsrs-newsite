@@ -91,17 +91,17 @@ export async function documentStatusForRegistrations(registrationIds: string[]):
   }
 }
 
-export async function documentProgressForRegistrations(registrationIds: string[]): Promise<Record<string, { name: string; required: number; status: string | null }[]>> {
+export async function documentProgressForRegistrations(registrationIds: string[]): Promise<Record<string, { name: string; required: number; status: string | null; document_id: string | null; original_name: string | null }[]>> {
   if (!registrationIds.length) return {};
   try {
     const placeholders = registrationIds.map(() => "?").join(",");
-    const rows = await all<{ registration_id: string; name: string; required: number; status: string | null; condition_key: string; methods: string }>(
-      `SELECT r.id AS registration_id, dr.name, dr.required, d.status, dr.condition_key, COALESCE(p.methods, '[]') AS methods
+    const rows = await all<{ registration_id: string; name: string; required: number; status: string | null; document_id: string | null; original_name: string | null; condition_key: string; methods: string }>(
+      `SELECT r.id AS registration_id, dr.name, dr.required, d.id AS document_id, d.original_name, d.status, dr.condition_key, COALESCE(p.methods, '[]') AS methods
        FROM registrations r JOIN projects p ON p.id = r.project_id JOIN document_requirements dr ON dr.chapter_slug = r.chapter_slug AND dr.role = 'student' AND dr.active = 1 AND (dr.stage = 'registration' OR (dr.stage = 'finalist' AND r.fair_selected = 1))
        LEFT JOIN documents d ON d.registration_id = r.id AND d.requirement_id = dr.id AND d.status != 'superseded'
        WHERE r.id IN (${placeholders}) ORDER BY dr.sort_order, dr.name`, ...registrationIds
     );
-    return rows.reduce<Record<string, { name: string; required: number; status: string | null }[]>>((result, row) => {
+    return rows.reduce<Record<string, { name: string; required: number; status: string | null; document_id: string | null; original_name: string | null }[]>>((result, row) => {
       if (!documentConditionApplies(row.condition_key, parseJSON<string[]>(row.methods, []))) return result;
       (result[row.registration_id] ??= []).push(row);
       return result;

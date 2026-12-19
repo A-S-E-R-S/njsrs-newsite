@@ -10,6 +10,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   let authorized = document.user_id === user.id;
   if (!authorized) authorized = canManageChapter(await getAdminScope(user), document.chapter_slug);
   if (!authorized) {
+    authorized = !!(await first<{ id: string }>(
+      `SELECT sr.id FROM registrations sr
+       JOIN registrations sra ON sra.school_id = sr.school_id AND sra.chapter_slug = sr.chapter_slug
+       WHERE sr.id = ? AND sr.chapter_slug = ? AND sr.role = 'student'
+         AND sra.user_id = ? AND sra.role = 'sra' AND sra.status = 'approved'`,
+      document.registration_id,
+      document.chapter_slug,
+      user.id
+    ));
+  }
+  if (!authorized) {
     const assignment = await first<{ id: string }>(`SELECT ja.id FROM judge_assignments ja JOIN registrations jr ON jr.id = ja.judge_registration_id JOIN judging_rounds j ON j.id = ja.round_id WHERE ja.project_id = (SELECT project_id FROM registrations WHERE id = ?) AND jr.user_id = ? AND jr.role = 'judge' AND jr.status = 'approved' AND j.active = 1`, document.registration_id, user.id);
     authorized = !!assignment;
   }
