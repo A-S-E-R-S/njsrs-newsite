@@ -131,6 +131,7 @@ export default async function SraDashboard({
             Students can register once your school has an SRA. Every new student is provisional until you manually select them. Review the list, choose no more than {SCHOOL_PROJECT_LIMIT} projects by {chapter.registrationDeadline ? chapter.registrationDeadline : "the registration deadline"}, and mark entry fees{chapter.studentFee ? ` (${chapter.studentFee})` : ""} as received.
           </p>
           <Alert tone="info">Use <strong className="font-medium">Confirm</strong> only for projects your school is selecting. Students who remain provisional are waiting for your internal selection and should contact you with questions. NJSRS will use the selected list for the 15-project school limit.</Alert>
+          <p className="mb-4 text-xs font-light text-ink-soft">For the SOA, students must obtain a parent/guardian and teacher/SRA signature. A separate research mentor is optional; when there is no separate mentor, the SRA certifies that portion as well.</p>
           {counts.total > SCHOOL_PROJECT_LIMIT && (
             <Alert tone="warning">
               This school currently has {counts.total} student registrations. Determine the {SCHOOL_PROJECT_LIMIT} projects to keep by {chapter.registrationDeadline ?? "the registration deadline"}; if it remains over the limit, the first {SCHOOL_PROJECT_LIMIT} will be retained for fair planning.
@@ -213,7 +214,7 @@ export default async function SraDashboard({
                           {documentProgress[s.registration_id]?.map((item) => <span key={item.name} className={`block ${item.required && !item.status ? "text-red-700" : "text-ink-soft"}`}>{item.name}: {item.status === "accepted" ? "accepted" : item.status ? "submitted" : item.required ? "missing" : "optional"}</span>)}
                         </td>
                         <td className="px-3 py-3 text-xs">
-                          {(["student", "parent", "teacher", "mentor"] as const).map((role) => <span key={role} className="block"><strong className="capitalize">{role}:</strong> {signatureTime(s.registration_id, role) ?? "missing"}</span>)}
+                          {(["student", "parent", "teacher", "mentor"] as const).map((role) => <span key={role} className="block"><strong className="capitalize">{role}:</strong> {role === "mentor" && !s.soa_mentor_involved ? "covered by SRA" : signatureTime(s.registration_id, role) ?? "missing"}</span>)}
                         </td>
                         <td className="space-x-2 space-y-1 px-3 py-3">
                           {s.status === "pending" && (

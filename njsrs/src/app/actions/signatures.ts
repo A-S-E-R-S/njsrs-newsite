@@ -57,6 +57,11 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   if (!text(fd, "outsideAssistance", 5000)) errors.outsideAssistance = "Describe assistance, or write N/A.";
   if (!text(fd, "aiDisclosure", 3000)) errors.aiDisclosure = "Describe AI or generative-tool use, or write N/A.";
   if (Object.keys(errors).length) return { error: "Please complete the SOA fields before sending signature requests.", fieldErrors: errors };
+  if (!mentorInvolved) {
+    // A separate mentor is optional. Remove any stale mentor invitation if a
+    // student previously selected the checkbox and later changed their answer.
+    await run("DELETE FROM signature_requests WHERE registration_id = ? AND purpose = 'soa' AND signer_role = 'mentor'", registration.id);
+  }
   await run(`UPDATE registrations SET soa_student_signature = ?, soa_student_contribution = ?, soa_outside_assistance = ?, soa_ai_disclosure = ?, soa_parent_name = ?, soa_parent_email = ?, soa_teacher_name = ?, soa_teacher_email = ?, soa_mentor_involved = ?, soa_mentor_name = ?, soa_mentor_email = ?, soa_completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, studentSignature, text(fd, "studentContribution", 5000), text(fd, "outsideAssistance", 5000), text(fd, "aiDisclosure", 3000), parentName, parentEmail, teacherName, teacherEmail, mentorInvolved ? 1 : 0, mentorInvolved ? mentorName : null, mentorInvolved ? mentorEmail : null, registration.id);
   try {
     await saveSignatureArtifact({ registrationId: registration.id, chapterSlug, purpose: "soa", signerRole: "student", signatureText: studentSignature, svg: studentSignatureSvg });
@@ -77,7 +82,7 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
     await sendEmail(signatureRequestEmail(request.email, request.name, studentName, chapter.shortName, "soa", `${base}/sign/${token}`, chapter.email ?? undefined));
   }
   await audit(user.id, chapterSlug, "soa.signature_requests.sent", registration.id, requests.map((r) => r.role).join(","));
-  return { message: "SOA saved. Signature links were sent to the parent/guardian, teacher, and mentor when applicable.", ok: Date.now() };
+  return { message: mentorInvolved ? "SOA saved. Signature links were sent to the parent/guardian, teacher, and mentor." : "SOA saved. Signature links were sent to the parent/guardian and teacher/SRA.", ok: Date.now() };
 }
 
 export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

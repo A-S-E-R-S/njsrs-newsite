@@ -140,7 +140,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
               <p><strong>Student:</strong> {signatureArtifacts.find((item) => item.purpose === "soa" && item.signer_role === "student")?.signed_at ? `Signed ${formatSignatureTimestamp(signatureArtifacts.find((item) => item.purpose === "soa" && item.signer_role === "student")?.signed_at)}` : "Not signed"}</p>
               {["parent", "teacher", "mentor"].map((role) => {
                 const request = signatureRequests.find((item) => item.purpose === "soa" && item.signer_role === role);
-                return <p key={role}><strong className="capitalize">{role}:</strong> {request?.status === "signed" ? `Signed ${formatSignatureTimestamp(request.signed_at)}` : request ? "Awaiting signature" : "Not requested"}</p>;
+                return <p key={role}><strong className="capitalize">{role}:</strong> {role === "mentor" && !r.soa_mentor_involved ? "Covered by SRA" : request?.status === "signed" ? `Signed ${formatSignatureTimestamp(request.signed_at)}` : request ? "Awaiting signature" : "Not requested"}</p>;
               })}
             </div>
             <p className="mt-2 text-xs font-light">Signing timestamps are stored in the audit record. The photo-release waiver is tracked separately when requested.</p>
