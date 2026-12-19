@@ -4,7 +4,8 @@ import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, Input, Textarea } from "@/components/ui";
 import { requestPhotoWaiverAction, saveSoaAction } from "@/app/actions/signatures";
-import { formatSignatureTimestamp, type SignatureRequest } from "@/lib/signatures";
+import type { SignatureRequest } from "@/lib/signatures";
+import { formatSignatureTimestamp } from "@/lib/signature-format";
 import SignaturePadField from "@/components/signatures/SignaturePadField";
 
 function status(requests: SignatureRequest[], role: SignatureRequest["signer_role"]) {

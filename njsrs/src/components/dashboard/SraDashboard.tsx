@@ -22,7 +22,8 @@ import { Alert, Card, Field, Input, StatusBadge, dangerButtonClass, secondaryBut
 import { EVENT_DEFAULT_ISO, SCHOOL_PROJECT_LIMIT } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import { documentProgressForRegistrations, documentStatusForRegistrations } from "@/lib/documents";
-import { formatSignatureTimestamp, listSignatureArtifactsForRegistrations } from "@/lib/signatures";
+import { listSignatureArtifactsForRegistrations } from "@/lib/signatures";
+import { formatSignatureTimestamp } from "@/lib/signature-format";
 
 export default async function SraDashboard({
   user,

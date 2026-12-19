@@ -20,12 +20,6 @@ export async function hashSignatureToken(token: string): Promise<string> {
 
 export const hashSignatureData = hashSignatureToken;
 
-export function formatSignatureTimestamp(value: string | null | undefined): string {
-  if (!value) return "timestamp unavailable";
-  const date = new Date(value.includes("T") ? value : `${value.replace(" ", "T")}Z`);
-  return date.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " ET";
-}
-
 export async function saveSignatureArtifact({ registrationId, chapterSlug, purpose, signerRole, signatureText, svg }: { registrationId: string; chapterSlug: string; purpose: "soa" | "photo_release"; signerRole: "student" | "parent" | "teacher" | "mentor"; signatureText: string; svg: string }): Promise<{ id: string; sha256: string; signedAt: string }> {
   if (!svg.startsWith("<svg") || svg.length > 500_000) throw new Error("Invalid signature artifact");
   const id = newId();

@@ -39,7 +39,8 @@ import {
   secondaryButtonClass,
   smallButtonClass,
 } from "@/components/ui";
-import { formatSignatureTimestamp, listSignatureArtifacts, listSignatureRequests } from "@/lib/signatures";
+import { listSignatureArtifacts, listSignatureRequests } from "@/lib/signatures";
+import { formatSignatureTimestamp } from "@/lib/signature-format";
 
 type Props = { params: Promise<{ chapter: string; id: string }> };
 
