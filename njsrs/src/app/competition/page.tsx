@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const stages = [
-  ["01", "Register", "Your SRA registers the school first. Then submit your project details, signed SOA, 5–20 page research report, abstract, and applicable forms by the registration deadline."],
+  ["01", "Register", "Your SRA registers the school first. Then complete your project basics. Your portal guides you through the SOA, 5–20 page research report, abstract, and applicable forms by the registration deadline."],
   ["02", "Preliminary review", "Judges review the report and required materials. Only projects selected in preliminary judging present at the fair."],
   ["03", "Present", "Selected students give an 8-minute oral presentation, answer questions, and share their research at the poster session."],
   ["04", "Awards", "Category winners advance to one final round. Category, poster, special, and final awards are announced at the event."],
@@ -30,7 +30,7 @@ export default async function CompetitionPage() {
       <section className="mt-10">
         <p className="font-condensed text-lg uppercase tracking-tight text-brand">Timeline &amp; deadlines</p>
           <p className="mt-3 border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-medium leading-[1.6]">
-          By the registration deadline, submit your project information, signed SOA, 5–20 page research report, abstract, and applicable forms. Google Slides links are requested only from students selected for the fair.
+          By the registration deadline, complete the portal checklist: project information, signed SOA, 5–20 page research report, abstract, and applicable forms. Google Slides links are requested only from students selected for the fair.
         </p>
         <div className="mt-6 overflow-x-auto px-1 pb-4 pt-2">
           <div className="relative min-w-[640px] px-6">
@@ -63,8 +63,8 @@ export default async function CompetitionPage() {
           <p><strong className="font-medium">Eligibility:</strong> New Jersey residents enrolled in a New Jersey high school</p>
           <p><strong className="font-medium">Projects:</strong> Individual or team projects of no more than two students</p>
           <p><strong className="font-medium">Research:</strong> Original experimental, computational, engineering, or theoretical work</p>
-          <p><strong className="font-medium">At registration:</strong> 5–20 page report, abstract, signed SOA, and applicable forms</p>
-          <p><strong className="font-medium">After selection:</strong> Google Slides link due by the configured presentation deadline</p>
+          <p><strong className="font-medium">After initial registration:</strong> Complete the portal checklist with the 5–20 page report, abstract, signed SOA, and applicable forms</p>
+          <p><strong className="font-medium">After selection:</strong> Google Slides link due {event?.presentationDeadline ? `by ${formatDate(event.presentationDeadline)}` : "by the configured presentation deadline"}</p>
           <p><strong className="font-medium">Entry fee:</strong> {event?.studentFee || "$30 per student"}; collected by the SRA and nonrefundable</p>
           <p><strong className="font-medium">Safety:</strong> Required approvals and documentation depend on the research conditions</p>
           <p><strong className="font-medium">School limit:</strong> Each high school may enter up to 15 projects</p>

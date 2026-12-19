@@ -4,7 +4,7 @@ import { getSchools, type JudgeData, type SraData, type StudentData } from "@/li
 import { documentProgressForRegistrations } from "@/lib/documents";
 import { parseJSON } from "@/lib/db";
 import { ROLE_PLURAL, STATUSES, type Role } from "@/lib/options";
-import { setRegistrationStatusAction } from "@/app/actions/admin";
+import { deleteRegistrationAction, setRegistrationStatusAction } from "@/app/actions/admin";
 import InlineAction from "@/components/InlineAction";
 import { StatusBadge, dangerButtonClass, inputClass, secondaryButtonClass, smallButtonClass } from "@/components/ui";
 
@@ -24,6 +24,14 @@ function QuickStatus({ slug, row }: { slug: string; row: AdminListRow }) {
           confirm={`Reject ${row.first_name} ${row.last_name}? They'll get an email.`}
         />
       )}
+      <Link href={`/admin/${slug}/registrations/${row.id}`} className={smallButtonClass}>Edit</Link>
+      <InlineAction
+        action={deleteRegistrationAction}
+        fields={base}
+        label="Delete"
+        className={dangerButtonClass}
+        confirm={`Permanently delete ${row.first_name} ${row.last_name}'s registration and related event records?`}
+      />
     </div>
   );
 }

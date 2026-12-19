@@ -10,7 +10,6 @@ import StudentForm from "@/components/register/StudentForm";
 import SraForm from "@/components/register/SraForm";
 import JudgeForm from "@/components/register/JudgeForm";
 import { EVENT_DATES } from "@/lib/event";
-import { listDocumentRequirements } from "@/lib/documents";
 
 type Props = { params: Promise<{ chapter: string; role: string }> };
 
@@ -46,7 +45,7 @@ export default async function RegisterFormPage({ params }: Props) {
     student: (
       <>
         Register to compete in the {chapter.fullName}. You must have a Science Research Advisor from your school
-        registered first. Submit your project details, signed SOA, 5–20 page research report, abstract, and applicable forms by {registrationDeadlineLabel} with no exceptions.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
+        registered first. Submit your account, school, and project basics now; your portal will guide you through the SOA, research paper, abstract, and applicable forms by {registrationDeadlineLabel} with no exceptions.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
       </>
     ),
     sra: <>Each school must have an SRA before its students can register for the {chapter.fullName}. Register your school first. Your school must finalize its student/project list by {registrationDeadlineLabel}; required materials are due by that date with no exceptions.</>,
@@ -75,7 +74,6 @@ export default async function RegisterFormPage({ params }: Props) {
     );
   } else if (role === "student") {
     const schools = await getSchoolsWithSras(chapter.slug);
-    const documentRequirements = await listDocumentRequirements(chapter.slug, "student");
     body = (
       <StudentForm
         chapterSlug={chapter.slug}
@@ -84,7 +82,6 @@ export default async function RegisterFormPage({ params }: Props) {
         user={accountUser}
         schools={schools.map((s) => ({ id: s.id, name: s.name, town: s.town }))}
         categories={chapter.categories}
-        documentRequirements={documentRequirements}
       />
     );
   } else if (role === "sra") {
@@ -113,8 +110,7 @@ export default async function RegisterFormPage({ params }: Props) {
     <PageShell eyebrow={`${chapter.shortName} registration`} title={titles[role]} intro={intros[role]}>
       {!existing && registrationOpen && (
         <Alert tone="warning">
-          <strong className="font-medium">Firm deadline: {registrationDeadlineLabel}.</strong> Registration, project information,
-          required SOA signatures, and required materials must be submitted by this date. No exceptions.
+          <strong className="font-medium">Firm deadline: {registrationDeadlineLabel}.</strong> Registration basics are due now. Your portal checklist shows the SOA signatures and required materials due by this date. No exceptions.
         </Alert>
       )}
       {!existing && <p className="mt-4 text-sm font-light">Each person may have only one active role for this NJSRS event: student, SRA, or judge. Withdraw the current registration before applying for a different role.</p>}

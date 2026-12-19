@@ -174,7 +174,7 @@ export async function createTestDataAction(_prev: ActionState, fd: FormData): Pr
     stmt("INSERT INTO proctor_sessions (id, assignment_id, current_project_id, current_index, phase, started_at) VALUES (?, ?, ?, 0, 'presentation', CURRENT_TIMESTAMP)", proctorSessionId, proctorAssignmentId, projectId),
     stmt("INSERT INTO proctor_presenter_progress (id, session_id, project_id, status, started_at) VALUES (?, ?, ?, 'presenting', CURRENT_TIMESTAMP)", presenterProgressId, proctorSessionId, projectId),
     stmt("INSERT INTO judge_assignments (id, round_id, judge_registration_id, project_id, room, session_label, order_index) VALUES (?, ?, ?, ?, 'Test Room 1', 'Test session', 1)", judgeAssignmentId, oralRoundId, judgeRegId, projectId),
-    stmt("INSERT INTO judge_scores (id, assignment_id, scores, comments, rank_choice) VALUES (?, ?, ?, 'Sandbox score for testing results and awards.', 1)", judgeScoreId, judgeAssignmentId, JSON.stringify({ question: 5, methods: 4, evidence: 5, analysis: 4, communication: 5 })),
+    stmt("INSERT INTO judge_scores (id, assignment_id, scores, comments, rank_choice) VALUES (?, ?, ?, 'Sandbox score for testing results and awards.', 1)", judgeScoreId, judgeAssignmentId, JSON.stringify({ problem: 5, scientificThought: 4, creativity: 5, acknowledgements: 5, researchDesign: 4, methods: 4, results: 5, discussion: 4, references: 5, communication: 5 })),
     stmt("INSERT INTO special_awards (id, chapter_slug, name, donor, description, active, sort_order) VALUES (?, ?, 'Sandbox special award', 'Test donor', 'Synthetic award for rehearsal.', 1, 1)", specialAwardId, testSlug),
     stmt("INSERT INTO special_award_judges (award_id, judge_registration_id) VALUES (?, ?)", specialAwardId, judgeRegId),
     stmt("INSERT INTO award_winners (id, chapter_slug, award_type, award_id, round_id, project_id, title, source, placement) VALUES (?, ?, 'special', ?, NULL, ?, 'Sandbox special award', 'manual', 1), (?, ?, 'oral', NULL, ?, ?, 'Category 1st place', 'automatic', 1), (?, ?, 'poster', NULL, ?, ?, 'Poster 1st place', 'automatic', 1), (?, ?, 'final', NULL, ?, ?, 'Final 1st place', 'automatic', 1)", awardSpecialId, testSlug, specialAwardId, projectId, awardOralId, testSlug, oralRoundId, projectId, awardPosterId, testSlug, posterRoundId, projectId, awardFinalId, testSlug, finalRoundId, projectId),
@@ -220,6 +220,53 @@ export async function clearTestDataAction(_prev: ActionState, fd: FormData): Pro
   await audit(ctx.user.id, ctx.slug, "admin.test_sandbox.cleared", testSlug);
   revalidatePath(`/admin/${ctx.slug}`);
   return { message: "The isolated test sandbox was removed. Live event data was not changed." };
+}
+
+async function clearOperationalRows(chapter: string): Promise<void> {
+  await run("DELETE FROM award_winners WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM tie_break_votes WHERE round_id IN (SELECT id FROM judging_rounds WHERE chapter_slug = ?)", chapter);
+  await run("DELETE FROM judge_scores WHERE assignment_id IN (SELECT ja.id FROM judge_assignments ja JOIN judging_rounds jr ON jr.id = ja.round_id WHERE jr.chapter_slug = ?)", chapter);
+  await run("DELETE FROM judge_assignments WHERE round_id IN (SELECT id FROM judging_rounds WHERE chapter_slug = ?)", chapter);
+  await run("DELETE FROM judging_room_assignments WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM proctor_presenter_progress WHERE session_id IN (SELECT ps.id FROM proctor_sessions ps JOIN proctor_assignments pa ON pa.id = ps.assignment_id WHERE pa.chapter_slug = ?)", chapter);
+  await run("DELETE FROM proctor_sessions WHERE assignment_id IN (SELECT id FROM proctor_assignments WHERE chapter_slug = ?)", chapter);
+  await run("DELETE FROM proctor_alerts WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM proctor_assignments WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM proctors WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM judging_rounds WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM master_presentations WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM sponsor_inquiries WHERE chapter_slug = ?", chapter);
+}
+
+export async function clearRegistrationsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  if (str(fd, "confirmation") !== "CLEAR REGISTRATIONS") return { error: "Type CLEAR REGISTRATIONS exactly to confirm." };
+  const docs = await all<{ r2_key: string }>("SELECT r2_key FROM documents WHERE chapter_slug = ? AND r2_key != ''", ctx.slug).catch(() => []);
+  for (const doc of docs) await env().UPLOADS.delete(doc.r2_key).catch(() => undefined);
+  await clearOperationalRows(ctx.slug);
+  await run("DELETE FROM signature_requests WHERE chapter_slug = ?", ctx.slug);
+  await run("DELETE FROM documents WHERE chapter_slug = ?", ctx.slug);
+  await run("DELETE FROM registrations WHERE chapter_slug = ?", ctx.slug);
+  await run("DELETE FROM projects WHERE chapter_slug = ?", ctx.slug);
+  await run("DELETE FROM schools WHERE chapter_slug = ?", ctx.slug);
+  await audit(ctx.user.id, ctx.slug, "admin.registrations.cleared", null, "Registrations, projects, schools, documents, and event operations cleared");
+  refreshChapter(ctx.slug);
+  return { message: "All registrations, projects, schools, uploaded files, and event operations were cleared. User accounts were preserved." };
+}
+
+export async function clearEventDataAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await chapterAdmin(fd);
+  if (!ctx) return DENIED;
+  if (str(fd, "confirmation") !== "CLEAR EVENT DATA") return { error: "Type CLEAR EVENT DATA exactly to confirm." };
+  const docs = await all<{ r2_key: string }>("SELECT r2_key FROM documents WHERE chapter_slug = ? AND r2_key != ''", ctx.slug).catch(() => []);
+  for (const doc of docs) await env().UPLOADS.delete(doc.r2_key).catch(() => undefined);
+  await clearOperationalRows(ctx.slug);
+  await run("DELETE FROM signature_requests WHERE chapter_slug = ?", ctx.slug);
+  await run("DELETE FROM documents WHERE chapter_slug = ?", ctx.slug);
+  await audit(ctx.user.id, ctx.slug, "admin.event_data.cleared", null, "Judging, awards, inquiries, documents, and proctor operations cleared; registrations preserved");
+  refreshChapter(ctx.slug);
+  return { message: "Event-day data, judging setup, awards, inquiries, and uploaded files were cleared. Registrations and schools were preserved." };
 }
 
 export async function setPaymentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -420,6 +467,7 @@ export async function deleteRegistrationAction(_prev: ActionState, fd: FormData)
   if (!ctx) return DENIED;
   const reg = await loadReg(ctx.slug, str(fd, "id"));
   if (!reg) return { error: "Registration not found." };
+  await purgeDocumentObjects({ registrationId: reg.id });
   const statements = [stmt("DELETE FROM registrations WHERE id = ?", reg.id)];
   if (reg.project_id) {
     const others = await first<{ n: number }>(
@@ -718,10 +766,12 @@ export async function updateChapterEventSettingsAction(_prev: ActionState, fd: F
   const paymentDeadline = optionalDate(fd, "paymentDeadline", errors, "Payment deadline");
   const internalReviewDeadline = optionalDate(fd, "internalReviewDeadline", errors, "Internal review deadline");
   const finalistSelectionDate = optionalDate(fd, "finalistSelectionDate", errors, "Fair participant selection date");
+  const presentationDeadline = optionalDate(fd, "presentationDeadline", errors, "Final presentation deadline");
   const schedule = text(fd, "eventSchedule", 12000).split("\n").map((line) => line.split("|").map((part) => part.trim())).filter((parts) => parts.length >= 3 && parts[0] && parts[1] && parts[2]).slice(0, 12).map(([time, title, description]) => ({ time, title, description }));
   if (errors.length) return { error: errors.join(" ") };
-  await run(`UPDATE chapters SET announcement = ?, event_date = ?, event_details = ?, registration_open_date = ?, registration_deadline = ?, preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?, finalist_selection_date = ?, event_schedule = ?, special_awards = ?, student_fee = ?, venue = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?`,
-    text(fd, "announcement", 2000), eventDate, str(fd, "eventDetails", 200), registrationOpenDate, deadline, judgingStart, judgingEnd, paymentDeadline, internalReviewDeadline, finalistSelectionDate, JSON.stringify(schedule), text(fd, "specialAwards", 5000) || null, str(fd, "studentFee", 100), str(fd, "venue", 300) || null, ctx.slug);
+  await run(`UPDATE chapters SET announcement = ?, event_date = ?, event_details = ?, registration_open_date = ?, registration_deadline = ?, preliminary_judging_start = ?, preliminary_judging_end = ?, payment_deadline = ?, internal_review_deadline = ?, finalist_selection_date = ?, presentation_deadline = ?, event_schedule = ?, special_awards = ?, student_fee = ?, venue = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?`,
+    text(fd, "announcement", 2000), eventDate, str(fd, "eventDetails", 200), registrationOpenDate, deadline, judgingStart, judgingEnd, paymentDeadline, internalReviewDeadline, finalistSelectionDate, presentationDeadline, JSON.stringify(schedule), text(fd, "specialAwards", 5000) || null, str(fd, "studentFee", 100), str(fd, "venue", 300) || null, ctx.slug);
+  await run("UPDATE document_requirements SET deadline = ? WHERE chapter_slug = ? AND role = 'student' AND stage = 'finalist' AND input_type = 'link'", presentationDeadline, ctx.slug);
   await audit(ctx.user.id, ctx.slug, "chapter.event_settings");
   refreshChapter(ctx.slug); revalidatePath("/competition"); revalidatePath(`/admin/${ctx.slug}/settings`);
   return { message: "Event dates and settings saved." };

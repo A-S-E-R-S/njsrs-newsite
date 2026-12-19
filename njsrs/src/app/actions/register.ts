@@ -28,7 +28,6 @@ import {
   DEGREES,
   DESCRIPTION_MAX_WORDS,
   DOMAINS,
-  documentConditionApplies,
   EMPLOYMENT_STATUSES,
   GRADES,
   MAX_DOMAINS,
@@ -38,7 +37,7 @@ import {
   SHIRT_SIZES,
   wordCount,
 } from "@/lib/options";
-import { purgeDocumentObjects, safeDocumentName } from "@/lib/documents";
+import { purgeDocumentObjects } from "@/lib/documents";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
@@ -247,43 +246,6 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   const focus = str(fd, "focus");
   const focusOther = str(fd, "focusOther", 200);
   const isTeam = bool(fd, "isTeam");
-  const mentorInvolved = bool(fd, "mentorInvolved");
-  const soa = {
-    studentSignature: str(fd, "soaStudentSignature", 160),
-    parentName: str(fd, "soaParentName", 160),
-    parentSignature: str(fd, "soaParentSignature", 160),
-    teacherName: str(fd, "soaTeacherName", 160),
-    teacherSignature: str(fd, "soaTeacherSignature", 160),
-    mentorInvolved,
-    mentorName: str(fd, "soaMentorName", 160),
-    mentorSignature: str(fd, "soaMentorSignature", 160),
-    studentContribution: text(fd, "soaStudentContribution", 5000),
-    outsideAssistance: text(fd, "soaOutsideAssistance", 5000),
-    aiDisclosure: text(fd, "soaAiDisclosure", 3000),
-  };
-  const photoReleaseOptOut = bool(fd, "photoReleaseOptOut");
-
-  let documentRequirements: { id: string; name: string; required: number; allowed_extensions: string; max_bytes: number; max_files: number; total_max_bytes: number; condition_key: string }[] = [];
-  try {
-    documentRequirements = await all("SELECT id, name, required, allowed_extensions, max_bytes, max_files, total_max_bytes, condition_key FROM document_requirements WHERE chapter_slug = ? AND role = 'student' AND active = 1 AND stage = 'registration' AND input_type = 'file' ORDER BY sort_order, name", chapter.slug);
-  } catch {
-    // Older deployments can finish registrations while the document migration is being applied.
-  }
-  const registrationFiles: { requirementId: string; file: File }[] = [];
-  for (const requirement of documentRequirements.filter((item) => documentConditionApplies(item.condition_key, methods))) {
-    const files = fd.getAll(`document_${requirement.id}`).filter((value): value is File => value instanceof File && value.size > 0);
-    if (!files.length) {
-      if (requirement.required) errors[`document_${requirement.id}`] = `${requirement.name} is required.`;
-      continue;
-    }
-    const allowed = requirement.allowed_extensions.split(",").map((x) => x.trim().toLowerCase());
-    if (files.length > requirement.max_files) errors[`document_${requirement.id}`] = `${requirement.name} allows no more than ${requirement.max_files} files.`;
-    else if (files.some((file) => !allowed.includes(file.name.toLowerCase().split(".").pop() ?? ""))) errors[`document_${requirement.id}`] = `${requirement.name} must be one of: ${allowed.join(", ")}.`;
-    else if (files.some((file) => file.size > requirement.max_bytes)) errors[`document_${requirement.id}`] = `${requirement.name} has a file above the ${Math.round(requirement.max_bytes / (1024 * 1024))} MB limit.`;
-    else if (files.reduce((sum, file) => sum + file.size, 0) > requirement.total_max_bytes) errors[`document_${requirement.id}`] = `${requirement.name} exceeds its total upload limit.`;
-    else files.forEach((file) => registrationFiles.push({ requirementId: requirement.id, file }));
-  }
-
   if (!GRADES.includes(grade as (typeof GRADES)[number])) errors.grade = "Select your grade.";
   if (!SHIRT_SIZES.includes(shirtSize as (typeof SHIRT_SIZES)[number])) errors.shirtSize = "Select your shirt size.";
   const school = schoolId
@@ -310,19 +272,6 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   }
   if (!chapter.categories.includes(focus)) errors.focus = "Select a valid project category.";
   else if (focus === "Other" && !focusOther) errors.focusOther = "Describe the real-world focus.";
-  if (!soa.studentSignature) errors.soaStudentSignature = "Your electronic signature is required.";
-  if (!soa.parentName) errors.soaParentName = "A parent/guardian name is required.";
-  if (!soa.parentSignature) errors.soaParentSignature = "A parent/guardian signature is required.";
-  if (!soa.teacherName) errors.soaTeacherName = "A teacher name is required.";
-  if (!soa.teacherSignature) errors.soaTeacherSignature = "A teacher signature is required.";
-  if (!soa.studentContribution) errors.soaStudentContribution = "Describe your contribution.";
-  if (!soa.outsideAssistance) errors.soaOutsideAssistance = "Enter assistance details, or write N/A.";
-  if (!soa.aiDisclosure) errors.soaAiDisclosure = "Enter AI-use details, or write N/A.";
-  if (mentorInvolved && (!soa.mentorName || !soa.mentorSignature)) {
-    errors.soaMentorSignature = "Mentor name and signature are required when a mentor is involved.";
-  }
-  if (!photoReleaseOptOut) errors.photoReleaseOptOut = "Check this box to opt out of photo use.";
-
   // Team partner
   let partner:
     | { kind: "existing"; id: string }
@@ -372,7 +321,6 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   const userId = planUserId(plan);
   const projectId = newId();
   const registrationId = newId();
-  const uploaded: { key: string; id: string; requirementId: string; file: File }[] = [];
   const statements = [
     ...slot.cleanup,
     ...partnerCleanup,
@@ -391,20 +339,14 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
       isTeam ? 1 : 0
     ),
     stmt(
-      `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data,
-         soa_student_signature, soa_parent_name, soa_parent_signature, soa_teacher_name, soa_teacher_signature,
-         soa_mentor_involved, soa_mentor_name, soa_mentor_signature, soa_student_contribution,
-         soa_outside_assistance, soa_ai_disclosure, soa_completed_at, photo_release_opt_out)
-       VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)`,
+      `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data)
+       VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?)`,
       registrationId,
       userId,
       chapter.slug,
       schoolId,
       projectId,
-      JSON.stringify({ grade, shirtSize } satisfies StudentData),
-      soa.studentSignature, soa.parentName, soa.parentSignature, soa.teacherName, soa.teacherSignature,
-      soa.mentorInvolved ? 1 : 0, soa.mentorName || null, soa.mentorSignature || null, soa.studentContribution,
-      soa.outsideAssistance, soa.aiDisclosure, photoReleaseOptOut ? 1 : 0
+      JSON.stringify({ grade, shirtSize } satisfies StudentData)
     ),
   ];
   if (partner) {
@@ -433,29 +375,13 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
     );
   }
 
-  const uploadFiles = async () => {
-    for (const item of registrationFiles) {
-      const id = newId();
-      const key = `documents/${chapter.slug}/${userId}/${id}/${safeDocumentName(item.file.name)}`;
-      await env().UPLOADS.put(key, await item.file.arrayBuffer(), { httpMetadata: { contentType: item.file.type || "application/octet-stream" } });
-      uploaded.push({ key, id, requirementId: item.requirementId, file: item.file });
-      statements.push(stmt(
-        `INSERT INTO documents (id, requirement_id, chapter_slug, user_id, registration_id, r2_key, original_name, content_type, size_bytes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        id, item.requirementId, chapter.slug, userId, registrationId, key, item.file.name.slice(0, 255), item.file.type || "application/octet-stream", item.file.size
-      ));
-    }
-  };
-  const cleanupUploads = async () => {
-    for (const item of uploaded) await env().UPLOADS.delete(item.key).catch(() => undefined);
-  };
   const inviter =
     plan.kind === "new" ? `${plan.firstName} ${plan.lastName}` : `${plan.user.firstName} ${plan.user.lastName}`;
   const partnerName = isTeam ? `${str(fd, "partnerFirstName", 80)} ${str(fd, "partnerLastName", 80)}` : "";
   return finish(plan, statements, chapter, async () => {
     if (partner) await invitePartner(partner.id, inviter, chapter, title);
     await notifySras(schoolId, partnerName ? `${inviter} and ${partnerName}` : inviter, chapter);
-  }, uploadFiles, cleanupUploads);
+  });
 }
 
 /** Lets the school's approved SRAs know a student is waiting for them. */

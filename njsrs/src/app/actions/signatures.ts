@@ -1,0 +1,112 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { audit, first, newId, run } from "@/lib/db";
+import { appUrl, sendEmail, signatureRequestEmail } from "@/lib/email";
+import { getCurrentUser } from "@/lib/auth";
+import { getChapter } from "@/lib/chapters";
+import { getUserRegistrationInChapter } from "@/lib/registrations";
+import { type ActionState, bool, isEmail, str, text } from "@/lib/form";
+import { getSignatureRequestByToken, hashSignatureToken, newSignatureToken } from "@/lib/signatures";
+
+const EXPIRY_DAYS = 7;
+
+async function ownStudent(chapter: string) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const registration = await getUserRegistrationInChapter(user.id, chapter);
+  if (!registration || registration.role !== "student" || registration.status === "withdrawn" || registration.status === "rejected") return null;
+  return { user, registration };
+}
+
+async function createRequest(registrationId: string, chapter: string, purpose: "soa" | "photo_release", role: "parent" | "teacher" | "mentor", name: string, email: string) {
+  const token = newSignatureToken();
+  const expires = new Date(Date.now() + EXPIRY_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await run("DELETE FROM signature_requests WHERE registration_id = ? AND purpose = ? AND signer_role = ? AND status = 'pending'", registrationId, purpose, role);
+  await run(
+    `INSERT INTO signature_requests (id, registration_id, chapter_slug, purpose, signer_role, signer_name, signer_email, token_hash, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, newId(), registrationId, chapter, purpose, role, name, email, await hashSignatureToken(token), expires
+  );
+  return token;
+}
+
+export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapterSlug = str(fd, "chapter");
+  const loaded = await ownStudent(chapterSlug);
+  if (!loaded) return { error: "Only an active student can save this SOA." };
+  const { user, registration } = loaded;
+  const studentSignature = str(fd, "studentSignature", 160);
+  const parentName = str(fd, "parentName", 160);
+  const parentEmail = str(fd, "parentEmail", 254).toLowerCase();
+  const teacherName = str(fd, "teacherName", 160);
+  const teacherEmail = str(fd, "teacherEmail", 254).toLowerCase();
+  const mentorInvolved = bool(fd, "mentorInvolved");
+  const mentorName = str(fd, "mentorName", 160);
+  const mentorEmail = str(fd, "mentorEmail", 254).toLowerCase();
+  const errors: Record<string, string> = {};
+  if (!studentSignature) errors.studentSignature = "Type your full legal name to sign.";
+  if (!bool(fd, "studentConsent")) errors.studentConsent = "Confirm that you understand this is an electronic signature.";
+  if (!parentName) errors.parentName = "Parent/guardian name is required.";
+  if (!isEmail(parentEmail)) errors.parentEmail = "Enter a valid parent/guardian email.";
+  if (!teacherName) errors.teacherName = "Teacher name is required.";
+  if (!isEmail(teacherEmail)) errors.teacherEmail = "Enter a valid teacher email.";
+  if (mentorInvolved && (!mentorName || !isEmail(mentorEmail))) errors.mentorEmail = "Enter the mentor's name and valid email when a mentor was involved.";
+  if (!text(fd, "studentContribution", 5000)) errors.studentContribution = "Describe your contribution.";
+  if (!text(fd, "outsideAssistance", 5000)) errors.outsideAssistance = "Describe assistance, or write N/A.";
+  if (!text(fd, "aiDisclosure", 3000)) errors.aiDisclosure = "Describe AI or generative-tool use, or write N/A.";
+  if (Object.keys(errors).length) return { error: "Please complete the SOA fields before sending signature requests.", fieldErrors: errors };
+  await run(`UPDATE registrations SET soa_student_signature = ?, soa_student_contribution = ?, soa_outside_assistance = ?, soa_ai_disclosure = ?, soa_parent_name = ?, soa_parent_email = ?, soa_teacher_name = ?, soa_teacher_email = ?, soa_mentor_involved = ?, soa_mentor_name = ?, soa_mentor_email = ?, soa_completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, studentSignature, text(fd, "studentContribution", 5000), text(fd, "outsideAssistance", 5000), text(fd, "aiDisclosure", 3000), parentName, parentEmail, teacherName, teacherEmail, mentorInvolved ? 1 : 0, mentorInvolved ? mentorName : null, mentorInvolved ? mentorEmail : null, registration.id);
+  const chapter = await getChapter(chapterSlug);
+  if (!chapter) return { error: "Event not found." };
+  const studentName = `${user.firstName} ${user.lastName}`;
+  const base = await appUrl();
+  const requests = [
+    { role: "parent" as const, name: parentName, email: parentEmail },
+    { role: "teacher" as const, name: teacherName, email: teacherEmail },
+    ...(mentorInvolved ? [{ role: "mentor" as const, name: mentorName, email: mentorEmail }] : []),
+  ];
+  for (const request of requests) {
+    const token = await createRequest(registration.id, chapterSlug, "soa", request.role, request.name, request.email);
+    await sendEmail(signatureRequestEmail(request.email, request.name, studentName, chapter.shortName, "soa", `${base}/sign/${token}`, chapter.email ?? undefined));
+  }
+  await audit(user.id, chapterSlug, "soa.signature_requests.sent", registration.id, requests.map((r) => r.role).join(","));
+  return { message: "SOA saved. Signature links were sent to the parent/guardian, teacher, and mentor when applicable.", ok: Date.now() };
+}
+
+export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapterSlug = str(fd, "chapter");
+  const loaded = await ownStudent(chapterSlug);
+  if (!loaded) return { error: "Only an active student can request this waiver." };
+  const parentName = str(fd, "photoParentName", 160);
+  const parentEmail = str(fd, "photoParentEmail", 254).toLowerCase();
+  if (!parentName || !isEmail(parentEmail) || !bool(fd, "photoConsent")) return { error: "Enter a parent/guardian name and email, then confirm that you want to opt out of photo use." };
+  const chapter = await getChapter(chapterSlug);
+  if (!chapter) return { error: "Event not found." };
+  await run("UPDATE registrations SET photo_release_parent_name = ?, photo_release_parent_email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", parentName, parentEmail, loaded.registration.id);
+  const token = await createRequest(loaded.registration.id, chapterSlug, "photo_release", "parent", parentName, parentEmail);
+  await sendEmail(signatureRequestEmail(parentEmail, parentName, `${loaded.user.firstName} ${loaded.user.lastName}`, chapter.shortName, "photo_release", `${await appUrl()}/sign/${token}`, chapter.email ?? undefined));
+  await audit(loaded.user.id, chapterSlug, "photo_release.signature_request.sent", loaded.registration.id);
+  return { message: "The photo-release waiver was sent to your parent/guardian for electronic signature.", ok: Date.now() };
+}
+
+export async function signSignatureRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const token = str(fd, "token", 128);
+  const request = await getSignatureRequestByToken(token);
+  if (!request || request.status !== "pending" || Date.parse(request.expires_at) < Date.now()) return { error: "This signature link is invalid or expired. Ask the student to send a new request." };
+  const signature = str(fd, "signature", 160);
+  if (!signature || !bool(fd, "consent")) return { error: "Type your full name and confirm that you are signing electronically." };
+  await run("UPDATE signature_requests SET status = 'signed', signature_text = ?, consent_text = ?, signed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'", signature, "I agree that this typed name is my electronic signature.", request.id);
+  if (request.purpose === "photo_release") {
+    await run("UPDATE registrations SET photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
+  } else if (request.signer_role === "parent") {
+    await run("UPDATE registrations SET soa_parent_signature = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
+  } else if (request.signer_role === "teacher") {
+    await run("UPDATE registrations SET soa_teacher_signature = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
+  } else {
+    await run("UPDATE registrations SET soa_mentor_signature = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
+  }
+  const pending = await first<{ n: number }>("SELECT COUNT(*) AS n FROM signature_requests WHERE registration_id = ? AND purpose = 'soa' AND status = 'pending'", request.registration_id);
+  if (request.purpose === "soa" && !pending?.n) await run("UPDATE registrations SET soa_completed_at = CURRENT_TIMESTAMP WHERE id = ?", request.registration_id);
+  await audit(null, request.chapter_slug, "signature.signed", request.registration_id, `${request.purpose}:${request.signer_role}`);
+  redirect(`/sign/${encodeURIComponent(token)}?complete=1`);
+}

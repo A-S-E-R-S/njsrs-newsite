@@ -39,6 +39,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
             <Field label="Payment deadline"><Input name="paymentDeadline" type="date" defaultValue={c.paymentDeadline ?? EVENT_DEFAULT_ISO.payment} /></Field>
             <Field label="Internal school review deadline"><Input name="internalReviewDeadline" type="date" defaultValue={c.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview} /></Field>
             <Field label="Fair participant selection"><Input name="finalistSelectionDate" type="date" defaultValue={c.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection} /></Field>
+            <Field label="Finalist Google Slides deadline" hint="Shown to selected students; editable before and after selection."><Input name="presentationDeadline" type="date" defaultValue={c.presentationDeadline ?? c.eventDate ?? EVENT_DEFAULT_ISO.fair} /></Field>
             <Field label="Student entry fee"><Input name="studentFee" defaultValue={c.studentFee} placeholder="$30 per student" /></Field>
           </div>
           <Field label="Venue"><Input name="venue" defaultValue={c.venue ?? ""} /></Field>

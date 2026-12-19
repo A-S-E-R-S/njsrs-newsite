@@ -58,9 +58,11 @@ export default async function SraDashboard({
   return (
     <>
       <DeadlineNotice deadlines={[
+        { label: "Internal school review", date: chapter.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview, detail: "Review every project and required item before the firm deadline." },
         { label: "School project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Finalize the school list of up to 15 projects." },
         { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "The SRA manages one payment for the school." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Students selected for the fair receive final presentation instructions." },
+        { label: "Finalist Google Slides", date: chapter.presentationDeadline ?? chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Selected students submit their view-only Google Slides links." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
       {reg.status === "pending" && (

@@ -21,6 +21,8 @@ import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import DocumentChecklist from "@/components/dashboard/DocumentChecklist";
 import { listDocumentRequirements, listUserDocuments } from "@/lib/documents";
 import { documentConditionApplies } from "@/lib/options";
+import { listSignatureRequests } from "@/lib/signatures";
+import StudentCompliancePanel from "@/components/dashboard/StudentCompliancePanel";
 
 const statusText = {
   pending:
@@ -40,13 +42,15 @@ export default async function StudentDashboard({
   chapter: Chapter;
 }) {
   const data = parseJSON<StudentData>(reg.data, { grade: "", shirtSize: "" });
-  const [project, teammates, sras, school, requirements, documents] = await Promise.all([
+  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureContacts] = await Promise.all([
     getProject(reg.project_id),
     reg.project_id ? getTeammates(reg.project_id, user.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
     reg.school_id ? first<{ name: string; town: string }>("SELECT name, town FROM schools WHERE id = ?", reg.school_id) : null,
     listDocumentRequirements(chapter.slug, "student", reg.fair_selected ? "all" : "registration"),
     listUserDocuments(user.id, chapter.slug),
+    listSignatureRequests(reg.id).catch(() => []),
+    first<{ soa_parent_name: string | null; soa_parent_email: string | null }>("SELECT soa_parent_name, soa_parent_email FROM registrations WHERE id = ?", reg.id).catch(() => null),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const editable = active && chapter.regOpen.student;
@@ -58,9 +62,11 @@ export default async function StudentDashboard({
   return (
     <>
       <DeadlineNotice deadlines={[
-        { label: "SOA and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Submit your signed SOA and confirm your project." },
+        { label: "Internal school review", date: chapter.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview, detail: "Review your project and required materials with your school before the firm deadline." },
+        { label: "SOA, documents, and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "All required portal items are due; no exceptions." },
         { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Your SRA manages the school payment." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Selected students receive final presentation instructions." },
+        { label: "Finalist Google Slides", date: chapter.presentationDeadline ?? chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Only selected fair participants submit the view-only Google Slides link." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
       <Alert tone={reg.status === "approved" ? "success" : reg.status === "pending" ? "warning" : "error"}>
@@ -68,11 +74,14 @@ export default async function StudentDashboard({
       </Alert>
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
+      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
+
       <Card title="Important dates">
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           <li><strong className="font-medium">{chapter.internalReviewDeadline ? formatDate(chapter.internalReviewDeadline) : EVENT_DATES.internalReview}:</strong> suggested school internal review</li>
-          <li><strong className="font-medium">{chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration}:</strong> school project selection deadline</li>
+          <li><strong className="font-medium">{chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration}:</strong> SOA, documents, and school project selection deadline</li>
           <li><strong className="font-medium">{chapter.paymentDeadline ? formatDate(chapter.paymentDeadline) : EVENT_DATES.payment}:</strong> school payment managed by your SRA</li>
+          <li><strong className="font-medium">{chapter.presentationDeadline ? formatDate(chapter.presentationDeadline) : "Configured after selection"}:</strong> finalist Google Slides link, selected projects only</li>
           <li><strong className="font-medium">{chapter.eventDate ? formatDate(chapter.eventDate) : EVENT_DATES.fair}:</strong> NJSRS fair</li>
         </ul>
       </Card>

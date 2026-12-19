@@ -3,11 +3,12 @@ import { formatDate } from "@/lib/chapters";
 type Deadline = { label: string; date: string; detail: string };
 
 export default function DeadlineNotice({ deadlines }: { deadlines: Deadline[] }) {
-  const now = new Date();
+  const easternToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const now = new Date(`${easternToday}T00:00:00Z`);
   const upcoming = deadlines
     .map((deadline) => ({
       ...deadline,
-      days: Math.ceil((new Date(`${deadline.date}T23:59:59`).getTime() - now.getTime()) / 86400000),
+      days: Math.round((new Date(`${deadline.date}T00:00:00Z`).getTime() - now.getTime()) / 86400000),
     }))
     .filter((deadline) => deadline.days >= 0 && deadline.days <= 30)
     .sort((a, b) => a.days - b.days);

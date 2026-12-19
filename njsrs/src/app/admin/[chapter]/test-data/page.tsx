@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { all } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/admin";
-import { createTestDataAction, clearTestDataAction } from "@/app/actions/admin";
+import { createTestDataAction, clearTestDataAction, clearEventDataAction, clearRegistrationsAction } from "@/app/actions/admin";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Alert, Card, secondaryButtonClass, dangerButtonClass } from "@/components/ui";
@@ -31,6 +31,25 @@ export default async function TestDataPage({ params }: { params: Promise<{ chapt
             <SubmitButton>Create isolated test data</SubmitButton>
           </ActionForm>
         )}
+      </Card>
+      <Card title="Clear event data">
+        <Alert tone="warning">These actions are permanent. Uploaded files are removed from R2 and cannot be recovered. Type the exact phrase shown before submitting.</Alert>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <ActionForm action={clearRegistrationsAction} className="border-2 border-red-200 p-4 space-y-3">
+            <h2 className="font-medium text-red-800">Clear registrations</h2>
+            <p className="text-sm font-light">Deletes this event&apos;s students, SRAs, judges, projects, schools, signatures, documents, judging setup, and event data. User login accounts are preserved.</p>
+            <input name="chapter" type="hidden" value={slug} />
+            <input name="confirmation" placeholder="Type CLEAR REGISTRATIONS" required className="w-full border-2 border-red-200 px-3 py-2 text-sm" />
+            <SubmitButton className={dangerButtonClass} confirm="Permanently clear all registrations, projects, schools, documents, and event data for this event? This cannot be undone.">Clear registrations</SubmitButton>
+          </ActionForm>
+          <ActionForm action={clearEventDataAction} className="border-2 border-amber-200 p-4 space-y-3">
+            <h2 className="font-medium text-amber-800">Clear event operations</h2>
+            <p className="text-sm font-light">Deletes judging rounds, assignments, scores, proctors, awards, sponsor inquiries, signatures, and uploaded documents. Registrations and schools remain.</p>
+            <input name="chapter" type="hidden" value={slug} />
+            <input name="confirmation" placeholder="Type CLEAR EVENT DATA" required className="w-full border-2 border-amber-200 px-3 py-2 text-sm" />
+            <SubmitButton className={dangerButtonClass} confirm="Permanently clear event operations, judging, awards, inquiries, signatures, and files? Registrations will remain.">Clear event data</SubmitButton>
+          </ActionForm>
+        </div>
       </Card>
     </div>
   );

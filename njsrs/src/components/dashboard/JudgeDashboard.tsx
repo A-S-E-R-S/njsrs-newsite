@@ -27,6 +27,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
   return (
     <>
       <DeadlineNotice deadlines={[
+        { label: "Judge registration closes", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "Complete your application and availability before the configured deadline." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Review your assignments and availability before the event." },
       ]} />
       {reg.status === "pending" && (

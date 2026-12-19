@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { getSignatureRequestByToken } from "@/lib/signatures";
+import { signSignatureRequestAction } from "@/app/actions/signatures";
+import ActionForm from "@/components/ActionForm";
+import SubmitButton from "@/components/SubmitButton";
+import { Alert, Field, Input, PageShell } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Electronic signature", robots: { index: false } };
+
+export default async function SignaturePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ complete?: string }> }) {
+  const { token } = await params;
+  const request = await getSignatureRequestByToken(token);
+  const complete = (await searchParams).complete === "1";
+  if (!request) return <PageShell eyebrow="NJSRS electronic signature" title="Signature link unavailable"><Alert tone="error">This link is invalid. Ask the student to send a new signature request.</Alert></PageShell>;
+  if (complete || request.status === "signed") return <PageShell eyebrow="NJSRS electronic signature" title="Signature recorded"><Alert tone="success">Your electronic signature was recorded securely. You can close this page.</Alert></PageShell>;
+  if (request.status !== "pending" || Date.parse(request.expires_at) < Date.now()) return <PageShell eyebrow="NJSRS electronic signature" title="Signature link expired"><Alert tone="error">This signature link is no longer active. Ask the student to send a new request from their portal.</Alert></PageShell>;
+  const title = request.purpose === "photo_release" ? "Photo-release waiver" : "Statement of Outside Assistance";
+  return <PageShell eyebrow="NJSRS electronic signature" title={title} intro={`You were invited to sign as the ${request.signer_role}. Review the request with the student before signing.`} width="max-w-xl">
+    <Alert tone="info">This signature is recorded with your name, the time it was signed, and a secure audit record. The link expires after seven days.</Alert>
+    <ActionForm action={signSignatureRequestAction} className="mt-6 space-y-5"><input type="hidden" name="token" value={token} /><Field label="Your full legal name" required><Input name="signature" defaultValue={request.signer_name} autoComplete="name" required maxLength={160} /></Field><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 accent-brand" />I agree that typing my name is my electronic signature for this NJSRS form.</label><SubmitButton pendingText="Recording signature...">Sign electronically</SubmitButton></ActionForm>
+  </PageShell>;
+}
