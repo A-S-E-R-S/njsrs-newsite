@@ -12,6 +12,7 @@ import { type ActionState, bool, isEmail, isISODate, str, text } from "@/lib/for
 import { ROLE_LABELS, isStatus, type Role } from "@/lib/options";
 import { EVENT_DATES } from "@/lib/event";
 import { purgeDocumentObjects } from "@/lib/documents";
+import { purgeSignatureObjects } from "@/lib/signatures";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 const DENIED: ActionState = { error: "You don't have permission to manage this chapter." };
@@ -244,8 +245,11 @@ export async function clearRegistrationsAction(_prev: ActionState, fd: FormData)
   if (str(fd, "confirmation") !== "CLEAR REGISTRATIONS") return { error: "Type CLEAR REGISTRATIONS exactly to confirm." };
   const docs = await all<{ r2_key: string }>("SELECT r2_key FROM documents WHERE chapter_slug = ? AND r2_key != ''", ctx.slug).catch(() => []);
   for (const doc of docs) await env().UPLOADS.delete(doc.r2_key).catch(() => undefined);
+  const signedRegistrations = await all<{ id: string }>("SELECT id FROM registrations WHERE chapter_slug = ?", ctx.slug).catch(() => []);
+  for (const registration of signedRegistrations) await purgeSignatureObjects(registration.id);
   await clearOperationalRows(ctx.slug);
   await run("DELETE FROM signature_requests WHERE chapter_slug = ?", ctx.slug);
+  await run("DELETE FROM signature_artifacts WHERE chapter_slug = ?", ctx.slug);
   await run("DELETE FROM documents WHERE chapter_slug = ?", ctx.slug);
   await run("DELETE FROM registrations WHERE chapter_slug = ?", ctx.slug);
   await run("DELETE FROM projects WHERE chapter_slug = ?", ctx.slug);
@@ -468,6 +472,7 @@ export async function deleteRegistrationAction(_prev: ActionState, fd: FormData)
   const reg = await loadReg(ctx.slug, str(fd, "id"));
   if (!reg) return { error: "Registration not found." };
   await purgeDocumentObjects({ registrationId: reg.id });
+  await purgeSignatureObjects(reg.id);
   const statements = [stmt("DELETE FROM registrations WHERE id = ?", reg.id)];
   if (reg.project_id) {
     const others = await first<{ n: number }>(

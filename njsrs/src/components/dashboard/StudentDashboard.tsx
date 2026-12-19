@@ -20,7 +20,7 @@ import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import DocumentChecklist from "@/components/dashboard/DocumentChecklist";
 import { listDocumentRequirements, listUserDocuments } from "@/lib/documents";
 import { documentConditionApplies } from "@/lib/options";
-import { listSignatureRequests } from "@/lib/signatures";
+import { listSignatureArtifacts, listSignatureRequests } from "@/lib/signatures";
 import StudentCompliancePanel from "@/components/dashboard/StudentCompliancePanel";
 
 const statusText = {
@@ -41,7 +41,7 @@ export default async function StudentDashboard({
   chapter: Chapter;
 }) {
   const data = parseJSON<StudentData>(reg.data, { grade: "", shirtSize: "" });
-  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureContacts] = await Promise.all([
+  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureArtifacts, signatureContacts] = await Promise.all([
     getProject(reg.project_id),
     reg.project_id ? getTeammates(reg.project_id, user.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
@@ -49,6 +49,7 @@ export default async function StudentDashboard({
     listDocumentRequirements(chapter.slug, "student", reg.fair_selected ? "all" : "registration"),
     listUserDocuments(user.id, chapter.slug),
     listSignatureRequests(reg.id).catch(() => []),
+    listSignatureArtifacts(reg.id).catch(() => []),
     first<{ soa_parent_name: string | null; soa_parent_email: string | null }>("SELECT soa_parent_name, soa_parent_email FROM registrations WHERE id = ?", reg.id).catch(() => null),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
@@ -73,7 +74,7 @@ export default async function StudentDashboard({
       </Alert>
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
-      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
+      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
 
       {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} />}
 

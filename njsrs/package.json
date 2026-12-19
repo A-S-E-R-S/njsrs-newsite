@@ -21,7 +21,8 @@
     "next": "16.2.6",
     "react": "^19.1.7",
     "react-dom": "^19.1.7",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "signature_pad": "^5.1.9"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

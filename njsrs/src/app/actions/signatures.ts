@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getChapter } from "@/lib/chapters";
 import { getUserRegistrationInChapter } from "@/lib/registrations";
 import { type ActionState, bool, isEmail, str, text } from "@/lib/form";
-import { getSignatureRequestByToken, hashSignatureToken, newSignatureToken } from "@/lib/signatures";
+import { getSignatureRequestByToken, hashSignatureToken, newSignatureToken, saveSignatureArtifact } from "@/lib/signatures";
 
 const EXPIRY_DAYS = 7;
 
@@ -36,6 +36,7 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   if (!loaded) return { error: "Only an active student can save this SOA." };
   const { user, registration } = loaded;
   const studentSignature = str(fd, "studentSignature", 160);
+  const studentSignatureSvg = str(fd, "signatureSvg", 500_000);
   const parentName = str(fd, "parentName", 160);
   const parentEmail = str(fd, "parentEmail", 254).toLowerCase();
   const teacherName = str(fd, "teacherName", 160);
@@ -45,6 +46,7 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   const mentorEmail = str(fd, "mentorEmail", 254).toLowerCase();
   const errors: Record<string, string> = {};
   if (!studentSignature) errors.studentSignature = "Type your full legal name to sign.";
+  if (!studentSignatureSvg.startsWith("<svg")) errors.signatureSvg = "Draw your signature in the signature box.";
   if (!bool(fd, "studentConsent")) errors.studentConsent = "Confirm that you understand this is an electronic signature.";
   if (!parentName) errors.parentName = "Parent/guardian name is required.";
   if (!isEmail(parentEmail)) errors.parentEmail = "Enter a valid parent/guardian email.";
@@ -56,6 +58,11 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   if (!text(fd, "aiDisclosure", 3000)) errors.aiDisclosure = "Describe AI or generative-tool use, or write N/A.";
   if (Object.keys(errors).length) return { error: "Please complete the SOA fields before sending signature requests.", fieldErrors: errors };
   await run(`UPDATE registrations SET soa_student_signature = ?, soa_student_contribution = ?, soa_outside_assistance = ?, soa_ai_disclosure = ?, soa_parent_name = ?, soa_parent_email = ?, soa_teacher_name = ?, soa_teacher_email = ?, soa_mentor_involved = ?, soa_mentor_name = ?, soa_mentor_email = ?, soa_completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, studentSignature, text(fd, "studentContribution", 5000), text(fd, "outsideAssistance", 5000), text(fd, "aiDisclosure", 3000), parentName, parentEmail, teacherName, teacherEmail, mentorInvolved ? 1 : 0, mentorInvolved ? mentorName : null, mentorInvolved ? mentorEmail : null, registration.id);
+  try {
+    await saveSignatureArtifact({ registrationId: registration.id, chapterSlug, purpose: "soa", signerRole: "student", signatureText: studentSignature, svg: studentSignatureSvg });
+  } catch {
+    return { error: "The signature could not be securely stored. Please draw it again and retry." };
+  }
   const chapter = await getChapter(chapterSlug);
   if (!chapter) return { error: "Event not found." };
   const studentName = `${user.firstName} ${user.lastName}`;
@@ -94,8 +101,15 @@ export async function signSignatureRequestAction(_prev: ActionState, fd: FormDat
   const request = await getSignatureRequestByToken(token);
   if (!request || request.status !== "pending" || Date.parse(request.expires_at) < Date.now()) return { error: "This signature link is invalid or expired. Ask the student to send a new request." };
   const signature = str(fd, "signature", 160);
-  if (!signature || !bool(fd, "consent")) return { error: "Type your full name and confirm that you are signing electronically." };
-  await run("UPDATE signature_requests SET status = 'signed', signature_text = ?, consent_text = ?, signed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'", signature, "I agree that this typed name is my electronic signature.", request.id);
+  const signatureSvg = str(fd, "signatureSvg", 500_000);
+  if (!signature || !signatureSvg.startsWith("<svg") || !bool(fd, "consent")) return { error: "Draw your signature, type your full name, and confirm that you are signing electronically." };
+  try {
+    await saveSignatureArtifact({ registrationId: request.registration_id, chapterSlug: request.chapter_slug, purpose: request.purpose, signerRole: request.signer_role, signatureText: signature, svg: signatureSvg });
+  } catch {
+    return { error: "The signature could not be securely stored. Please try again." };
+  }
+  const signed = await run("UPDATE signature_requests SET status = 'signed', signature_text = ?, consent_text = ?, signed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'", signature, "I agree that this typed name is my electronic signature.", request.id);
+  if (!signed.success) return { error: "This signing link was already completed. Refresh the page to confirm the status." };
   if (request.purpose === "photo_release") {
     await run("UPDATE registrations SET photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
   } else if (request.signer_role === "parent") {

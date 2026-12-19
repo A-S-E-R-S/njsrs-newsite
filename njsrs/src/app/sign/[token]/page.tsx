@@ -4,6 +4,7 @@ import { signSignatureRequestAction } from "@/app/actions/signatures";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import { Alert, Field, Input, PageShell } from "@/components/ui";
+import SignaturePadField from "@/components/signatures/SignaturePadField";
 
 export const metadata: Metadata = { title: "Electronic signature", robots: { index: false } };
 
@@ -17,6 +18,6 @@ export default async function SignaturePage({ params, searchParams }: { params: 
   const title = request.purpose === "photo_release" ? "Photo-release waiver" : "Statement of Outside Assistance";
   return <PageShell eyebrow="NJSRS electronic signature" title={title} intro={`You were invited to sign as the ${request.signer_role}. Review the request with the student before signing.`} width="max-w-xl">
     <Alert tone="info">This signature is recorded with your name, the time it was signed, and a secure audit record. The link expires after seven days.</Alert>
-    <ActionForm action={signSignatureRequestAction} className="mt-6 space-y-5"><input type="hidden" name="token" value={token} /><Field label="Your full legal name" required><Input name="signature" defaultValue={request.signer_name} autoComplete="name" required maxLength={160} /></Field><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 accent-brand" />I agree that typing my name is my electronic signature for this NJSRS form.</label><SubmitButton pendingText="Recording signature...">Sign electronically</SubmitButton></ActionForm>
+    <ActionForm action={signSignatureRequestAction} className="mt-6 space-y-5"><input type="hidden" name="token" value={token} /><Field label="Draw your signature" required><SignaturePadField /></Field><Field label="Type your full legal name (identity record)" required><Input name="signature" defaultValue={request.signer_name} autoComplete="name" required maxLength={160} /></Field><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 accent-brand" />I agree that my drawn signature and typed name are my electronic signature for this NJSRS form.</label><SubmitButton pendingText="Recording signature...">Sign electronically</SubmitButton></ActionForm>
   </PageShell>;
 }

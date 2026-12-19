@@ -39,7 +39,7 @@ import {
   secondaryButtonClass,
   smallButtonClass,
 } from "@/components/ui";
-import { listSignatureRequests } from "@/lib/signatures";
+import { formatSignatureTimestamp, listSignatureArtifacts, listSignatureRequests } from "@/lib/signatures";
 
 type Props = { params: Promise<{ chapter: string; id: string }> };
 
@@ -77,10 +77,11 @@ export default async function RegistrationDetailPage({ params }: Props) {
           project_code: r.project_code,
         } as ProjectRow)
       : null;
-    const [teammates, sras, signatureRequests] = await Promise.all([
+    const [teammates, sras, signatureRequests, signatureArtifacts] = await Promise.all([
       r.project_id ? getTeammates(r.project_id, r.user_id) : Promise.resolve([]),
       r.school_id ? getSchoolSras(r.school_id) : Promise.resolve([]),
       listSignatureRequests(r.id).catch(() => []),
+      listSignatureArtifacts(r.id).catch(() => []),
     ]);
     details = (
       <>
@@ -134,13 +135,14 @@ export default async function RegistrationDetailPage({ params }: Props) {
           </ActionForm>
           <div className="mt-6 border-t-2 border-brand-pale pt-5">
             <h3 className="font-medium">Electronic signatures</h3>
-            <div className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
+            <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <p><strong>Student:</strong> {signatureArtifacts.find((item) => item.purpose === "soa" && item.signer_role === "student")?.signed_at ? `Signed ${formatSignatureTimestamp(signatureArtifacts.find((item) => item.purpose === "soa" && item.signer_role === "student")?.signed_at)}` : "Not signed"}</p>
               {["parent", "teacher", "mentor"].map((role) => {
                 const request = signatureRequests.find((item) => item.purpose === "soa" && item.signer_role === role);
-                return <p key={role}><strong className="capitalize">{role}:</strong> {request?.status === "signed" ? `Signed ${request.signed_at?.slice(0, 16) ?? ""}` : request ? "Awaiting signature" : "Not requested"}</p>;
+                return <p key={role}><strong className="capitalize">{role}:</strong> {request?.status === "signed" ? `Signed ${formatSignatureTimestamp(request.signed_at)}` : request ? "Awaiting signature" : "Not requested"}</p>;
               })}
             </div>
-            <p className="mt-2 text-xs font-light">The full audit record is retained with the registration. The photo-release waiver is tracked separately when requested.</p>
+            <p className="mt-2 text-xs font-light">Signing timestamps are stored in the audit record. The photo-release waiver is tracked separately when requested.</p>
           </div>
         </Card>
         {project && (

@@ -22,6 +22,7 @@ import { Alert, Card, Field, Input, StatusBadge, dangerButtonClass, secondaryBut
 import { EVENT_DEFAULT_ISO, SCHOOL_PROJECT_LIMIT } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import { documentProgressForRegistrations, documentStatusForRegistrations } from "@/lib/documents";
+import { formatSignatureTimestamp, listSignatureArtifactsForRegistrations } from "@/lib/signatures";
 
 export default async function SraDashboard({
   user,
@@ -44,6 +45,12 @@ export default async function SraDashboard({
   const sorted = [...students].sort((a, b) => order[a.status] - order[b.status]);
   const documentStatuses = await documentStatusForRegistrations(students.map((student) => student.registration_id));
   const documentProgress = await documentProgressForRegistrations(students.map((student) => student.registration_id));
+  const signatureArtifacts = await listSignatureArtifactsForRegistrations(students.map((student) => student.registration_id));
+  const signatureTime = (registrationId: string, role: "student" | "parent" | "teacher" | "mentor") => {
+    const item = signatureArtifacts.find((artifact) => artifact.registration_id === registrationId && artifact.purpose === "soa" && artifact.signer_role === role);
+    if (!item) return null;
+    return formatSignatureTimestamp(item.signed_at);
+  };
   const counts = {
     total: students.filter((s) => s.status !== "withdrawn").length,
     pending: students.filter((s) => s.status === "pending").length,
@@ -167,6 +174,7 @@ export default async function SraDashboard({
                     <th className="px-3 py-2">Project</th>
                     <th className="px-3 py-2">Status</th>
                     <th className="px-3 py-2">Files</th>
+                    <th className="px-3 py-2">Signatures</th>
                     <th className="px-3 py-2">Actions</th>
                   </tr>
                 </thead>
@@ -202,6 +210,9 @@ export default async function SraDashboard({
                         <td className="px-3 py-3 text-xs">
                           {documentStatuses[s.registration_id] ? `${documentStatuses[s.registration_id].submitted}/${documentStatuses[s.registration_id].required} required` : "—"}
                           {documentProgress[s.registration_id]?.map((item) => <span key={item.name} className={`block ${item.required && !item.status ? "text-red-700" : "text-ink-soft"}`}>{item.name}: {item.status === "accepted" ? "accepted" : item.status ? "submitted" : item.required ? "missing" : "optional"}</span>)}
+                        </td>
+                        <td className="px-3 py-3 text-xs">
+                          {(["student", "parent", "teacher", "mentor"] as const).map((role) => <span key={role} className="block"><strong className="capitalize">{role}:</strong> {signatureTime(s.registration_id, role) ?? "missing"}</span>)}
                         </td>
                         <td className="space-x-2 space-y-1 px-3 py-3">
                           {s.status === "pending" && (
