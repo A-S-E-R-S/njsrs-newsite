@@ -139,6 +139,17 @@ export function statusEmail(
   };
 }
 
+export function schoolSelectionEmail(to: string, firstName: string, chapterName: string, selected: boolean, dashboardUrl: string, replyTo?: string): Message {
+  return {
+    to,
+    replyTo,
+    subject: `${chapterName} school project selection update`,
+    text: selected
+      ? `Hi ${firstName},\n\nYour SRA selected your project for your school's NJSRS project list. Review your portal checklist and deadlines here:\n${dashboardUrl}`
+      : `Hi ${firstName},\n\nYour SRA did not select your project for your school's NJSRS project list. Contact your SRA if you have questions.\n\nDashboard:\n${dashboardUrl}`,
+  };
+}
+
 export function projectRemovedEmail(to: string, firstName: string, chapterName: string, dashboardUrl: string, replyTo?: string): Message {
   return {
     to,

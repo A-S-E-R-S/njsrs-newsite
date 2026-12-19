@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { audit, first, parseJSON, run } from "@/lib/db";
-import { appUrl, partnerInviteEmail, sendEmail, statusEmail } from "@/lib/email";
+import { appUrl, partnerInviteEmail, schoolSelectionEmail, sendEmail, statusEmail } from "@/lib/email";
 import { getCurrentUser, issueResetLink, normalizeEmail, rateLimit, type User } from "@/lib/auth";
 import { getChapter } from "@/lib/chapters";
 import {
@@ -154,6 +154,14 @@ export async function sraSetStudentStatusAction(_prev: ActionState, fd: FormData
   if (!student) return { error: "Student not found at your school." };
   if (student.status === "withdrawn") return { error: "That student has withdrawn." };
   if (student.status === status) return {};
+  if (status === "approved") {
+    const selected = await first<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM registrations WHERE chapter_slug = ? AND school_id = ? AND role = 'student' AND status = 'approved'",
+      chapterSlug,
+      loaded.schoolId
+    );
+    if ((selected?.n ?? 0) >= 15) return { error: "Your school already has 15 selected projects. Remove one selection before selecting another." };
+  }
 
   await run(
     `UPDATE registrations SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP,
@@ -166,7 +174,16 @@ export async function sraSetStudentStatusAction(_prev: ActionState, fd: FormData
   if (status === "approved" || status === "rejected") {
     const chapter = await getChapter(chapterSlug);
     await sendEmail(
-      statusEmail(
+        status === "approved"
+          ? schoolSelectionEmail(
+              student.email,
+              student.first_name,
+              chapter?.shortName ?? "NJSRS",
+              true,
+              `${await appUrl()}/dashboard/${chapterSlug}`,
+              chapter?.email ?? undefined
+            )
+          : statusEmail(
         student.email,
         student.first_name,
         ROLE_LABELS.student,
@@ -174,7 +191,7 @@ export async function sraSetStudentStatusAction(_prev: ActionState, fd: FormData
         status,
         `${await appUrl()}/dashboard/${chapterSlug}`,
         chapter?.email ?? undefined
-      )
+            )
     );
   }
   refresh(chapterSlug);

@@ -40,7 +40,7 @@ export default async function ChapterDashboardPage({ params, searchParams }: Pro
       }
       title={
         <span className="flex flex-wrap items-center gap-3">
-          {reg ? `${ROLE_LABELS[reg.role]} Dashboard` : "Proctor Dashboard"} {reg && <StatusBadge status={reg.status} />}
+          {reg ? `${ROLE_LABELS[reg.role]} Dashboard` : "Proctor Dashboard"} {reg && <StatusBadge status={reg.role === "student" && reg.status === "pending" ? "provisional" : reg.status} />}
         </span>
       }
       intro="New Jersey Science Research Symposium"

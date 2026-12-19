@@ -43,7 +43,7 @@ export default function DocumentChecklist({
                   {requirement.input_type === "link" ? <label className="min-w-0 flex-1 text-sm font-medium">Google Slides link
                     <input name="sourceUrl" type="url" placeholder="https://docs.google.com/presentation/..." required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" />
                   </label> : <label className="min-w-0 flex-1 text-sm font-medium">Choose file
-                    <input name="file" type="file" multiple={requirement.max_files > 1} accept={accept} required={!!requirement.required && !document} className="mt-2 block w-full text-sm" />
+                    <input name="file" type="file" multiple={requirement.max_files > 1} accept={accept} required={!!requirement.required && !document} className="mt-2 block w-full text-sm file:mr-3 file:border-0 file:bg-brand file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-brand-dark" />
                   </label>}
                   {document && <label className="min-w-0 flex-1 text-sm font-medium">What I changed
                     <textarea name="studentComment" rows={2} required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" placeholder="Explain what you fixed." />

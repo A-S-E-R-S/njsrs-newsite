@@ -15,7 +15,6 @@ import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import ProjectFields from "@/components/register/ProjectFields";
 import { Alert, Card, DefinitionList, StatusBadge, dangerButtonClass, smallButtonClass } from "@/components/ui";
-import { EVENT_DATES } from "@/lib/event";
 import { EVENT_DEFAULT_ISO } from "@/lib/event";
 import DeadlineNotice from "@/components/dashboard/DeadlineNotice";
 import DocumentChecklist from "@/components/dashboard/DocumentChecklist";
@@ -26,8 +25,8 @@ import StudentCompliancePanel from "@/components/dashboard/StudentCompliancePane
 
 const statusText = {
   pending:
-    "Your registration is submitted. Your SRA does not need to approve it, but your school must finalize its project list.",
-  approved: "Your registration is submitted. This does not guarantee a place at the fair; preliminary judging selects the projects displayed.",
+    "Your registration is provisional. Your SRA must select it as one of your school’s projects before it can move forward. Check your school selection with your SRA.",
+  approved: "Your SRA selected this project for your school’s list. This does not guarantee a place at the fair; preliminary judging selects the projects displayed.",
   rejected: "Your registration was not approved. Please contact your Science Research Advisor for more information.",
   withdrawn: "You withdrew this registration. To rejoin, register again while registration is open.",
 };
@@ -75,16 +74,6 @@ export default async function StudentDashboard({
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
       {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
-
-      <Card title="Important dates">
-        <ul className="grid gap-2 text-sm sm:grid-cols-2">
-          <li><strong className="font-medium">{chapter.internalReviewDeadline ? formatDate(chapter.internalReviewDeadline) : EVENT_DATES.internalReview}:</strong> suggested school internal review</li>
-          <li><strong className="font-medium">{chapter.registrationDeadline ? formatDate(chapter.registrationDeadline) : EVENT_DATES.registration}:</strong> SOA, documents, and school project selection deadline</li>
-          <li><strong className="font-medium">{chapter.paymentDeadline ? formatDate(chapter.paymentDeadline) : EVENT_DATES.payment}:</strong> school payment managed by your SRA</li>
-          <li><strong className="font-medium">{chapter.presentationDeadline ? formatDate(chapter.presentationDeadline) : "Configured after selection"}:</strong> finalist Google Slides link, selected projects only</li>
-          <li><strong className="font-medium">{chapter.eventDate ? formatDate(chapter.eventDate) : EVENT_DATES.fair}:</strong> NJSRS fair</li>
-        </ul>
-      </Card>
 
       {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} />}
 

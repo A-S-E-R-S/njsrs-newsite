@@ -340,7 +340,7 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
     ),
     stmt(
       `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data)
-       VALUES (?, ?, ?, 'student', 'approved', ?, ?, ?)`,
+       VALUES (?, ?, ?, 'student', 'pending', ?, ?, ?)`,
       registrationId,
       userId,
       chapter.slug,

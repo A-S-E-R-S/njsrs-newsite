@@ -120,9 +120,9 @@ export default async function SraDashboard({
       {reg.status === "approved" && (
         <Card title={`Your students (${counts.total})`}>
           <p className="mb-4 text-sm font-light">
-            Students can register once your school has an SRA. Review the list, help your school choose no more than {SCHOOL_PROJECT_LIMIT}
-            projects by {chapter.registrationDeadline ? chapter.registrationDeadline : "the registration deadline"}, and mark entry fees{chapter.studentFee ? ` (${chapter.studentFee})` : ""} as received.
+            Students can register once your school has an SRA. Every new student is provisional until you manually select them. Review the list, choose no more than {SCHOOL_PROJECT_LIMIT} projects by {chapter.registrationDeadline ? chapter.registrationDeadline : "the registration deadline"}, and mark entry fees{chapter.studentFee ? ` (${chapter.studentFee})` : ""} as received.
           </p>
+          <Alert tone="info">Use <strong className="font-medium">Confirm</strong> only for projects your school is selecting. Students who remain provisional are waiting for your internal selection and should contact you with questions. NJSRS will use the selected list for the 15-project school limit.</Alert>
           {counts.total > SCHOOL_PROJECT_LIMIT && (
             <Alert tone="warning">
               This school currently has {counts.total} student registrations. Determine the {SCHOOL_PROJECT_LIMIT} projects to keep by {chapter.registrationDeadline ?? "the registration deadline"}; if it remains over the limit, the first {SCHOOL_PROJECT_LIMIT} will be retained for fair planning.
@@ -130,10 +130,10 @@ export default async function SraDashboard({
           )}
           <div className="mb-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <span>
-              <strong className="font-medium">{counts.pending}</strong> pending
+              <strong className="font-medium">{counts.pending}</strong> provisional / awaiting selection
             </span>
             <span>
-              <strong className="font-medium">{counts.approved}</strong> approved
+              <strong className="font-medium">{counts.approved}</strong> selected
             </span>
             <span>
               <strong className="font-medium">{school?.payment_received ? "Paid" : "Unpaid"}</strong> school payment
@@ -197,7 +197,7 @@ export default async function SraDashboard({
                           ) : null}
                         </td>
                         <td className="px-3 py-3">
-                          <StatusBadge status={s.status} />
+                          <StatusBadge status={s.status === "pending" ? "provisional" : s.status} />
                         </td>
                         <td className="px-3 py-3 text-xs">
                           {documentStatuses[s.registration_id] ? `${documentStatuses[s.registration_id].submitted}/${documentStatuses[s.registration_id].required} required` : "—"}
@@ -205,7 +205,7 @@ export default async function SraDashboard({
                         </td>
                         <td className="space-x-2 space-y-1 px-3 py-3">
                           {s.status === "pending" && (
-                            <InlineAction action={sraSetStudentStatusAction} fields={{ ...base, status: "approved" }} label="Confirm" />
+                            <InlineAction action={sraSetStudentStatusAction} fields={{ ...base, status: "approved" }} label="Select for school" />
                           )}
                           {s.status !== "withdrawn" && s.status !== "rejected" && (
                             <InlineAction

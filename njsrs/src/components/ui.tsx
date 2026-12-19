@@ -117,6 +117,7 @@ export function Card({ title, children, actions }: { title?: ReactNode; children
 }
 
 const statusStyles: Record<string, string> = {
+  provisional: "bg-amber-100 text-amber-900",
   pending: "bg-amber-100 text-amber-900",
   approved: "bg-green-100 text-green-900",
   rejected: "bg-red-100 text-red-900",
