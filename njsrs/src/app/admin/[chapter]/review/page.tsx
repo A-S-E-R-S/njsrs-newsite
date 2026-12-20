@@ -6,6 +6,11 @@ import SoaReviewModal from "@/components/admin/SoaReviewModal";
 
 type Props = { params: Promise<{ chapter: string }>; searchParams: Promise<{ status?: string; q?: string }> };
 
+function formatUpdatedAt(value: string) {
+  const date = new Date(`${value.replace(" ", "T")}Z`);
+  return date.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " ET";
+}
+
 export default async function ReviewQueuePage({ params, searchParams }: Props) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
@@ -44,7 +49,7 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
         <div className="mt-5 space-y-3">
           {rows.length === 0 ? <p className="text-sm font-light">Nothing matches this filter.</p> : rows.map((row) => (
             <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-4">
-              <div><p className="font-medium">{row.name}</p><p className="text-sm font-light">{row.first_name} {row.last_name} · {row.email}</p></div>
+              <div><p className="font-medium">{row.name}</p><p className="text-sm font-light">{row.first_name} {row.last_name} · {row.email}</p><p className="mt-1 text-xs text-ink-soft">Last updated: {formatUpdatedAt(row.updated_at)}</p></div>
               <div className="flex items-center gap-3"><StatusBadge status={row.status === "pending" ? "needs review" : row.status} />{row.kind === "soa" ? <SoaReviewModal chapter={slug} id={row.registration_id} status={row.status} studentContribution={row.student_contribution} outsideAssistance={row.outside_assistance} aiDisclosure={row.ai_disclosure} mentorInvolved={row.mentor_involved} mentorContribution={row.mentor_contribution} safetyEthics={row.safety_ethics} reviewNotes={row.review_notes} /> : <Link href={`/admin/${slug}/documents#${row.id}`} className="text-sm font-medium text-brand underline">Open review</Link>}</div>
             </div>
           ))}
