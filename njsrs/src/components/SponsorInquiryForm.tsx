@@ -24,7 +24,8 @@ export default function SponsorInquiryForm({ chapter }: { chapter: string }) {
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Estimated gift or sponsorship level
-          <input name="amount" maxLength={80} placeholder="For example, $500 or Silver sponsor" className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 font-normal" />
+          <input name="amount" maxLength={80} className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 font-normal" />
+          <span className="mt-1 block text-xs font-light text-ink-soft">For example: $500 or Silver sponsor.</span>
         </label>
         <label className="block text-sm font-medium">
           Area of support

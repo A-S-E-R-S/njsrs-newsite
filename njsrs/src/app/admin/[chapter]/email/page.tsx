@@ -19,10 +19,10 @@ export default async function AdminEmailPage({ params }: { params: Promise<{ cha
           </Select>
         </Field>
         <Field label="Recipients" required hint="Use specific addresses only; this tool is for event operations, not bulk marketing.">
-          <Textarea name="recipients" rows={4} required placeholder="student@example.com\nsra@example.com" />
+          <Textarea name="recipients" rows={4} required />
         </Field>
         <Field label="Subject" required><Input name="subject" required maxLength={200} /></Field>
-        <Field label="Message" required><Textarea name="body" rows={12} required maxLength={10000} placeholder="Write your message..." /></Field>
+        <Field label="Message" required hint="Write the message exactly as recipients should receive it."><Textarea name="body" rows={12} required maxLength={10000} /></Field>
         <SubmitButton className={secondaryButtonClass} pendingText="Sending..." confirm="Send this email to every listed recipient now?">Confirm and send email</SubmitButton>
       </ActionForm>
     </Card>

@@ -117,7 +117,7 @@ export default function JudgeForm({
           </FormField>
           <div className="grid gap-5 sm:grid-cols-2">
             <FormField name="degreeDate" label="Year received (or expected)" required hint="For example: 2014">
-              <Input name="degreeDate" required maxLength={10} pattern="\d{4}(-\d{2}){0,2}" placeholder="YYYY" />
+              <Input name="degreeDate" required maxLength={10} pattern="\d{4}(-\d{2}){0,2}" />
             </FormField>
             <FormField name="discipline" label="Discipline" required>
               <Input name="discipline" required maxLength={200} />
@@ -130,8 +130,8 @@ export default function JudgeForm({
       title: "Area of expertise",
       fields: ["expertise"],
       body: (
-        <FormField name="expertise" label="Primary area of expertise" required>
-          <Textarea name="expertise" rows={5} required maxLength={2000} placeholder="Describe your area of expertise..." />
+        <FormField name="expertise" label="Primary area of expertise" required hint="Describe the scientific fields or methods you can evaluate.">
+          <Textarea name="expertise" rows={5} required maxLength={2000} />
         </FormField>
       ),
     },

@@ -31,7 +31,7 @@ export default async function ChapterSettingsPage({ params }: Props) {
           <Field label="Announcement" hint="Optional banner, such as Registration closes March 1."><Textarea name="announcement" rows={2} defaultValue={c.announcement} /></Field>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Event date"><Input name="eventDate" type="date" defaultValue={c.eventDate ?? EVENT_DEFAULT_ISO.fair} /></Field>
-            <Field label="Event time / format"><Input name="eventDetails" defaultValue={c.eventDetails} placeholder="8:30 AM - 5:30 PM, in person" /></Field>
+            <Field label="Event time / format" hint="For example: 8:30 AM–5:30 PM, in person."><Input name="eventDetails" defaultValue={c.eventDetails} /></Field>
             <Field label="Registration opens"><Input name="registrationOpenDate" type="date" defaultValue={c.registrationOpenDate ?? EVENT_DEFAULT_ISO.registrationOpen} /></Field>
             <Field label="Registration deadline"><Input name="registrationDeadline" type="date" defaultValue={c.registrationDeadline ?? EVENT_DEFAULT_ISO.registration} /></Field>
             <Field label="Preliminary judging starts"><Input name="preliminaryJudgingStart" type="date" defaultValue={c.preliminaryJudgingStart ?? ""} /></Field>
@@ -40,10 +40,10 @@ export default async function ChapterSettingsPage({ params }: Props) {
             <Field label="Internal school review deadline"><Input name="internalReviewDeadline" type="date" defaultValue={c.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview} /></Field>
             <Field label="Fair participant selection"><Input name="finalistSelectionDate" type="date" defaultValue={c.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection} /></Field>
             <Field label="Finalist Google Slides deadline" hint="Shown to selected students; editable before and after selection."><Input name="presentationDeadline" type="date" defaultValue={c.presentationDeadline ?? c.eventDate ?? EVENT_DEFAULT_ISO.fair} /></Field>
-            <Field label="Student entry fee"><Input name="studentFee" defaultValue={c.studentFee} placeholder="$30 per student" /></Field>
+            <Field label="Student entry fee" hint="For example: $30 per student. Leave blank if free."><Input name="studentFee" defaultValue={c.studentFee} /></Field>
           </div>
           <Field label="Venue"><Input name="venue" defaultValue={c.venue ?? ""} /></Field>
-          <Field label="Event-day schedule" hint="One per line: time | title | description"><Textarea name="eventSchedule" rows={8} defaultValue={c.eventSchedule ? (() => { try { return (JSON.parse(c.eventSchedule) as { time: string; title: string; description: string }[]).map((item) => `${item.time} | ${item.title} | ${item.description}`).join("\n"); } catch { return ""; } })() : ""} placeholder="8:30–11:00 AM | Category judging | Oral presentations in assigned categories." /></Field>
+          <Field label="Event-day schedule" hint="One per line: time | title | description. Example: 8:30–11:00 AM | Category judging | Oral presentations."><Textarea name="eventSchedule" rows={8} defaultValue={c.eventSchedule ? (() => { try { return (JSON.parse(c.eventSchedule) as { time: string; title: string; description: string }[]).map((item) => `${item.time} | ${item.title} | ${item.description}`).join("\n"); } catch { return ""; } })() : ""} /></Field>
           <Field label="Special awards"><Textarea name="specialAwards" rows={3} defaultValue={c.specialAwards ?? ""} /></Field>
           <SubmitButton confirm="Save these event dates and deadlines? Existing public timelines and registration rules will update immediately.">Save dates and event settings</SubmitButton>
         </ActionForm>

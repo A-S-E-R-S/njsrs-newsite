@@ -95,8 +95,8 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                           </Field>
                         ))}
                       </div>
-                      <Field label="Feedback for the student">
-                        <Textarea name="comments" rows={4} defaultValue={assignment.comments ?? ""} maxLength={5000} placeholder="Strengths, limitations, and a useful next question..." disabled={!canScore} />
+                      <Field label="Feedback for the student" hint="Note strengths, limitations, and one useful next question.">
+                        <Textarea name="comments" rows={4} defaultValue={assignment.comments ?? ""} maxLength={5000} disabled={!canScore} />
                       </Field>
                       <Field label="Your rank recommendation" hint="Admins use this as a secondary tie-break signal.">
                         <Select name="rankChoice" defaultValue={assignment.rank_choice?.toString() ?? ""} disabled={!canScore}>

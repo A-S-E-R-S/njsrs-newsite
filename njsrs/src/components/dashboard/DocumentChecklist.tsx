@@ -1,6 +1,6 @@
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
-import { Alert, Card } from "@/components/ui";
+import { Alert, Card, buttonClass, Field } from "@/components/ui";
 import { uploadDocumentAction } from "@/app/actions/documents";
 import { documentStatus, formatBytes, type DocumentRequirement, type DocumentRow } from "@/lib/documents";
 import DocumentPreview from "@/components/documents/DocumentPreview";
@@ -41,15 +41,13 @@ export default function DocumentChecklist({
                 <ActionForm action={uploadDocumentAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
                   <input type="hidden" name="chapter" value={chapterSlug} />
                   <input type="hidden" name="requirementId" value={requirement.id} />
-                  {requirement.input_type === "link" ? <label className="min-w-0 flex-1 text-sm font-medium">Google Slides link
-                    <input name="sourceUrl" type="url" placeholder="https://docs.google.com/presentation/..." required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" />
-                  </label> : <label className="min-w-0 flex-1 text-sm font-medium">Choose file
+                  {requirement.input_type === "link" ? <Field label="Google Slides link" hint="Use a view-only link: Anyone with the link can view.">
+                    <input name="sourceUrl" type="url" required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" />
+                  </Field> : <label className="min-w-0 flex-1 text-sm font-medium">Choose file
                     <input name="file" type="file" multiple={requirement.max_files > 1} accept={accept} required={!!requirement.required && !document} className="mt-2 block w-full text-sm file:mr-3 file:border-0 file:bg-brand file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-brand-dark" />
                   </label>}
-                  {document && <label className="min-w-0 flex-1 text-sm font-medium">What I changed
-                    <textarea name="studentComment" rows={2} required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" placeholder="Explain what you fixed." />
-                  </label>}
-                  <SubmitButton className="px-4 py-2" pendingText="Uploading...">Upload</SubmitButton>
+                  {document && <Field label="What I changed" hint="Briefly explain what you fixed for this resubmission."><textarea name="studentComment" rows={2} required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" /></Field>}
+                  <SubmitButton className={`${buttonClass} px-4 py-2`} pendingText="Uploading...">Upload</SubmitButton>
                 </ActionForm>
               )}
             </div>

@@ -159,7 +159,7 @@ export default async function SraDashboard({
             <p className="mt-1 text-xs font-light">Collect payment from your students and mark the school paid as one school-level record. If a student does not pay, remove that student before the deadline.</p>
             <ActionForm action={sraSetSchoolPaymentAction} className="mt-3 flex flex-wrap items-end gap-3">
               <input type="hidden" name="chapter" value={chapter.slug} /><input type="hidden" name="schoolId" value={reg.school_id ?? ""} /><input type="hidden" name="paid" value="1" />
-              <Field label="Payment note"><Input name="paymentNotes" placeholder="Check number or date" maxLength={500} /></Field>
+              <Field label="Payment note" hint="Optional: record a check number, date, or other internal reference."><Input name="paymentNotes" maxLength={500} /></Field>
               <SubmitButton className={smallButtonClass}>Mark school paid</SubmitButton>
             </ActionForm>
           </div>

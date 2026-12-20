@@ -329,7 +329,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
         <ActionForm action={updateAdminNotesAction} className="space-y-3">
           <input type="hidden" name="chapter" value={slug} />
           <input type="hidden" name="id" value={r.id} />
-          <Textarea name="notes" rows={4} defaultValue={r.admin_notes} maxLength={5000} placeholder={`Only ${chapter.shortName} admins can see these.`} />
+          <label className="block text-sm font-medium">Private admin notes<span className="mt-1 block text-xs font-light text-ink-soft">Only {chapter.shortName} administrators can see these notes.</span><Textarea name="notes" rows={4} defaultValue={r.admin_notes} maxLength={5000} /></label>
           <SubmitButton className={smallButtonClass}>Save notes</SubmitButton>
         </ActionForm>
       </Card>
