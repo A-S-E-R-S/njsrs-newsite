@@ -8,6 +8,7 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
   const padRef = useRef<SignaturePad | null>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
   const lastWidthRef = useRef(0);
+  const lastSvgRef = useRef("");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -25,7 +26,10 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
 
     const syncHiddenInput = () => {
       if (!hiddenRef.current) return;
-      hiddenRef.current.value = pad.isEmpty() ? "" : pad.toSVG();
+      if (!pad.isEmpty()) lastSvgRef.current = pad.toSVG();
+      // A browser can report the canvas as empty for one frame when a pointer
+      // is released outside it. Preserve the last real signature in that case.
+      if (lastSvgRef.current) hiddenRef.current.value = lastSvgRef.current;
     };
 
     const resizeCanvas = () => {
@@ -48,10 +52,18 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
     resizeCanvas();
     pad.addEventListener("endStroke", syncHiddenInput);
     window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("pointerup", syncHiddenInput);
+    window.addEventListener("pointercancel", syncHiddenInput);
+    window.addEventListener("mouseup", syncHiddenInput);
+    window.addEventListener("touchend", syncHiddenInput);
 
     return () => {
       window.removeEventListener("resize", resizeCanvas);
       pad.removeEventListener("endStroke", syncHiddenInput);
+      window.removeEventListener("pointerup", syncHiddenInput);
+      window.removeEventListener("pointercancel", syncHiddenInput);
+      window.removeEventListener("mouseup", syncHiddenInput);
+      window.removeEventListener("touchend", syncHiddenInput);
       pad.off();
       padRef.current = null;
     };
@@ -59,6 +71,7 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
 
   function clear() {
     padRef.current?.clear();
+    lastSvgRef.current = "";
     if (hiddenRef.current) hiddenRef.current.value = "";
   }
 
