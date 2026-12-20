@@ -102,6 +102,8 @@ export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData)
   const chapter = await getChapter(chapterSlug);
   if (!chapter) return { error: "Event not found." };
   const photoOptOut = bool(fd, "photoOptOut");
+  const pendingRequest = await first<{ id: string }>("SELECT id FROM signature_requests WHERE registration_id = ? AND purpose = 'photo_release' AND signer_role = 'parent' AND status = 'pending'", loaded.registration.id);
+  if (pendingRequest && !bool(fd, "changePhotoChoice")) return { error: "A parent/guardian signature request is already pending. Choose ‘Change choice or resend request’ before sending another one." };
   await run("UPDATE registrations SET photo_release_parent_name = ?, photo_release_parent_email = ?, photo_release_opt_out_requested = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", parentName, parentEmail, photoOptOut ? 1 : 0, loaded.registration.id);
   const token = await createRequest(loaded.registration.id, chapterSlug, "photo_release", "parent", parentName, parentEmail);
   await run("UPDATE signature_requests SET photo_opt_out = ? WHERE token_hash = ?", photoOptOut ? 1 : 0, await hashSignatureToken(token));
