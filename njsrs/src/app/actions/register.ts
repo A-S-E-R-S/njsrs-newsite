@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { all, batch, env, first, newId, run, stmt } from "@/lib/db";
 import { hashPassword } from "@/lib/crypto";
-import { appUrl, newStudentForSraEmail, partnerInviteEmail, sendEmail } from "@/lib/email";
+import { appUrl, newStudentForSraEmail, partnerInviteEmail, sendEmail, studentRegistrationStartedEmail } from "@/lib/email";
 import {
   clientIp,
   createSession,
@@ -381,6 +381,7 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
     plan.kind === "new" ? `${plan.firstName} ${plan.lastName}` : `${plan.user.firstName} ${plan.user.lastName}`;
   const partnerName = isTeam ? `${str(fd, "partnerFirstName", 80)} ${str(fd, "partnerLastName", 80)}` : "";
   return finish(plan, statements, chapter, async () => {
+    await sendEmail(studentRegistrationStartedEmail(plan.kind === "new" ? plan.email : plan.user.email, plan.kind === "new" ? plan.firstName : plan.user.firstName, chapter.shortName, `${await appUrl()}/dashboard/${chapter.slug}`, chapter.email ?? undefined));
     if (partner) await invitePartner(partner.id, inviter, chapter, title);
     await notifySras(schoolId, partnerName ? `${inviter} and ${partnerName}` : inviter, chapter);
   });

@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { JUDGING_CRITERIA } from "@/lib/judging";
 import { finalizeAutomaticWinnersIfReady } from "@/lib/awards";
 import { isDatePastInEastern } from "@/lib/chapters";
-import { type ActionState, str, text } from "@/lib/form";
+import { type ActionState, bool, str, text } from "@/lib/form";
 
 export async function createJudgingRoundAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const chapter = str(fd, "chapter");
@@ -94,8 +94,10 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
   const user = await getCurrentUser();
   if (!user?.emailVerified) return { error: "Please log in and verify your email first." };
   const assignmentId = str(fd, "assignmentId");
-  const assignment = await first<{ id: string; chapter_slug: string; format: string; preliminary_end: string | null; scoring_status: string | null; judge_attendance_status: string | null }>(
-    `SELECT a.id, j.chapter_slug, j.format, c.preliminary_judging_end AS preliminary_end, pa.scoring_status, jec.attendance_status AS judge_attendance_status FROM judge_assignments a JOIN judging_rounds j ON j.id = a.round_id JOIN chapters c ON c.slug = j.chapter_slug
+  const assignment = await first<{ id: string; project_id: string; chapter_slug: string; format: string; preliminary_end: string | null; scoring_status: string | null; judge_attendance_status: string | null; soa_completed_at: string | null }>(
+    `SELECT a.id, a.project_id, j.chapter_slug, j.format, c.preliminary_judging_end AS preliminary_end, pa.scoring_status, jec.attendance_status AS judge_attendance_status,
+            (SELECT sr.soa_completed_at FROM registrations sr WHERE sr.project_id = a.project_id AND sr.role = 'student' LIMIT 1) AS soa_completed_at
+     FROM judge_assignments a JOIN judging_rounds j ON j.id = a.round_id JOIN chapters c ON c.slug = j.chapter_slug
      JOIN registrations r ON r.id = a.judge_registration_id
      LEFT JOIN proctor_assignments pa ON pa.round_id = a.round_id AND pa.room = a.room AND pa.active = 1
      LEFT JOIN event_checkins jec ON jec.registration_id = r.id AND jec.chapter_slug = j.chapter_slug
@@ -106,6 +108,8 @@ export async function submitJudgeScoreAction(_prev: ActionState, fd: FormData): 
     assignmentId, user.id
   );
   if (!assignment) return { error: "That judging assignment is not available." };
+  if (!bool(fd, "soaReviewed")) return { error: "Review the non-identifying SOA summary and consider student independence before saving a score." };
+  if (!assignment.soa_completed_at) return { error: "This project does not have a completed SOA yet. Ask the event team to resolve it before scoring." };
   if (assignment.format === "preliminary" && isDatePastInEastern(assignment.preliminary_end)) return { error: "The preliminary review deadline has passed." };
   if (assignment.format !== "preliminary" && assignment.scoring_status !== "open") return { error: assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : "Scoring is not open for this room yet, or the proctor has already ended the scoring period." };
   const scores: Record<string, number> = {};

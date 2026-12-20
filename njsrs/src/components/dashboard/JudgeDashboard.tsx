@@ -1,7 +1,7 @@
 import type { Chapter } from "@/lib/chapters";
 import { formatDate } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
-import { JUDGING_CRITERIA, listJudgeAssignments, listJudgeProjectDocuments, listJudgeTieBreaks, scoreMap } from "@/lib/judging";
+import { getJudgeSoaSummary, JUDGING_CRITERIA, listJudgeAssignments, listJudgeProjectDocuments, listJudgeTieBreaks, scoreMap } from "@/lib/judging";
 import { listSpecialAwardsForJudge } from "@/lib/awards";
 import type { JudgeData, RegistrationRow } from "@/lib/registrations";
 import { submitJudgeScoreAction, submitTieBreakVoteAction } from "@/app/actions/judging";
@@ -18,6 +18,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
   const assignments = reg.status === "approved" ? await listJudgeAssignments(reg.user_id, chapter.slug) : [];
   const preliminary = await Promise.all(assignments.filter((a) => a.format === "preliminary").map(async (a) => [a.id, await listJudgeProjectDocuments(reg.user_id, a.project_id)] as const));
   const preliminaryDocs = new Map(preliminary);
+  const soaSummaries = new Map(await Promise.all(assignments.map(async (assignment) => [assignment.id, await getJudgeSoaSummary(reg.user_id, chapter.slug, assignment.project_id)] as const)));
   const tieBreaks = reg.status === "approved" ? await listJudgeTieBreaks(reg.user_id, chapter.slug) : [];
   const specialAwards = reg.status === "approved" ? await listSpecialAwardsForJudge(reg.user_id, chapter.slug) : [];
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
@@ -69,7 +70,8 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
               {assignments.map((assignment) => {
                 const scores = scoreMap(assignment.score_json);
                 const isPreliminary = assignment.format === "preliminary";
-                const canScore = isPreliminary || (assignment.scoring_status === "open" && assignment.judge_attendance_status !== "absent" && assignment.student_attendance_status !== "absent");
+                const soaSummary = soaSummaries.get(assignment.id);
+                const canScore = Boolean(soaSummary?.completed_at) && (isPreliminary || (assignment.scoring_status === "open" && assignment.judge_attendance_status !== "absent" && assignment.student_attendance_status !== "absent"));
                 return (
                   <div key={assignment.id} className="border-2 border-brand-pale p-5">
                     <div className="flex flex-wrap justify-between gap-3">
@@ -77,14 +79,17 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                         <p className="font-condensed text-lg uppercase text-brand">{assignment.round_name} · {assignment.format}</p>
                         <h3 className="mt-1 text-xl font-bold">{assignment.project_code ?? "Project"}: {assignment.project_title}</h3>
                         <p className="mt-1 text-sm font-light">{assignment.project_category}{assignment.room ? ` · ${assignment.room}` : ""}{assignment.session_label ? ` · ${assignment.session_label}` : ""}</p>
+                        {soaSummaries.get(assignment.id) && <details className="mt-3 border-2 border-brand-pale bg-strip p-3 text-sm"><summary className="cursor-pointer font-medium text-brand">Review non-identifying SOA summary</summary><div className="mt-3 space-y-3"><p className="text-xs font-light text-ink-soft">This summary contains no names, emails, signatures, or other identifying information. Use it to understand independence, assistance, and safety oversight.</p><div><p className="font-medium">Student contribution</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.student_contribution || "Not provided"}</p></div><div><p className="font-medium">Outside assistance</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.outside_assistance || "Not provided"}</p></div>{soaSummaries.get(assignment.id)?.mentor_involved ? <div><p className="font-medium">Mentor contribution</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.mentor_contribution || "Not provided"}</p></div> : <p className="font-light">No separate mentor reported; the SRA covers that assurance role.</p>}<div><p className="font-medium">AI or generative-tool use</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.ai_disclosure || "Not provided"}</p></div><div><p className="font-medium">Safety and ethical requirements</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.safety_ethics || "Not provided"}</p></div><p className="border-t border-brand-pale pt-2 text-xs font-medium text-ink-soft">SOA status: {soaSummaries.get(assignment.id)?.completed_at ? "Completed" : "In progress"}</p></div></details>}
                         {isPreliminary ? <div className="mt-3 space-y-1"><p className="text-sm font-medium">Review documents</p>{(preliminaryDocs.get(assignment.id) ?? []).map((doc) => <div key={doc.id} className="text-sm"><span>{doc.name} · {doc.status}</span><DocumentPreview id={doc.id} name={doc.original_name} contentType={doc.content_type} /></div>)}</div> : <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>}
                       </div>
                       {assignment.submitted_at && <span className="text-sm font-medium text-green-700">Submitted</span>}
                     </div>
                     <p className="mt-4 whitespace-pre-line text-sm font-light leading-relaxed">{assignment.project_description}</p>
-                    {!isPreliminary && !canScore && <Alert tone={assignment.judge_attendance_status === "absent" ? "error" : assignment.student_attendance_status === "absent" ? "warning" : assignment.scoring_status === "closed" ? "error" : "info"}>{assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : assignment.student_attendance_status === "absent" ? "This student is marked absent and cannot be scored." : assignment.scoring_status === "closed" ? "The proctor ended scoring for this room. No further scores can be submitted." : "Scoring is not open yet. Wait for the proctor to complete attendance and open the scoring period."}</Alert>}
+                    {(!soaSummary || !soaSummary.completed_at) && <Alert tone="error">The non-identifying SOA summary is required before scoring. The event team must resolve a missing or incomplete SOA.</Alert>}
+                    {!isPreliminary && soaSummary && !canScore && <Alert tone={assignment.judge_attendance_status === "absent" ? "error" : assignment.student_attendance_status === "absent" ? "warning" : assignment.scoring_status === "closed" ? "error" : "info"}>{assignment.judge_attendance_status === "absent" ? "You are marked absent for this round and cannot score." : assignment.student_attendance_status === "absent" ? "This student is marked absent and cannot be scored." : assignment.scoring_status === "closed" ? "The proctor ended scoring for this room. No further scores can be submitted." : "Scoring is not open yet. Wait for the proctor to complete attendance and open the scoring period."}</Alert>}
                     <ActionForm action={submitJudgeScoreAction} className="mt-5 space-y-4">
                       <input type="hidden" name="assignmentId" value={assignment.id} />
+                      <label className="flex items-start gap-3 border-2 border-brand-pale bg-strip px-3 py-3 text-sm"><input type="checkbox" name="soaReviewed" required disabled={!canScore} className="mt-0.5 h-4 w-4 accent-brand" />I reviewed the non-identifying SOA summary and considered the student&apos;s independence when applying the judging rubric.</label>
                       <div className="grid gap-4 sm:grid-cols-2">
                         {JUDGING_CRITERIA.map(([key, label, points]) => (
                           <Field key={key} label={`${label} (1–5 rating; ${points} weighted points)`} required>

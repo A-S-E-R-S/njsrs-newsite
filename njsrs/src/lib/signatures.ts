@@ -13,6 +13,8 @@ export type SignatureRequest = {
   expires_at: string;
 };
 
+export const TECHNICAL_ASSURANCE_TEXT = "I certify, to the best of my knowledge, that this project represents the student's work and that the work was conducted safely and ethically. Any required IRB, IACUC, biosafety, or other institutional approvals were obtained or the project did not require them.";
+
 export async function hashSignatureToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");

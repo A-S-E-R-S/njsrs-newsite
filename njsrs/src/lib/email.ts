@@ -193,6 +193,26 @@ export function newStudentForSraEmail(
   };
 }
 
+export function studentRegistrationStartedEmail(to: string, firstName: string, chapterName: string, dashboardUrl: string, replyTo?: string): Message {
+  return {
+    to,
+    replyTo,
+    subject: `${chapterName} student registration started`,
+    text: `Hi ${firstName},\n\nYour student registration for ${chapterName} was received and is currently provisional. Your SRA must select the project for your school's list, and your portal will guide you through the SOA, required documents, and adult signatures.\n\nStart here:\n${dashboardUrl}\n\nRegistration is not a guaranteed place at the fair; preliminary judging determines fair participants.`,
+  };
+}
+
+export function soaProgressEmail(to: string, firstName: string, chapterName: string, completed: boolean, signedRole: string, dashboardUrl: string, replyTo?: string): Message {
+  return {
+    to,
+    replyTo,
+    subject: `${chapterName} SOA ${completed ? "completed" : "signature update"}`,
+    text: completed
+      ? `Hi ${firstName},\n\nAll required electronic signatures for your Statement of Outside Assistance (SOA) have been recorded for ${chapterName}. Review the completed status and remaining requirements on your dashboard:\n${dashboardUrl}`
+      : `Hi ${firstName},\n\nYour ${signedRole} has completed their electronic SOA signature for ${chapterName}. The remaining signatures and requirements are shown on your dashboard:\n${dashboardUrl}`,
+  };
+}
+
 export function documentReviewEmail(
   to: string,
   firstName: string,

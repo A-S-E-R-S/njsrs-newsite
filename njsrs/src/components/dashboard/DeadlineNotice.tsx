@@ -25,7 +25,7 @@ export default function DeadlineNotice({ deadlines }: { deadlines: Deadline[] })
       ) : (
         <p className="mt-1 text-sm font-medium">No deadline is due within the next 30 days.</p>
       )}
-      <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+      <div className="mt-4 grid gap-2 text-sm">
         {deadlines.map((deadline) => (
           <div key={deadline.label} className="flex justify-between gap-4 border-t border-brand-pale pt-2">
             <span>{deadline.label}</span>

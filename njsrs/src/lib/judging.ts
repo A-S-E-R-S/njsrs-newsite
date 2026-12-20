@@ -102,6 +102,42 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
 
 export type JudgeDocument = { id: string; name: string; status: string; original_name: string; content_type: string };
 
+export type JudgeSoaSummary = {
+  student_contribution: string | null;
+  outside_assistance: string | null;
+  ai_disclosure: string | null;
+  mentor_involved: number;
+  mentor_contribution: string | null;
+  safety_ethics: string | null;
+  completed_at: string | null;
+};
+
+/** Returns only non-identifying SOA content for a judge assigned to the project. */
+export async function getJudgeSoaSummary(userId: string, chapterSlug: string, projectId: string): Promise<JudgeSoaSummary | null> {
+  return first<JudgeSoaSummary>(
+    `SELECT r.soa_student_contribution AS student_contribution,
+            r.soa_outside_assistance AS outside_assistance,
+            r.soa_ai_disclosure AS ai_disclosure,
+            COALESCE(r.soa_mentor_involved, 0) AS mentor_involved,
+            r.soa_mentor_contribution AS mentor_contribution,
+            r.soa_safety_ethics AS safety_ethics,
+            r.soa_completed_at AS completed_at
+     FROM registrations r
+     WHERE r.chapter_slug = ? AND r.project_id = ? AND r.role = 'student'
+       AND EXISTS (
+         SELECT 1 FROM judge_assignments ja
+         JOIN registrations jr ON jr.id = ja.judge_registration_id
+         JOIN judging_rounds j ON j.id = ja.round_id
+         WHERE ja.project_id = r.project_id AND jr.user_id = ? AND jr.role = 'judge'
+           AND jr.status = 'approved' AND j.active = 1
+       )
+     LIMIT 1`,
+    chapterSlug,
+    projectId,
+    userId
+  );
+}
+
 /** Documents visible to a judge only when they are assigned to that project. */
 export async function listJudgeProjectDocuments(userId: string, projectId: string): Promise<JudgeDocument[]> {
   return all<JudgeDocument>(

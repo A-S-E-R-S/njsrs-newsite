@@ -144,6 +144,11 @@ export default async function RegistrationDetailPage({ params }: Props) {
               })}
             </div>
             <p className="mt-2 text-xs font-light">Signing timestamps are stored in the audit record. The photo-release waiver is tracked separately when requested.</p>
+            <div className="mt-4 grid gap-3 border-t border-brand-pale pt-4 text-sm">
+              <p><strong>Student contribution:</strong> {pre(r.soa_student_contribution ?? undefined) ?? "Not submitted"}</p>
+              <p><strong>Safety and ethical requirements:</strong> {pre(r.soa_safety_ethics ?? undefined) ?? "Not submitted"}</p>
+              {r.soa_mentor_involved ? <p><strong>Mentor contribution:</strong> {pre(r.soa_mentor_contribution ?? undefined) ?? "Not submitted"}</p> : <p><strong>Mentor:</strong> Covered by SRA</p>}
+            </div>
           </div>
         </Card>
         {project && (

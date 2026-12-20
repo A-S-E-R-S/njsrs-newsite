@@ -78,6 +78,9 @@ export type AdminListRow = {
   school_payment_received: number;
   soa_completed_at: string | null;
   soa_mentor_involved?: number;
+  soa_student_contribution?: string | null;
+  soa_mentor_contribution?: string | null;
+  soa_safety_ethics?: string | null;
   admin_notes: string;
   created_at: string;
   first_name: string;
@@ -125,7 +128,7 @@ export async function listRegistrations(slug: string, role: Role, f: ListFilters
     params.push(like, like, like, like, like);
   }
   return all<AdminListRow>(
-    `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, COALESCE(s.payment_received, 0) AS school_payment_received, r.soa_completed_at, r.soa_mentor_involved, r.admin_notes, r.created_at,
+    `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, COALESCE(s.payment_received, 0) AS school_payment_received, r.soa_completed_at, r.soa_mentor_involved, r.soa_student_contribution, r.soa_mentor_contribution, r.soa_safety_ethics, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
             r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,

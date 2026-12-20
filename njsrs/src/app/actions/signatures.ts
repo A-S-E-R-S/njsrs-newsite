@@ -2,12 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { audit, first, newId, run } from "@/lib/db";
-import { appUrl, sendEmail, signatureRequestEmail } from "@/lib/email";
+import { appUrl, sendEmail, signatureRequestEmail, soaProgressEmail } from "@/lib/email";
 import { getCurrentUser } from "@/lib/auth";
 import { getChapter } from "@/lib/chapters";
 import { getUserRegistrationInChapter } from "@/lib/registrations";
 import { type ActionState, bool, isEmail, str, text } from "@/lib/form";
-import { getSignatureRequestByToken, hashSignatureToken, newSignatureToken, saveSignatureArtifact } from "@/lib/signatures";
+import { getSignatureRequestByToken, hashSignatureToken, newSignatureToken, saveSignatureArtifact, TECHNICAL_ASSURANCE_TEXT } from "@/lib/signatures";
 
 const EXPIRY_DAYS = 7;
 
@@ -44,6 +44,8 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   const mentorInvolved = bool(fd, "mentorInvolved");
   const mentorName = str(fd, "mentorName", 160);
   const mentorEmail = str(fd, "mentorEmail", 254).toLowerCase();
+  const mentorContribution = text(fd, "mentorContribution", 5000);
+  const safetyEthics = text(fd, "safetyEthics", 5000);
   const errors: Record<string, string> = {};
   if (!studentSignature) errors.studentSignature = "Type your full legal name to sign.";
   if (!studentSignatureSvg.startsWith("<svg")) errors.signatureSvg = "Draw your signature in the signature box.";
@@ -53,6 +55,8 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   if (!teacherName) errors.teacherName = "Teacher name is required.";
   if (!isEmail(teacherEmail)) errors.teacherEmail = "Enter a valid teacher email.";
   if (mentorInvolved && (!mentorName || !isEmail(mentorEmail))) errors.mentorEmail = "Enter the mentor's name and valid email when a mentor was involved.";
+  if (mentorInvolved && !mentorContribution) errors.mentorContribution = "Describe the mentor's contribution, or write N/A if none.";
+  if (!safetyEthics) errors.safetyEthics = "Describe how safety and ethical requirements were handled, or write N/A if none were required.";
   if (!text(fd, "studentContribution", 5000)) errors.studentContribution = "Describe your contribution.";
   if (!text(fd, "outsideAssistance", 5000)) errors.outsideAssistance = "Describe assistance, or write N/A.";
   if (!text(fd, "aiDisclosure", 3000)) errors.aiDisclosure = "Describe AI or generative-tool use, or write N/A.";
@@ -62,7 +66,7 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
     // student previously selected the checkbox and later changed their answer.
     await run("DELETE FROM signature_requests WHERE registration_id = ? AND purpose = 'soa' AND signer_role = 'mentor'", registration.id);
   }
-  await run(`UPDATE registrations SET soa_student_signature = ?, soa_student_contribution = ?, soa_outside_assistance = ?, soa_ai_disclosure = ?, soa_parent_name = ?, soa_parent_email = ?, soa_teacher_name = ?, soa_teacher_email = ?, soa_mentor_involved = ?, soa_mentor_name = ?, soa_mentor_email = ?, soa_completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, studentSignature, text(fd, "studentContribution", 5000), text(fd, "outsideAssistance", 5000), text(fd, "aiDisclosure", 3000), parentName, parentEmail, teacherName, teacherEmail, mentorInvolved ? 1 : 0, mentorInvolved ? mentorName : null, mentorInvolved ? mentorEmail : null, registration.id);
+  await run(`UPDATE registrations SET soa_student_signature = ?, soa_student_contribution = ?, soa_outside_assistance = ?, soa_ai_disclosure = ?, soa_parent_name = ?, soa_parent_email = ?, soa_teacher_name = ?, soa_teacher_email = ?, soa_mentor_involved = ?, soa_mentor_name = ?, soa_mentor_email = ?, soa_mentor_contribution = ?, soa_safety_ethics = ?, soa_completed_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, studentSignature, text(fd, "studentContribution", 5000), text(fd, "outsideAssistance", 5000), text(fd, "aiDisclosure", 3000), parentName, parentEmail, teacherName, teacherEmail, mentorInvolved ? 1 : 0, mentorInvolved ? mentorName : null, mentorInvolved ? mentorEmail : null, mentorInvolved ? mentorContribution : null, safetyEthics, registration.id);
   try {
     await saveSignatureArtifact({ registrationId: registration.id, chapterSlug, purpose: "soa", signerRole: "student", signatureText: studentSignature, svg: studentSignatureSvg });
   } catch {
@@ -107,13 +111,17 @@ export async function signSignatureRequestAction(_prev: ActionState, fd: FormDat
   if (!request || request.status !== "pending" || Date.parse(request.expires_at) < Date.now()) return { error: "This signature link is invalid or expired. Ask the student to send a new request." };
   const signature = str(fd, "signature", 160);
   const signatureSvg = str(fd, "signatureSvg", 500_000);
-  if (!signature || !signatureSvg.startsWith("<svg") || !bool(fd, "consent")) return { error: "Draw your signature, type your full name, and confirm that you are signing electronically." };
+  const technicalSigner = request.signer_role === "teacher" || request.signer_role === "mentor";
+  if (!signature || !signatureSvg.startsWith("<svg") || !bool(fd, "consent") || (technicalSigner && !bool(fd, "assurance"))) return { error: technicalSigner ? "Draw your signature, type your full name, and confirm both the electronic signature and technical assurance." : "Draw your signature, type your full name, and confirm that you are signing electronically." };
   try {
     await saveSignatureArtifact({ registrationId: request.registration_id, chapterSlug: request.chapter_slug, purpose: request.purpose, signerRole: request.signer_role, signatureText: signature, svg: signatureSvg });
   } catch {
     return { error: "The signature could not be securely stored. Please try again." };
   }
-  const signed = await run("UPDATE signature_requests SET status = 'signed', signature_text = ?, consent_text = ?, signed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'", signature, "I agree that this typed name is my electronic signature.", request.id);
+  const consentText = technicalSigner
+    ? `I agree that this typed name is my electronic signature. Technical assurance confirmed: ${TECHNICAL_ASSURANCE_TEXT}`
+    : "I agree that this typed name is my electronic signature.";
+  const signed = await run("UPDATE signature_requests SET status = 'signed', signature_text = ?, consent_text = ?, signed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'", signature, consentText, request.id);
   if (!signed.success) return { error: "This signing link was already completed. Refresh the page to confirm the status." };
   if (request.purpose === "photo_release") {
     await run("UPDATE registrations SET photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
@@ -126,6 +134,8 @@ export async function signSignatureRequestAction(_prev: ActionState, fd: FormDat
   }
   const pending = await first<{ n: number }>("SELECT COUNT(*) AS n FROM signature_requests WHERE registration_id = ? AND purpose = 'soa' AND status = 'pending'", request.registration_id);
   if (request.purpose === "soa" && !pending?.n) await run("UPDATE registrations SET soa_completed_at = CURRENT_TIMESTAMP WHERE id = ?", request.registration_id);
+  const student = await first<{ email: string; first_name: string }>("SELECT u.email, u.first_name FROM users u JOIN registrations r ON r.user_id = u.id WHERE r.id = ?", request.registration_id);
+  if (student && request.purpose === "soa") await sendEmail(soaProgressEmail(student.email, student.first_name, request.chapter_slug, !pending?.n, request.signer_role, `${await appUrl()}/dashboard/${request.chapter_slug}`));
   await audit(null, request.chapter_slug, "signature.signed", request.registration_id, `${request.purpose}:${request.signer_role}`);
   redirect(`/sign/${encodeURIComponent(token)}?complete=1`);
 }
