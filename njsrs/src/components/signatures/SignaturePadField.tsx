@@ -41,22 +41,36 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
     padRef.current = pad;
 
     const beginStroke = () => { drawingRef.current = true; };
+    const syncSvg = () => setSvgValue(pad.isEmpty() ? "" : pad.toSVG());
     const endStroke = () => {
       drawingRef.current = false;
       // Serialize only after SignaturePad has committed its internal points.
       resizeCanvas();
-      setSvgValue(pad.isEmpty() ? "" : pad.toSVG());
+      syncSvg();
     };
+    // SignaturePad installs its release listener dynamically after pointerdown.
+    // Defer this fallback one task so its own handler commits the final points
+    // first, while still covering browsers that do not deliver endStroke as
+    // expected when the pointer is released inside the canvas.
+    const deferredReleaseSync = () => window.setTimeout(syncSvg, 0);
 
     const observer = new ResizeObserver(resizeCanvas);
     observer.observe(canvas);
     pad.addEventListener("beginStroke", beginStroke);
     pad.addEventListener("endStroke", endStroke);
+    window.addEventListener("pointerup", deferredReleaseSync);
+    window.addEventListener("pointercancel", deferredReleaseSync);
+    window.addEventListener("mouseup", deferredReleaseSync);
+    window.addEventListener("touchend", deferredReleaseSync);
 
     return () => {
       observer.disconnect();
       pad.removeEventListener("beginStroke", beginStroke);
       pad.removeEventListener("endStroke", endStroke);
+      window.removeEventListener("pointerup", deferredReleaseSync);
+      window.removeEventListener("pointercancel", deferredReleaseSync);
+      window.removeEventListener("mouseup", deferredReleaseSync);
+      window.removeEventListener("touchend", deferredReleaseSync);
       pad.off();
       padRef.current = null;
     };
