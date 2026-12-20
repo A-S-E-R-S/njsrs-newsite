@@ -8,6 +8,7 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
   const padRef = useRef<SignaturePad | null>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
   const strokesRef = useRef<ReturnType<SignaturePad["toData"]> | null>(null);
+  const svgRef = useRef("");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,7 +28,8 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
       const persist = () => {
         if (currentPad.isEmpty()) return;
         strokesRef.current = currentPad.toData();
-        if (hiddenRef.current) hiddenRef.current.value = currentPad.toSVG();
+        svgRef.current = currentPad.toSVG();
+        if (hiddenRef.current) hiddenRef.current.value = svgRef.current;
       };
       const restoreIfNeeded = () => {
         // Some browsers cancel an in-progress pointer stroke when the pointer
@@ -36,9 +38,11 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
         persist();
         window.setTimeout(() => {
           if (currentPad.isEmpty() && strokesRef.current?.length) currentPad.fromData(strokesRef.current);
+          if (hiddenRef.current && svgRef.current) hiddenRef.current.value = svgRef.current;
         }, 0);
       };
       currentPad.addEventListener("endStroke", persist);
+      currentPad.addEventListener("afterUpdateStroke", persist);
       canvas.addEventListener("pointerleave", restoreIfNeeded);
       canvas.addEventListener("mouseleave", restoreIfNeeded);
       canvas.addEventListener("pointerup", persist);
@@ -58,6 +62,7 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
   function clear() {
     padRef.current?.clear();
     strokesRef.current = null;
+    svgRef.current = "";
     if (hiddenRef.current) hiddenRef.current.value = "";
   }
 
