@@ -8,15 +8,12 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
   const padRef = useRef<SignaturePad | null>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
   const lastWidthRef = useRef(0);
-  const lastSvgRef = useRef("");
+  const drawingRef = useRef(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Keep one instance for the entire lifetime of this field. Recreating the
-    // pad during browser resize interrupts pointer capture and can clear the
-    // hidden SVG value or turn one continuous stroke into separate dots.
     const pad = new SignaturePad(canvas, {
       minWidth: 0.8,
       maxWidth: 2.2,
@@ -26,19 +23,17 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
 
     const syncHiddenInput = () => {
       if (!hiddenRef.current) return;
-      if (!pad.isEmpty()) lastSvgRef.current = pad.toSVG();
-      // A browser can report the canvas as empty for one frame when a pointer
-      // is released outside it. Preserve the last real signature in that case.
-      if (lastSvgRef.current) hiddenRef.current.value = lastSvgRef.current;
+      const svg = pad.isEmpty() ? "" : pad.toSVG();
+      hiddenRef.current.value = svg;
+      // This keeps browser-side form/validation integrations informed while
+      // the server action still reads the native hidden input value directly.
+      hiddenRef.current.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
     const resizeCanvas = () => {
       const width = canvas.offsetWidth;
-      // Mobile browser chrome can fire resize while the user is drawing. A
-      // height-only change must not reset the canvas mid-stroke.
-      if (width <= 0 || width === lastWidthRef.current) return;
+      if (width <= 0 || width === lastWidthRef.current || drawingRef.current) return;
       lastWidthRef.current = width;
-
       const ratio = Math.max(window.devicePixelRatio || 1, 1);
       const data = pad.toData();
       canvas.width = width * ratio;
@@ -49,21 +44,26 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
       syncHiddenInput();
     };
 
+    const beginStroke = () => { drawingRef.current = true; };
+    const endStroke = () => {
+      drawingRef.current = false;
+      // SignaturePad has finalized its internal point data at this event.
+      syncHiddenInput();
+      resizeCanvas();
+    };
+
     resizeCanvas();
-    pad.addEventListener("endStroke", syncHiddenInput);
-    window.addEventListener("resize", resizeCanvas);
-    window.addEventListener("pointerup", syncHiddenInput);
-    window.addEventListener("pointercancel", syncHiddenInput);
-    window.addEventListener("mouseup", syncHiddenInput);
-    window.addEventListener("touchend", syncHiddenInput);
+    const observer = new ResizeObserver(resizeCanvas);
+    observer.observe(canvas);
+    pad.addEventListener("beginStroke", beginStroke);
+    pad.addEventListener("afterUpdateStroke", syncHiddenInput);
+    pad.addEventListener("endStroke", endStroke);
 
     return () => {
-      window.removeEventListener("resize", resizeCanvas);
-      pad.removeEventListener("endStroke", syncHiddenInput);
-      window.removeEventListener("pointerup", syncHiddenInput);
-      window.removeEventListener("pointercancel", syncHiddenInput);
-      window.removeEventListener("mouseup", syncHiddenInput);
-      window.removeEventListener("touchend", syncHiddenInput);
+      observer.disconnect();
+      pad.removeEventListener("beginStroke", beginStroke);
+      pad.removeEventListener("afterUpdateStroke", syncHiddenInput);
+      pad.removeEventListener("endStroke", endStroke);
       pad.off();
       padRef.current = null;
     };
@@ -71,8 +71,10 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
 
   function clear() {
     padRef.current?.clear();
-    lastSvgRef.current = "";
-    if (hiddenRef.current) hiddenRef.current.value = "";
+    if (hiddenRef.current) {
+      hiddenRef.current.value = "";
+      hiddenRef.current.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   }
 
   return <div className="space-y-2">
