@@ -6,33 +6,12 @@ import SignaturePad from "signature_pad";
 export default function SignaturePadField({ name = "signatureSvg" }: { name?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePad | null>(null);
-  const lastWidthRef = useRef(0);
-  const drawingRef = useRef(false);
   const [svgValue, setSvgValue] = useState("");
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const resizeCanvas = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.width === lastWidthRef.current || drawingRef.current) return;
-      lastWidthRef.current = rect.width;
-
-      const ratio = Math.max(window.devicePixelRatio || 1, 1);
-      const data = padRef.current?.toData() ?? [];
-      canvas.width = Math.round(rect.width * ratio);
-      canvas.height = Math.round(180 * ratio);
-      canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-      if (padRef.current) {
-        padRef.current.clear();
-        if (data.length) padRef.current.fromData(data);
-      }
-    };
-
-    // Establish the backing canvas dimensions before SignaturePad is created.
-    resizeCanvas();
     const pad = new SignaturePad(canvas, {
       minWidth: 0.8,
       maxWidth: 2.2,
@@ -40,37 +19,35 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
     });
     padRef.current = pad;
 
-    const beginStroke = () => { drawingRef.current = true; };
-    const syncSvg = () => setSvgValue(pad.isEmpty() ? "" : pad.toSVG());
-    const endStroke = () => {
-      drawingRef.current = false;
-      // Serialize only after SignaturePad has committed its internal points.
-      resizeCanvas();
-      syncSvg();
-    };
-    // SignaturePad installs its release listener dynamically after pointerdown.
-    // Defer this fallback one task so its own handler commits the final points
-    // first, while still covering browsers that do not deliver endStroke as
-    // expected when the pointer is released inside the canvas.
-    const deferredReleaseSync = () => window.setTimeout(syncSvg, 0);
+    let lastWidth = 0;
+    const resizeCanvas = () => {
+      const width = canvas.getBoundingClientRect().width;
+      if (width <= 0 || width === lastWidth) return;
+      lastWidth = width;
 
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      // Copy the groups and points before clearing the canvas. Some versions
+      // of signature_pad reuse their internal data array during clear().
+      const data = pad.toData().map((group) => ({ ...group, points: [...group.points] }));
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(180 * ratio);
+      canvas.getContext("2d")?.setTransform(ratio, 0, 0, ratio, 0, 0);
+      pad.clear();
+      if (data.length) pad.fromData(data);
+    };
+
+    const syncSvg = () => setSvgValue(pad.toData().length ? pad.toSVG() : "");
+
+    // The pad exists before the first sizing pass so initial and later sizing
+    // use the same preservation path.
+    resizeCanvas();
     const observer = new ResizeObserver(resizeCanvas);
     observer.observe(canvas);
-    pad.addEventListener("beginStroke", beginStroke);
-    pad.addEventListener("endStroke", endStroke);
-    window.addEventListener("pointerup", deferredReleaseSync);
-    window.addEventListener("pointercancel", deferredReleaseSync);
-    window.addEventListener("mouseup", deferredReleaseSync);
-    window.addEventListener("touchend", deferredReleaseSync);
+    pad.addEventListener("endStroke", syncSvg);
 
     return () => {
       observer.disconnect();
-      pad.removeEventListener("beginStroke", beginStroke);
-      pad.removeEventListener("endStroke", endStroke);
-      window.removeEventListener("pointerup", deferredReleaseSync);
-      window.removeEventListener("pointercancel", deferredReleaseSync);
-      window.removeEventListener("mouseup", deferredReleaseSync);
-      window.removeEventListener("touchend", deferredReleaseSync);
+      pad.removeEventListener("endStroke", syncSvg);
       pad.off();
       padRef.current = null;
     };
