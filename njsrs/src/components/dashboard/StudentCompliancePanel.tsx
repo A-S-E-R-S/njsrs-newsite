@@ -14,7 +14,7 @@ function status(requests: SignatureRequest[], role: SignatureRequest["signer_rol
   return request?.status === "signed" ? `Signed · ${formatSignatureTimestamp(request.signed_at)}` : request ? "Awaiting signature" : "Not requested";
 }
 
-export default function StudentCompliancePanel({ chapter, requests, artifacts, mentorInvolved, parentName, parentEmail }: { chapter: string; requests: SignatureRequest[]; artifacts: { purpose: "soa" | "photo_release"; signer_role: "student" | "parent" | "teacher" | "mentor"; signed_at: string }[]; mentorInvolved: boolean; parentName?: string | null; parentEmail?: string | null }) {
+export default function StudentCompliancePanel({ chapter, requests, artifacts, mentorInvolved, soaReviewStatus, soaReviewNotes, parentName, parentEmail }: { chapter: string; requests: SignatureRequest[]; artifacts: { purpose: "soa" | "photo_release"; signer_role: "student" | "parent" | "teacher" | "mentor"; signed_at: string }[]; mentorInvolved: boolean; soaReviewStatus?: string | null; soaReviewNotes?: string | null; parentName?: string | null; parentEmail?: string | null }) {
   const [hasMentor, setHasMentor] = useState(mentorInvolved);
   const soa = requests.filter((request) => request.purpose === "soa");
   const photo = requests.filter((request) => request.purpose === "photo_release");
@@ -22,6 +22,7 @@ export default function StudentCompliancePanel({ chapter, requests, artifacts, m
   const photoArtifact = artifacts.find((artifact) => artifact.purpose === "photo_release");
   return <div className="space-y-6">
     <Card title="Electronic SOA signatures">
+      {soaReviewStatus === "needs_revision" && <Alert tone="warning">An administrator returned this SOA for changes.{soaReviewNotes ? ` Feedback: ${soaReviewNotes}` : " Review the feedback and resubmit the SOA below."}</Alert>}
       <Alert tone="info">Complete the SOA here. Parent/guardian and teacher/SRA signatures are required. A separate mentor is optional; if you do not have one, your SRA certifies the mentor portion too.</Alert>
       <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4"><p><strong>Student:</strong> {studentArtifact ? `Signed · ${formatSignatureTimestamp(studentArtifact.signed_at)}` : "Not signed"}</p><p><strong>Parent:</strong> {status(soa, "parent")}</p><p><strong>Teacher/SRA:</strong> {status(soa, "teacher")}</p><p><strong>Mentor:</strong> {mentorInvolved ? status(soa, "mentor") : "Covered by SRA"}</p></div>
       <ActionForm action={saveSoaAction} className="mt-6 space-y-5" resetOnSuccess><input type="hidden" name="chapter" value={chapter} />

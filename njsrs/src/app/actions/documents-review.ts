@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { adminForChapter } from "@/lib/admin";
 import { appUrl, sendEmail, documentReviewEmail } from "@/lib/email";
-import { first, run } from "@/lib/db";
+import { audit, first, run } from "@/lib/db";
 import { getSchoolSras } from "@/lib/registrations";
 import { type ActionState, str, text } from "@/lib/form";
 
@@ -36,4 +36,24 @@ export async function reviewDocumentAction(_prev: ActionState, fd: FormData): Pr
   revalidatePath(`/admin/${chapter}/documents`);
   revalidatePath(`/dashboard/${chapter}`);
   return { message: "Document review saved." };
+}
+
+export async function reviewSoaAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = chapter ? await adminForChapter(chapter) : null;
+  if (!ctx) return { error: "You don't have permission to review SOAs." };
+  const id = str(fd, "id");
+  const status = str(fd, "status");
+  const notes = text(fd, "reviewNotes", 3000);
+  if (!["under_review", "needs_revision", "accepted"].includes(status)) return { error: "Choose a valid SOA review status." };
+  if (status === "needs_revision" && !notes) return { error: "Add feedback before returning an SOA." };
+  const row = await first<{ id: string; user_id: string }>("SELECT id, user_id FROM registrations WHERE id = ? AND chapter_slug = ? AND role = 'student' AND soa_completed_at IS NOT NULL", id, chapter);
+  if (!row) return { error: "Completed SOA not found." };
+  await run("UPDATE registrations SET soa_review_status = ?, soa_review_notes = ?, soa_reviewed_by = ?, soa_reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?", status, notes, ctx.user.id, id);
+  const recipient = await first<{ email: string; first_name: string }>("SELECT email, first_name FROM users WHERE id = ?", row.user_id);
+  if (recipient) await sendEmail(documentReviewEmail(recipient.email, recipient.first_name, chapter, "Statement of Outside Assistance", status, notes, `${await appUrl()}/dashboard/${chapter}`));
+  await audit(ctx.user.id, chapter, "soa.review", id, status);
+  revalidatePath(`/admin/${chapter}/review`);
+  revalidatePath(`/dashboard/${chapter}`);
+  return { message: "SOA review saved.", ok: Date.now() };
 }

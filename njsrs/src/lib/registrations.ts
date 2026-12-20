@@ -53,6 +53,8 @@ export type RegistrationRow = {
   soa_mentor_involved?: number;
   soa_mentor_signature?: string | null;
   soa_completed_at?: string | null;
+  soa_review_status?: string | null;
+  soa_review_notes?: string | null;
   photo_release_opt_out?: number;
   fair_selected?: number;
 };
