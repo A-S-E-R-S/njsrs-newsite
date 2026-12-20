@@ -245,7 +245,7 @@ export function signatureRequestEmail(to: string, signerName: string, studentNam
   return {
     to,
     replyTo,
-    subject: isPhoto ? `${chapterName} Photo and Media Release signature` : `${chapterName} electronic SOA signature`,
+    subject: isPhoto ? `${chapterName} photo release waiver (opt-out) signature` : `${chapterName} electronic SOA signature`,
     text: `Hi ${signerName},\n\n${studentName} asked you to approve their ${isPhoto ? `Photo and Media Release${photoOptOut ? " opt-out request" : ""}` : "Statement of Outside Assistance (SOA)"} for ${chapterName}. Review the information and sign electronically here:\n${link}\n\nThis secure link expires in 7 days. If you did not expect this request, contact the NJSRS team.`,
   };
 }

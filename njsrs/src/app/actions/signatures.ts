@@ -105,7 +105,7 @@ export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData)
   await run("UPDATE signature_requests SET photo_opt_out = ? WHERE token_hash = ?", photoOptOut ? 1 : 0, await hashSignatureToken(token));
   await sendEmail(signatureRequestEmail(parentEmail, parentName, `${loaded.user.firstName} ${loaded.user.lastName}`, chapter.shortName, "photo_release", `${await appUrl()}/sign/${token}`, chapter.email ?? undefined, photoOptOut));
   await audit(loaded.user.id, chapterSlug, "photo_release.signature_request.sent", loaded.registration.id);
-  return { message: photoOptOut ? "The opt-out request was sent to your parent/guardian for electronic signature." : "The Photo and Media Release was sent to your parent/guardian for electronic signature.", ok: Date.now() };
+  return { message: photoOptOut ? "The photo release waiver (opt-out) was sent to your parent/guardian for electronic signature." : "The photo release waiver was sent to your parent/guardian for electronic signature.", ok: Date.now() };
 }
 
 export async function signSignatureRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

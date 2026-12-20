@@ -3,7 +3,7 @@
 import { useState } from "react";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
-import { Alert, Card, Field, Input, Textarea } from "@/components/ui";
+import { Alert, Card, Field, Input, Textarea, buttonClass } from "@/components/ui";
 import { requestPhotoWaiverAction, saveSoaAction } from "@/app/actions/signatures";
 import type { SignatureRequest } from "@/lib/signatures";
 import { formatSignatureTimestamp } from "@/lib/signature-format";
@@ -18,9 +18,7 @@ function status(requests: SignatureRequest[], role: SignatureRequest["signer_rol
 export default function StudentCompliancePanel({ chapter, requests, artifacts, mentorInvolved, photoOptOutRequested, photoOptOut, soaReviewStatus, soaReviewNotes, parentName, parentEmail }: { chapter: string; requests: SignatureRequest[]; artifacts: { purpose: "soa" | "photo_release"; signer_role: "student" | "parent" | "teacher" | "mentor"; signed_at: string }[]; mentorInvolved: boolean; photoOptOutRequested?: number | null; photoOptOut?: number | null; soaReviewStatus?: string | null; soaReviewNotes?: string | null; parentName?: string | null; parentEmail?: string | null }) {
   const [hasMentor, setHasMentor] = useState(mentorInvolved);
   const soa = requests.filter((request) => request.purpose === "soa");
-  const photo = requests.filter((request) => request.purpose === "photo_release");
   const studentArtifact = artifacts.find((artifact) => artifact.purpose === "soa" && artifact.signer_role === "student");
-  const photoArtifact = artifacts.find((artifact) => artifact.purpose === "photo_release");
   return <div className="space-y-6">
     <Card title="Electronic SOA signatures">
       {soaReviewStatus === "needs_revision" && <Alert tone="warning">An administrator returned this SOA for changes.{soaReviewNotes ? ` Feedback: ${soaReviewNotes}` : " Review the feedback and resubmit the SOA below."}</Alert>}
@@ -38,10 +36,15 @@ export default function StudentCompliancePanel({ chapter, requests, artifacts, m
         <SubmitButton pendingText="Sending signature requests...">Save SOA and send signature requests</SubmitButton>
       </ActionForm>
     </Card>
-    <Card title="Photo release">
-      <div className="space-y-3 border-2 border-brand-pale bg-strip p-4 text-sm"><p className="font-medium">Photo and Media Release</p><p className="font-light">{PHOTO_RELEASE_TEXT}</p><p className="text-xs font-light text-ink-soft">{PHOTO_RELEASE_NOTE}</p></div>
-      <p className="mt-4 text-sm font-light">Status: {photoArtifact ? `${photoOptOut ? "Parent/guardian signed opt-out" : "Parent/guardian granted permission"} · ${formatSignatureTimestamp(photoArtifact.signed_at)}` : photo.some((request) => request.status === "signed") ? `Parent/guardian signed · ${formatSignatureTimestamp(photo.find((request) => request.status === "signed")?.signed_at)}` : "Awaiting parent/guardian signature"}</p>
-      <ActionForm action={requestPhotoWaiverAction} className="mt-4 space-y-4" resetOnSuccess><input type="hidden" name="chapter" value={chapter} /><div className="grid gap-4 sm:grid-cols-2"><Field label="Parent/guardian name" required><Input name="photoParentName" required /></Field><Field label="Parent/guardian email" required><Input name="photoParentEmail" type="email" required /></Field></div><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="photoConsent" required className="mt-0.5 h-4 w-4 accent-brand" />I am asking my parent/guardian to review and sign this release.</label><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="photoOptOut" className="mt-0.5 h-4 w-4 accent-brand" />I do not grant permission for my photo or recording to be used and want my parent/guardian to sign the opt-out.</label><SubmitButton className="px-4 py-2" pendingText="Sending...">Email release to parent/guardian</SubmitButton></ActionForm>
-    </Card>
   </div>;
+}
+
+export function PhotoReleasePanel({ chapter, requests, artifacts, photoOptOut }: { chapter: string; requests: SignatureRequest[]; artifacts: { purpose: "soa" | "photo_release"; signer_role: "student" | "parent" | "teacher" | "mentor"; signed_at: string }[]; photoOptOut?: number | null }) {
+  const photo = requests.filter((request) => request.purpose === "photo_release");
+  const photoArtifact = artifacts.find((artifact) => artifact.purpose === "photo_release");
+  return <Card title="Photo release waiver (opt-out)">
+    <div className="space-y-3 border-2 border-brand-pale bg-strip p-4 text-sm"><p className="font-light">The standard release grants permission for NJSRS to use event photos, recordings, and project materials. Use the opt-out checkbox below if you do not grant that permission.</p><p className="font-light">{PHOTO_RELEASE_TEXT}</p><p className="text-xs font-light text-ink-soft">{PHOTO_RELEASE_NOTE}</p></div>
+    <p className="mt-4 text-sm font-light">Status: {photoArtifact ? `${photoOptOut ? "Parent/guardian signed opt-out" : "Parent/guardian granted permission"} · ${formatSignatureTimestamp(photoArtifact.signed_at)}` : photo.some((request) => request.status === "signed") ? `Parent/guardian signed · ${formatSignatureTimestamp(photo.find((request) => request.status === "signed")?.signed_at)}` : "Awaiting parent/guardian signature"}</p>
+    <ActionForm action={requestPhotoWaiverAction} className="mt-4 space-y-4" resetOnSuccess><input type="hidden" name="chapter" value={chapter} /><div className="grid gap-4 sm:grid-cols-2"><Field label="Parent/guardian name" required><Input name="photoParentName" required /></Field><Field label="Parent/guardian email" required><Input name="photoParentEmail" type="email" required /></Field></div><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="photoConsent" required className="mt-0.5 h-4 w-4 accent-brand" />I am asking my parent/guardian to review and sign this waiver.</label><label className="flex items-start gap-3 text-sm"><input type="checkbox" name="photoOptOut" className="mt-0.5 h-4 w-4 accent-brand" />I do not grant permission for my photo or recording to be used and want my parent/guardian to sign the opt-out waiver.</label><SubmitButton className={`${buttonClass} px-4 py-2`} pendingText="Sending...">Email photo release waiver to parent/guardian</SubmitButton></ActionForm>
+  </Card>;
 }
