@@ -62,7 +62,6 @@ export default async function StudentDashboard({
   return (
     <>
       <DeadlineNotice deadlines={[
-        { label: "Internal school review", date: chapter.internalReviewDeadline ?? EVENT_DEFAULT_ISO.internalReview, detail: "Review your project and required materials with your school before the firm deadline." },
         { label: "SOA, documents, and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "All required portal items are due; no exceptions." },
         { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Your SRA manages the school payment." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Selected students receive final presentation instructions." },
