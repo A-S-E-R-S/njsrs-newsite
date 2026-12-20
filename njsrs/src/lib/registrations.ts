@@ -56,6 +56,7 @@ export type RegistrationRow = {
   soa_review_status?: string | null;
   soa_review_notes?: string | null;
   photo_release_opt_out?: number;
+  photo_release_opt_out_requested?: number;
   fair_selected?: number;
 };
 

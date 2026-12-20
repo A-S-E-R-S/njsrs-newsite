@@ -240,12 +240,12 @@ export function missingDocumentEmail(to: string, firstName: string, chapterName:
   return { to, replyTo, subject: `${chapterName} document reminder`, text: `Hi ${firstName},\n\nThe following required item${documents.includes(",") ? "s are" : " is"} still missing: ${documents}. Please submit it by ${dueDate}.\n\nReview your dashboard:\n${dashboardUrl}` };
 }
 
-export function signatureRequestEmail(to: string, signerName: string, studentName: string, chapterName: string, purpose: "soa" | "photo_release", link: string, replyTo?: string): Message {
+export function signatureRequestEmail(to: string, signerName: string, studentName: string, chapterName: string, purpose: "soa" | "photo_release", link: string, replyTo?: string, photoOptOut = false): Message {
   const isPhoto = purpose === "photo_release";
   return {
     to,
     replyTo,
-    subject: isPhoto ? `${chapterName} photo-release waiver signature` : `${chapterName} electronic SOA signature`,
-    text: `Hi ${signerName},\n\n${studentName} listed you as a signer for their ${isPhoto ? "photo-release waiver" : "Statement of Outside Assistance (SOA)"} for ${chapterName}. Review the information and sign electronically here:\n${link}\n\nThis secure link expires in 7 days. If you did not expect this request, contact the NJSRS team.`,
+    subject: isPhoto ? `${chapterName} Photo and Media Release signature` : `${chapterName} electronic SOA signature`,
+    text: `Hi ${signerName},\n\n${studentName} asked you to approve their ${isPhoto ? `Photo and Media Release${photoOptOut ? " opt-out request" : ""}` : "Statement of Outside Assistance (SOA)"} for ${chapterName}. Review the information and sign electronically here:\n${link}\n\nThis secure link expires in 7 days. If you did not expect this request, contact the NJSRS team.`,
   };
 }

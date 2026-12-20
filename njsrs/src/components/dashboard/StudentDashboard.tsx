@@ -73,7 +73,7 @@ export default async function StudentDashboard({
       </Alert>
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
-      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
+      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} photoOptOutRequested={reg.photo_release_opt_out_requested} photoOptOut={reg.photo_release_opt_out} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
 
       {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} />}
 

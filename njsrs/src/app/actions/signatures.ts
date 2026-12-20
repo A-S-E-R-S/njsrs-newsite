@@ -6,6 +6,7 @@ import { appUrl, sendEmail, signatureRequestEmail, soaProgressEmail } from "@/li
 import { getCurrentUser } from "@/lib/auth";
 import { getChapter } from "@/lib/chapters";
 import { getUserRegistrationInChapter } from "@/lib/registrations";
+import { PHOTO_RELEASE_NOTE, PHOTO_RELEASE_TEXT } from "@/lib/photo-release";
 import { type ActionState, bool, isEmail, str, text } from "@/lib/form";
 import { getSignatureRequestByToken, hashSignatureToken, newSignatureToken, saveSignatureArtifact, TECHNICAL_ASSURANCE_TEXT } from "@/lib/signatures";
 
@@ -98,11 +99,13 @@ export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData)
   if (!parentName || !isEmail(parentEmail) || !bool(fd, "photoConsent")) return { error: "Enter a parent/guardian name and email, then confirm that you want to opt out of photo use." };
   const chapter = await getChapter(chapterSlug);
   if (!chapter) return { error: "Event not found." };
-  await run("UPDATE registrations SET photo_release_parent_name = ?, photo_release_parent_email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", parentName, parentEmail, loaded.registration.id);
+  const photoOptOut = bool(fd, "photoOptOut");
+  await run("UPDATE registrations SET photo_release_parent_name = ?, photo_release_parent_email = ?, photo_release_opt_out_requested = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", parentName, parentEmail, photoOptOut ? 1 : 0, loaded.registration.id);
   const token = await createRequest(loaded.registration.id, chapterSlug, "photo_release", "parent", parentName, parentEmail);
-  await sendEmail(signatureRequestEmail(parentEmail, parentName, `${loaded.user.firstName} ${loaded.user.lastName}`, chapter.shortName, "photo_release", `${await appUrl()}/sign/${token}`, chapter.email ?? undefined));
+  await run("UPDATE signature_requests SET photo_opt_out = ? WHERE token_hash = ?", photoOptOut ? 1 : 0, await hashSignatureToken(token));
+  await sendEmail(signatureRequestEmail(parentEmail, parentName, `${loaded.user.firstName} ${loaded.user.lastName}`, chapter.shortName, "photo_release", `${await appUrl()}/sign/${token}`, chapter.email ?? undefined, photoOptOut));
   await audit(loaded.user.id, chapterSlug, "photo_release.signature_request.sent", loaded.registration.id);
-  return { message: "The photo-release waiver was sent to your parent/guardian for electronic signature.", ok: Date.now() };
+  return { message: photoOptOut ? "The opt-out request was sent to your parent/guardian for electronic signature." : "The Photo and Media Release was sent to your parent/guardian for electronic signature.", ok: Date.now() };
 }
 
 export async function signSignatureRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -124,7 +127,7 @@ export async function signSignatureRequestAction(_prev: ActionState, fd: FormDat
   const signed = await run("UPDATE signature_requests SET status = 'signed', signature_text = ?, consent_text = ?, signed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'", signature, consentText, request.id);
   if (!signed.success) return { error: "This signing link was already completed. Refresh the page to confirm the status." };
   if (request.purpose === "photo_release") {
-    await run("UPDATE registrations SET photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
+    await run("UPDATE registrations SET photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.photo_opt_out ? 1 : 0, request.registration_id);
   } else if (request.signer_role === "parent") {
     await run("UPDATE registrations SET soa_parent_signature = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
   } else if (request.signer_role === "teacher") {

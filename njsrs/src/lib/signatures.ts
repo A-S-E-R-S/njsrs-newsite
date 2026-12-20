@@ -11,6 +11,7 @@ export type SignatureRequest = {
   signature_text: string | null;
   signed_at: string | null;
   expires_at: string;
+  photo_opt_out?: number;
 };
 
 export const TECHNICAL_ASSURANCE_TEXT = "I certify, to the best of my knowledge, that this project represents the student's work and that the work was conducted safely and ethically. Any required IRB, IACUC, biosafety, or other institutional approvals were obtained or the project did not require them.";
@@ -70,7 +71,7 @@ export async function listSignatureRequests(registrationId: string, purpose?: Si
 
 export async function getSignatureRequestByToken(token: string): Promise<(SignatureRequest & { registration_id: string; chapter_slug: string }) | null> {
   return first<SignatureRequest & { registration_id: string; chapter_slug: string }>(
-    `SELECT id, registration_id, chapter_slug, purpose, signer_role, signer_name, signer_email, status, signature_text, signed_at, expires_at
-     FROM signature_requests WHERE token_hash = ?`, await hashSignatureToken(token)
+    `SELECT sr.id, sr.registration_id, sr.chapter_slug, sr.purpose, sr.signer_role, sr.signer_name, sr.signer_email, sr.status, sr.signature_text, sr.signed_at, sr.expires_at, COALESCE(sr.photo_opt_out, r.photo_release_opt_out_requested, 0) AS photo_opt_out
+     FROM signature_requests sr JOIN registrations r ON r.id = sr.registration_id WHERE sr.token_hash = ?`, await hashSignatureToken(token)
   );
 }
