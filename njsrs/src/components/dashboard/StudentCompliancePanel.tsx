@@ -15,7 +15,7 @@ function status(requests: SignatureRequest[], role: SignatureRequest["signer_rol
   return request?.status === "signed" ? `Signed · ${formatSignatureTimestamp(request.signed_at)}` : request ? "Awaiting signature" : "Not requested";
 }
 
-export default function StudentCompliancePanel({ chapter, requests, artifacts, mentorInvolved, photoOptOutRequested, photoOptOut, soaReviewStatus, soaReviewNotes, parentName, parentEmail }: { chapter: string; requests: SignatureRequest[]; artifacts: { purpose: "soa" | "photo_release"; signer_role: "student" | "parent" | "teacher" | "mentor"; signed_at: string }[]; mentorInvolved: boolean; photoOptOutRequested?: number | null; photoOptOut?: number | null; soaReviewStatus?: string | null; soaReviewNotes?: string | null; parentName?: string | null; parentEmail?: string | null }) {
+export default function StudentCompliancePanel({ chapter, requests, artifacts, mentorInvolved, photoOptOutRequested, photoOptOut, soaReviewStatus, soaReviewNotes, parentName, parentEmail, soaEditUnlocked = false, soaDeadlinePassed = false }: { chapter: string; requests: SignatureRequest[]; artifacts: { purpose: "soa" | "photo_release"; signer_role: "student" | "parent" | "teacher" | "mentor"; signed_at: string }[]; mentorInvolved: boolean; photoOptOutRequested?: number | null; photoOptOut?: number | null; soaReviewStatus?: string | null; soaReviewNotes?: string | null; parentName?: string | null; parentEmail?: string | null; soaEditUnlocked?: boolean; soaDeadlinePassed?: boolean }) {
   const [hasMentor, setHasMentor] = useState(mentorInvolved);
   const soa = requests.filter((request) => request.purpose === "soa");
   const studentArtifact = artifacts.find((artifact) => artifact.purpose === "soa" && artifact.signer_role === "student");
@@ -24,7 +24,7 @@ export default function StudentCompliancePanel({ chapter, requests, artifacts, m
       {soaReviewStatus === "needs_revision" && <Alert tone="warning">An administrator returned this SOA for changes.{soaReviewNotes ? ` Feedback: ${soaReviewNotes}` : " Review the feedback and resubmit the SOA below."}</Alert>}
       <Alert tone="info">Complete the SOA here. Parent/guardian and teacher/SRA signatures are required. A separate mentor is optional; if you do not have one, your SRA certifies the mentor portion too.</Alert>
       <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4"><p><strong>Student:</strong> {studentArtifact ? `Signed · ${formatSignatureTimestamp(studentArtifact.signed_at)}` : "Not signed"}</p><p><strong>Parent:</strong> {status(soa, "parent")}</p><p><strong>Teacher/SRA:</strong> {status(soa, "teacher")}</p><p><strong>Mentor:</strong> {mentorInvolved ? status(soa, "mentor") : "Covered by SRA"}</p></div>
-      <ActionForm action={saveSoaAction} className="mt-6 space-y-5" resetOnSuccess><input type="hidden" name="chapter" value={chapter} />
+      {soaDeadlinePassed && !soaEditUnlocked ? <p className="mt-5 text-sm font-medium text-ink-soft">SOA editing is closed after the deadline. An administrator must unlock the SOA before it can be changed.</p> : <ActionForm action={saveSoaAction} className="mt-6 space-y-5" resetOnSuccess><input type="hidden" name="chapter" value={chapter} />
         <Field label="Your contribution" required hint="Describe what you personally did on this project."><Textarea name="studentContribution" rows={3} required aria-label="Your contribution" /></Field>
         <Field label="Outside assistance" required hint="Describe assistance you received. Write N/A if none."><Textarea name="outsideAssistance" rows={3} required aria-label="Outside assistance" /></Field>
         <Field label="AI or generative-tool use" required hint="Describe any use. Write N/A if none."><Textarea name="aiDisclosure" rows={2} required aria-label="AI disclosure" /></Field>
@@ -34,7 +34,7 @@ export default function StudentCompliancePanel({ chapter, requests, artifacts, m
         <div className="space-y-2"><p className="text-sm font-medium">Student signature</p><SignaturePadField /><Field label="Typed full legal name" required hint="This identifies the signer alongside the drawn signature."><Input name="studentSignature" required /></Field><p className="text-xs font-light text-ink-soft">Your drawn signature and typed name are saved with the signing time and an integrity hash.</p></div>
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="studentConsent" required className="mt-0.5 h-4 w-4 accent-brand" />I understand that my drawn signature and typed name form my electronic signature.</label>
         <SubmitButton pendingText="Sending signature requests...">Save SOA and send signature requests</SubmitButton>
-      </ActionForm>
+      </ActionForm>}
     </Card>
   </div>;
 }

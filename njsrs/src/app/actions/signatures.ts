@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { audit, first, newId, run } from "@/lib/db";
 import { appUrl, sendEmail, signatureRequestEmail, soaProgressEmail } from "@/lib/email";
 import { getCurrentUser } from "@/lib/auth";
-import { getChapter } from "@/lib/chapters";
+import { getChapter, isDatePastInEastern } from "@/lib/chapters";
 import { getUserRegistrationInChapter } from "@/lib/registrations";
 import { PHOTO_RELEASE_NOTE, PHOTO_RELEASE_TEXT } from "@/lib/photo-release";
 import { type ActionState, bool, isEmail, str, text } from "@/lib/form";
@@ -36,6 +36,9 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   const loaded = await ownStudent(chapterSlug);
   if (!loaded) return { error: "Only an active student can save this SOA." };
   const { user, registration } = loaded;
+  const chapter = await getChapter(chapterSlug);
+  if (!chapter) return { error: "Event not found." };
+  if (isDatePastInEastern(chapter.registrationDeadline) && !registration.soa_edit_unlocked) return { error: "The SOA deadline has passed. Ask an administrator to unlock the SOA before changing it." };
   const studentSignature = str(fd, "studentSignature", 160);
   const studentSignatureSvg = str(fd, "signatureSvg", 500_000);
   const parentName = str(fd, "parentName", 160);
@@ -73,8 +76,6 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
   } catch {
     return { error: "The signature could not be securely stored. Please draw it again and retry." };
   }
-  const chapter = await getChapter(chapterSlug);
-  if (!chapter) return { error: "Event not found." };
   const studentName = `${user.firstName} ${user.lastName}`;
   const base = await appUrl();
   const requests = [
@@ -87,6 +88,7 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
     await sendEmail(signatureRequestEmail(request.email, request.name, studentName, chapter.shortName, "soa", `${base}/sign/${token}`, chapter.email ?? undefined));
   }
   await audit(user.id, chapterSlug, "soa.signature_requests.sent", registration.id, requests.map((r) => r.role).join(","));
+  if (registration.soa_edit_unlocked) await run("UPDATE registrations SET soa_edit_unlocked = 0, soa_edit_unlocked_by = NULL, soa_edit_unlocked_at = NULL WHERE id = ?", registration.id);
   return { message: mentorInvolved ? "SOA saved. Signature links were sent to the parent/guardian, teacher, and mentor." : "SOA saved. Signature links were sent to the parent/guardian and teacher/SRA.", ok: Date.now() };
 }
 

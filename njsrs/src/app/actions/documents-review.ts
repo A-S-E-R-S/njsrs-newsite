@@ -57,3 +57,38 @@ export async function reviewSoaAction(_prev: ActionState, fd: FormData): Promise
   revalidatePath(`/dashboard/${chapter}`);
   return { message: "SOA review saved.", ok: Date.now() };
 }
+
+export async function unlockDocumentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = chapter ? await adminForChapter(chapter) : null;
+  if (!ctx) return { error: "You don't have permission to unlock documents." };
+  const id = str(fd, "id");
+  const row = await first<{ registration_id: string; requirement_id: string; original_name: string }>(
+    "SELECT registration_id, requirement_id, original_name FROM documents WHERE id = ? AND chapter_slug = ?", id, chapter
+  );
+  if (!row) return { error: "Document not found." };
+  await run(
+    `INSERT INTO document_edit_unlocks (registration_id, requirement_id, unlocked_by, unlocked_at)
+     VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+     ON CONFLICT(registration_id, requirement_id) DO UPDATE SET unlocked_by = excluded.unlocked_by, unlocked_at = CURRENT_TIMESTAMP`,
+    row.registration_id, row.requirement_id, ctx.user.id
+  );
+  await audit(ctx.user.id, chapter, "document.unlock", id, row.original_name);
+  revalidatePath(`/admin/${chapter}/documents`);
+  revalidatePath(`/dashboard/${chapter}`);
+  return { message: "This requirement was unlocked for one student correction." };
+}
+
+export async function unlockSoaAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = chapter ? await adminForChapter(chapter) : null;
+  if (!ctx) return { error: "You don't have permission to unlock SOAs." };
+  const id = str(fd, "id");
+  const row = await first<{ id: string }>("SELECT id FROM registrations WHERE id = ? AND chapter_slug = ? AND role = 'student'", id, chapter);
+  if (!row) return { error: "Student registration not found." };
+  await run("UPDATE registrations SET soa_edit_unlocked = 1, soa_edit_unlocked_by = ?, soa_edit_unlocked_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?", ctx.user.id, id);
+  await audit(ctx.user.id, chapter, "soa.unlock", id);
+  revalidatePath(`/admin/${chapter}/review`);
+  revalidatePath(`/dashboard/${chapter}`);
+  return { message: "The SOA was unlocked for one correction." };
+}

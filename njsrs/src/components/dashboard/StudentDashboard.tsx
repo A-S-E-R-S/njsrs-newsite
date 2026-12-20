@@ -1,5 +1,5 @@
 import type { User } from "@/lib/auth";
-import { formatDate, type Chapter } from "@/lib/chapters";
+import { formatDate, isDatePastInEastern, type Chapter } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
 import {
   focusLabel,
@@ -41,7 +41,7 @@ export default async function StudentDashboard({
   chapter: Chapter;
 }) {
   const data = parseJSON<StudentData>(reg.data, { grade: "", shirtSize: "" });
-  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureArtifacts, signatureContacts] = await Promise.all([
+  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureArtifacts, signatureContacts, documentUnlocks] = await Promise.all([
     getProject(reg.project_id),
     reg.project_id ? getTeammates(reg.project_id, user.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
@@ -51,6 +51,7 @@ export default async function StudentDashboard({
     listSignatureRequests(reg.id).catch(() => []),
     listSignatureArtifacts(reg.id).catch(() => []),
     first<{ soa_parent_name: string | null; soa_parent_email: string | null }>("SELECT soa_parent_name, soa_parent_email FROM registrations WHERE id = ?", reg.id).catch(() => null),
+    first<{ requirement_ids: string }>("SELECT GROUP_CONCAT(requirement_id) AS requirement_ids FROM document_edit_unlocks WHERE registration_id = ?", reg.id).catch(() => null),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const editable = active && chapter.regOpen.student;
@@ -73,9 +74,9 @@ export default async function StudentDashboard({
       </Alert>
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
-      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} />}
+      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} soaEditUnlocked={Boolean(reg.soa_edit_unlocked)} soaDeadlinePassed={isDatePastInEastern(chapter.registrationDeadline)} />}
 
-      {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} />}
+      {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} unlockedRequirementIds={(documentUnlocks?.requirement_ids ?? "").split(",").filter(Boolean)} />}
 
       {active && <PhotoReleasePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} photoOptOut={reg.photo_release_opt_out} />}
 

@@ -31,6 +31,18 @@ export async function saveSignatureArtifact({ registrationId, chapterSlug, purpo
   await env().UPLOADS.put(key, new TextEncoder().encode(svg), { httpMetadata: { contentType: "image/svg+xml" } });
   try {
     await run("INSERT INTO signature_artifacts (id, registration_id, chapter_slug, purpose, signer_role, signature_text, r2_key, sha256) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, registrationId, chapterSlug, purpose, signerRole, signatureText, key, sha256);
+    // Keep the current signature and one prior signature for this signer and
+    // form. This preserves an audit comparison without allowing repeated
+    // corrections to grow R2 indefinitely.
+    const older = await all<{ id: string; r2_key: string }>(
+      `SELECT id, r2_key FROM signature_artifacts
+       WHERE registration_id = ? AND purpose = ? AND signer_role = ?
+       ORDER BY signed_at DESC, created_at DESC`, registrationId, purpose, signerRole
+    );
+    for (const artifact of older.slice(2)) {
+      await env().UPLOADS.delete(artifact.r2_key).catch(() => undefined);
+      await run("DELETE FROM signature_artifacts WHERE id = ?", artifact.id);
+    }
   } catch (error) {
     await env().UPLOADS.delete(key).catch(() => undefined);
     throw error;
