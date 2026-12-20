@@ -60,7 +60,7 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
 
   return <div className="space-y-2">
     <div className="border-2 border-brand-pale bg-white">
-      <canvas ref={canvasRef} className="block h-[180px] w-full touch-none" aria-label="Draw your signature" />
+      <canvas ref={canvasRef} className="block h-[180px] w-full touch-none" aria-labelledby="signature-pad-label" />
     </div>
     <input type="hidden" name={name} value={svgValue} readOnly />
     <button type="button" onClick={clear} className="border border-brand px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand hover:text-white">Clear signature</button>
