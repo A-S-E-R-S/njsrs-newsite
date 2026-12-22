@@ -50,7 +50,7 @@ export default async function StudentDashboard({
     listUserDocuments(user.id, chapter.slug),
     listSignatureRequests(reg.id).catch(() => []),
     listSignatureArtifacts(reg.id).catch(() => []),
-    first<{ soa_parent_name: string | null; soa_parent_email: string | null }>("SELECT soa_parent_name, soa_parent_email FROM registrations WHERE id = ?", reg.id).catch(() => null),
+    first<{ soa_student_signature: string | null; soa_student_contribution: string | null; soa_outside_assistance: string | null; soa_ai_disclosure: string | null; soa_safety_ethics: string | null; soa_parent_name: string | null; soa_parent_email: string | null; soa_teacher_name: string | null; soa_teacher_email: string | null; soa_mentor_name: string | null; soa_mentor_email: string | null; soa_mentor_contribution: string | null }>("SELECT soa_student_signature, soa_student_contribution, soa_outside_assistance, soa_ai_disclosure, soa_safety_ethics, soa_parent_name, soa_parent_email, soa_teacher_name, soa_teacher_email, soa_mentor_name, soa_mentor_email, soa_mentor_contribution FROM registrations WHERE id = ?", reg.id).catch(() => null),
     first<{ requirement_ids: string }>("SELECT GROUP_CONCAT(requirement_id) AS requirement_ids FROM document_edit_unlocks WHERE registration_id = ?", reg.id).catch(() => null),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
@@ -63,7 +63,7 @@ export default async function StudentDashboard({
   return (
     <>
       <DeadlineNotice deadlines={[
-        { label: "SOA, documents, and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "All required portal items are due; no exceptions." },
+        { label: "Statement of Outside Assistance (SOA), documents, and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "All required portal items are due; no exceptions." },
         { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Your SRA manages the school payment." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Selected students receive final presentation instructions." },
         { label: "Finalist Google Slides", date: chapter.presentationDeadline ?? chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Only selected fair participants submit the view-only Google Slides link." },
@@ -74,7 +74,7 @@ export default async function StudentDashboard({
       </Alert>
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
-      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} parentName={signatureContacts?.soa_parent_name} parentEmail={signatureContacts?.soa_parent_email} soaEditUnlocked={Boolean(reg.soa_edit_unlocked)} soaDeadlinePassed={isDatePastInEastern(chapter.registrationDeadline)} />}
+      {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} soaEditUnlocked={Boolean(reg.soa_edit_unlocked)} soaDeadlinePassed={isDatePastInEastern(chapter.registrationDeadline)} saved={signatureContacts ?? undefined} />}
 
       {active && <DocumentChecklist chapterSlug={chapter.slug} requirements={applicableRequirements} documents={documents} unlockedRequirementIds={(documentUnlocks?.requirement_ids ?? "").split(",").filter(Boolean)} />}
 

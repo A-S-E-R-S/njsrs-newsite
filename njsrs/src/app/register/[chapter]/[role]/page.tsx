@@ -45,7 +45,7 @@ export default async function RegisterFormPage({ params }: Props) {
     student: (
       <>
         Register to compete in the {chapter.fullName}. You must have a Science Research Advisor from your school
-        registered first. Submit your account, school, and project basics now; your portal will guide you through the SOA, research paper, abstract, and applicable forms by {registrationDeadlineLabel} with no exceptions. Your SRA does not approve the initial submission, but must select your project for the school&apos;s final list of up to 15 projects.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
+        registered first. Submit your account, school, and project basics now; your portal will guide you through the Statement of Outside Assistance (SOA), research paper, abstract, and applicable forms by {registrationDeadlineLabel} with no exceptions. Your SRA does not approve the initial submission, but must select your project for the school&apos;s final list of up to 15 projects.{chapter.studentFee && <> Entry fee: {chapter.studentFee}, collected through your school&apos;s SRA.</>}
       </>
     ),
     sra: <>Each school must have an SRA before its students can register for the {chapter.fullName}. Register your school first. Your school must finalize its student/project list by {registrationDeadlineLabel}; required materials are due by that date with no exceptions.</>,
@@ -110,7 +110,7 @@ export default async function RegisterFormPage({ params }: Props) {
     <PageShell eyebrow={`${chapter.shortName} registration`} title={titles[role]} intro={intros[role]}>
       {!existing && registrationOpen && (
         <Alert tone="warning">
-          <strong className="font-medium">Firm deadline: {registrationDeadlineLabel}.</strong> Registration basics are due now. Your portal checklist shows the SOA signatures and required materials due by this date. No exceptions.
+          <strong className="font-medium">Firm deadline: {registrationDeadlineLabel}.</strong> Registration basics are due now. Your portal checklist shows the Statement of Outside Assistance (SOA) signatures and required materials due by this date. No exceptions.
         </Alert>
       )}
       {!existing && <p className="mt-4 text-sm font-light">Each person may have only one active role for this NJSRS event: student, SRA, or judge. Withdraw the current registration before applying for a different role.</p>}

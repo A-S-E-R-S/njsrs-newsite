@@ -12,6 +12,8 @@ export type SignatureRequest = {
   signed_at: string | null;
   expires_at: string;
   photo_opt_out?: number;
+  email_sent_at?: string | null;
+  email_error?: string | null;
 };
 
 export const TECHNICAL_ASSURANCE_TEXT = "I certify, to the best of my knowledge, that this project represents the student's work and that the work was conducted safely and ethically. Any required IRB, IACUC, biosafety, or other institutional approvals were obtained or the project did not require them.";
@@ -75,7 +77,7 @@ export function newSignatureToken(): string {
 export async function listSignatureRequests(registrationId: string, purpose?: SignatureRequest["purpose"]): Promise<SignatureRequest[]> {
   const filter = purpose ? " AND purpose = ?" : "";
   return all<SignatureRequest>(
-    `SELECT id, purpose, signer_role, signer_name, signer_email, status, signature_text, signed_at, expires_at
+    `SELECT id, purpose, signer_role, signer_name, signer_email, status, signature_text, signed_at, expires_at, email_sent_at, email_error
      FROM signature_requests WHERE registration_id = ?${filter} ORDER BY purpose, signer_role`,
     ...(purpose ? [registrationId, purpose] : [registrationId])
   );

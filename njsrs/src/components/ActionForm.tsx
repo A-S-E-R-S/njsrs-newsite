@@ -38,6 +38,7 @@ export default function ActionForm({
   scrollToError = false,
   noValidate = false,
   onState,
+  onInput,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   children: ReactNode;
@@ -47,6 +48,7 @@ export default function ActionForm({
   noValidate?: boolean;
   /** Called whenever the action returns a new state. */
   onState?: (state: ActionState) => void;
+  onInput?: React.FormEventHandler<HTMLFormElement>;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -75,7 +77,7 @@ export default function ActionForm({
   return (
     <PendingContext.Provider value={pending}>
       <StateContext.Provider value={state}>
-        <form ref={ref} onSubmit={onSubmit} className={className} noValidate={noValidate}>
+        <form ref={ref} onSubmit={onSubmit} onInput={onInput} className={className} noValidate={noValidate}>
           <div ref={alertRef} className="empty:hidden">
             {state.error && <Alert tone="error">{state.error}</Alert>}
             {state.message && <Alert tone="success">{state.message}</Alert>}

@@ -180,7 +180,7 @@ export default async function RegistrationTable({
                     </td>
                     <td className={`${td} min-w-[190px] text-xs`}>
                       <div className="space-y-1">
-                        <p className={row.soa_completed_at ? "text-green-700" : "text-red-700"}><span aria-hidden="true">{row.soa_completed_at ? "☑" : "☐"}</span> SOA {row.soa_completed_at ? "signed" : "missing"}</p>
+                        <p className={row.soa_completed_at ? "text-green-700" : "text-red-700"}><span aria-hidden="true">{row.soa_completed_at ? "☑" : "☐"}</span> Statement of Outside Assistance (SOA) {row.soa_completed_at ? "signed" : "missing"}</p>
                         {(documentProgress[row.id] ?? []).map((item) => {
                           const accepted = item.status === "accepted";
                           const submitted = !!item.status;

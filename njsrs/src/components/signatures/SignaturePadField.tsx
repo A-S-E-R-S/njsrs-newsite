@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import SignaturePad from "signature_pad";
 
-export default function SignaturePadField({ name = "signatureSvg" }: { name?: string }) {
+export default function SignaturePadField({ name = "signatureSvg", onChange }: { name?: string; onChange?: (svg: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePad | null>(null);
   const [svgValue, setSvgValue] = useState("");
@@ -36,7 +36,11 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
       if (data.length) pad.fromData(data);
     };
 
-    const syncSvg = () => setSvgValue(pad.toData().length ? pad.toSVG() : "");
+    const syncSvg = () => {
+      const svg = pad.toData().length ? pad.toSVG() : "";
+      setSvgValue(svg);
+      onChange?.(svg);
+    };
 
     // The pad exists before the first sizing pass so initial and later sizing
     // use the same preservation path.
@@ -56,6 +60,7 @@ export default function SignaturePadField({ name = "signatureSvg" }: { name?: st
   function clear() {
     padRef.current?.clear();
     setSvgValue("");
+    onChange?.("");
   }
 
   return <div className="space-y-2">

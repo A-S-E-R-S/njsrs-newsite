@@ -23,12 +23,19 @@ async function ownStudent(chapter: string) {
 async function createRequest(registrationId: string, chapter: string, purpose: "soa" | "photo_release", role: "parent" | "teacher" | "mentor", name: string, email: string) {
   const token = newSignatureToken();
   const expires = new Date(Date.now() + EXPIRY_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const id = newId();
   await run("DELETE FROM signature_requests WHERE registration_id = ? AND purpose = ? AND signer_role = ? AND status = 'pending'", registrationId, purpose, role);
   await run(
     `INSERT INTO signature_requests (id, registration_id, chapter_slug, purpose, signer_role, signer_name, signer_email, token_hash, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, newId(), registrationId, chapter, purpose, role, name, email, await hashSignatureToken(token), expires
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, registrationId, chapter, purpose, role, name, email, await hashSignatureToken(token), expires
   );
-  return token;
+  return { id, token };
+}
+
+async function recordInviteDelivery(requestId: string, message: Parameters<typeof sendEmail>[0]): Promise<boolean> {
+  const sent = await sendEmail(message);
+  await run("UPDATE signature_requests SET email_sent_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE email_sent_at END, email_error = CASE WHEN ? = 1 THEN NULL ELSE 'Cloudflare Email Sending did not accept this message.' END, updated_at = CURRENT_TIMESTAMP WHERE id = ?", sent ? 1 : 0, sent ? 1 : 0, requestId);
+  return sent;
 }
 
 export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -83,13 +90,15 @@ export async function saveSoaAction(_prev: ActionState, fd: FormData): Promise<A
     { role: "teacher" as const, name: teacherName, email: teacherEmail },
     ...(mentorInvolved ? [{ role: "mentor" as const, name: mentorName, email: mentorEmail }] : []),
   ];
+  const failedInvites: string[] = [];
   for (const request of requests) {
-    const token = await createRequest(registration.id, chapterSlug, "soa", request.role, request.name, request.email);
-    await sendEmail(signatureRequestEmail(request.email, request.name, studentName, chapter.shortName, "soa", `${base}/sign/${token}`, chapter.email ?? undefined));
+    const created = await createRequest(registration.id, chapterSlug, "soa", request.role, request.name, request.email);
+    const sent = await recordInviteDelivery(created.id, signatureRequestEmail(request.email, request.name, studentName, chapter.shortName, "soa", `${base}/sign/${created.token}`, chapter.email ?? undefined));
+    if (!sent) failedInvites.push(request.role);
   }
   await audit(user.id, chapterSlug, "soa.signature_requests.sent", registration.id, requests.map((r) => r.role).join(","));
   if (registration.soa_edit_unlocked) await run("UPDATE registrations SET soa_edit_unlocked = 0, soa_edit_unlocked_by = NULL, soa_edit_unlocked_at = NULL WHERE id = ?", registration.id);
-  return { message: mentorInvolved ? "SOA saved. Signature links were sent to the parent/guardian, teacher, and mentor." : "SOA saved. Signature links were sent to the parent/guardian and teacher/SRA.", ok: Date.now() };
+  return { message: failedInvites.length ? `Statement of Outside Assistance saved, but email delivery failed for: ${failedInvites.join(", ")}. Check the addresses or resend.` : mentorInvolved ? "Statement of Outside Assistance saved. Signature links were sent to the parent/guardian, teacher, and mentor." : "Statement of Outside Assistance saved. Signature links were sent to the parent/guardian and teacher/SRA.", ok: Date.now() };
 }
 
 export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -105,11 +114,11 @@ export async function requestPhotoWaiverAction(_prev: ActionState, fd: FormData)
   const pendingRequest = await first<{ id: string }>("SELECT id FROM signature_requests WHERE registration_id = ? AND purpose = 'photo_release' AND signer_role = 'parent' AND status = 'pending'", loaded.registration.id);
   if (pendingRequest && !bool(fd, "changePhotoChoice")) return { error: "A parent/guardian signature request is already pending. Choose ‘Change choice or resend request’ before sending another one." };
   await run("UPDATE registrations SET photo_release_parent_name = ?, photo_release_parent_email = ?, photo_release_opt_out_requested = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", parentName, parentEmail, photoOptOut ? 1 : 0, loaded.registration.id);
-  const token = await createRequest(loaded.registration.id, chapterSlug, "photo_release", "parent", parentName, parentEmail);
-  await run("UPDATE signature_requests SET photo_opt_out = ? WHERE token_hash = ?", photoOptOut ? 1 : 0, await hashSignatureToken(token));
-  await sendEmail(signatureRequestEmail(parentEmail, parentName, `${loaded.user.firstName} ${loaded.user.lastName}`, chapter.shortName, "photo_release", `${await appUrl()}/sign/${token}`, chapter.email ?? undefined, photoOptOut));
+  const created = await createRequest(loaded.registration.id, chapterSlug, "photo_release", "parent", parentName, parentEmail);
+  await run("UPDATE signature_requests SET photo_opt_out = ? WHERE id = ?", photoOptOut ? 1 : 0, created.id);
+  const sent = await recordInviteDelivery(created.id, signatureRequestEmail(parentEmail, parentName, `${loaded.user.firstName} ${loaded.user.lastName}`, chapter.shortName, "photo_release", `${await appUrl()}/sign/${created.token}`, chapter.email ?? undefined, photoOptOut));
   await audit(loaded.user.id, chapterSlug, "photo_release.signature_request.sent", loaded.registration.id);
-  return { message: photoOptOut ? "The photo release waiver (opt-out) was sent to your parent/guardian for electronic signature." : "The photo release waiver was sent to your parent/guardian for electronic signature.", ok: Date.now() };
+  return { message: sent ? (photoOptOut ? "The photo release waiver (opt-out) was sent to your parent/guardian for electronic signature." : "The photo release waiver was sent to your parent/guardian for electronic signature.") : "The waiver was saved, but Cloudflare Email Sending did not accept the message. Check the email address and try again.", ok: Date.now() };
 }
 
 export async function signSignatureRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -119,7 +128,9 @@ export async function signSignatureRequestAction(_prev: ActionState, fd: FormDat
   const signature = str(fd, "signature", 160);
   const signatureSvg = str(fd, "signatureSvg", 500_000);
   const technicalSigner = request.signer_role === "teacher" || request.signer_role === "mentor";
-  if (!signature || !signatureSvg.startsWith("<svg") || !bool(fd, "consent") || (technicalSigner && !bool(fd, "assurance"))) return { error: technicalSigner ? "Draw your signature, type your full name, and confirm both the electronic signature and technical assurance." : "Draw your signature, type your full name, and confirm that you are signing electronically." };
+  const parentApprovesPhoto = request.purpose === "soa" && request.signer_role === "parent";
+  if (!signature || !signatureSvg.startsWith("<svg") || !bool(fd, "consent") || (technicalSigner && !bool(fd, "assurance")) || (parentApprovesPhoto && !bool(fd, "photoReleaseAcknowledged"))) return { error: parentApprovesPhoto ? "Draw your signature, type your full name, confirm the electronic signature, and confirm the photo-release choice." : technicalSigner ? "Draw your signature, type your full name, and confirm both the electronic signature and technical assurance." : "Draw your signature, type your full name, and confirm that you are signing electronically." };
+  const photoOptOut = parentApprovesPhoto ? (bool(fd, "photoOptOut") ? 1 : 0) : request.photo_opt_out ? 1 : 0;
   try {
     await saveSignatureArtifact({ registrationId: request.registration_id, chapterSlug: request.chapter_slug, purpose: request.purpose, signerRole: request.signer_role, signatureText: signature, svg: signatureSvg });
   } catch {
@@ -133,7 +144,7 @@ export async function signSignatureRequestAction(_prev: ActionState, fd: FormDat
   if (request.purpose === "photo_release") {
     await run("UPDATE registrations SET photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.photo_opt_out ? 1 : 0, request.registration_id);
   } else if (request.signer_role === "parent") {
-    await run("UPDATE registrations SET soa_parent_signature = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
+    await run("UPDATE registrations SET soa_parent_signature = ?, photo_release_parent_name = ?, photo_release_parent_email = ?, photo_release_parent_signature = ?, photo_release_signed_at = CURRENT_TIMESTAMP, photo_release_opt_out = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.signer_name, request.signer_email, signature, photoOptOut, request.registration_id);
   } else if (request.signer_role === "teacher") {
     await run("UPDATE registrations SET soa_teacher_signature = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", signature, request.registration_id);
   } else {
