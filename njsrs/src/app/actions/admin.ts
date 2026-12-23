@@ -11,7 +11,7 @@ import type { JudgeData } from "@/lib/registrations";
 import { type ActionState, bool, isEmail, isISODate, str, text } from "@/lib/form";
 import { ROLE_LABELS, isStatus, type Role } from "@/lib/options";
 import { EVENT_DATES } from "@/lib/event";
-import { purgeDocumentObjects } from "@/lib/documents";
+import { deleteDocumentRecords, purgeDocumentObjects } from "@/lib/documents";
 import { purgeSignatureObjects } from "@/lib/signatures";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
@@ -91,6 +91,7 @@ export async function setRegistrationStatusAction(_prev: ActionState, fd: FormDa
   const reg = await loadReg(ctx.slug, str(fd, "id"));
   if (!reg) return { error: "Registration not found." };
   await purgeDocumentObjects({ registrationId: reg.id });
+  if (status === "withdrawn" || status === "rejected") await deleteDocumentRecords(reg.id);
   if (reg.status === status) return {};
 
   await run(
@@ -472,7 +473,7 @@ export async function deleteRegistrationAction(_prev: ActionState, fd: FormData)
   if (!ctx) return DENIED;
   const reg = await loadReg(ctx.slug, str(fd, "id"));
   if (!reg) return { error: "Registration not found." };
-  await purgeDocumentObjects({ registrationId: reg.id });
+  await deleteDocumentRecords(reg.id);
   await purgeSignatureObjects(reg.id);
   const statements = [stmt("DELETE FROM registrations WHERE id = ?", reg.id)];
   if (reg.project_id) {

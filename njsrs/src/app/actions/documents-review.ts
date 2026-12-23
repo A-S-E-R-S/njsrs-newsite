@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { adminForChapter } from "@/lib/admin";
 import { appUrl, sendEmail, documentReviewEmail } from "@/lib/email";
 import { audit, first, run } from "@/lib/db";
+import { deleteDocumentRecord } from "@/lib/documents";
 import { getSchoolSras } from "@/lib/registrations";
 import { type ActionState, str, text } from "@/lib/form";
 
@@ -91,4 +92,26 @@ export async function unlockSoaAction(_prev: ActionState, fd: FormData): Promise
   revalidatePath(`/admin/${chapter}/review`);
   revalidatePath(`/dashboard/${chapter}`);
   return { message: "The SOA was unlocked for one correction." };
+}
+
+export async function clearDocumentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = chapter ? await adminForChapter(chapter) : null;
+  if (!ctx) return { error: "You don't have permission to clear documents." };
+  const id = str(fd, "id");
+  const row = await first<{ registration_id: string | null; registration_status: string | null; original_name: string }>(
+    `SELECT d.registration_id, r.status AS registration_status, d.original_name
+     FROM documents d LEFT JOIN registrations r ON r.id = d.registration_id
+     WHERE d.id = ? AND d.chapter_slug = ?`, id, chapter
+  );
+  if (!row) return { error: "Document not found." };
+  if (row.registration_id && row.registration_status !== "withdrawn" && row.registration_status !== "rejected") {
+    return { error: "This student is still active. Remove or withdraw the student first before clearing their documents." };
+  }
+  await deleteDocumentRecord(id);
+  await audit(ctx.user.id, chapter, "document.clear", id, row.original_name);
+  revalidatePath(`/admin/${chapter}/review`);
+  revalidatePath(`/admin/${chapter}/documents`);
+  revalidatePath(`/dashboard/${chapter}`);
+  return { message: "Document cleared from the database and storage.", ok: Date.now() };
 }

@@ -137,6 +137,21 @@ export async function purgeDocumentObjects(where: { registrationId?: string; req
   return deleted;
 }
 
+/** Remove a registration's document metadata and stored objects completely. */
+export async function deleteDocumentRecords(registrationId: string): Promise<number> {
+  await purgeDocumentObjects({ registrationId });
+  const result = await run("DELETE FROM documents WHERE registration_id = ?", registrationId);
+  return result.meta.changes;
+}
+
+export async function deleteDocumentRecord(documentId: string): Promise<boolean> {
+  const row = await first<{ r2_key: string | null }>("SELECT r2_key FROM documents WHERE id = ?", documentId);
+  if (!row) return false;
+  if (row.r2_key) await env().UPLOADS.delete(row.r2_key).catch(() => undefined);
+  const result = await run("DELETE FROM documents WHERE id = ?", documentId);
+  return result.meta.changes > 0;
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
