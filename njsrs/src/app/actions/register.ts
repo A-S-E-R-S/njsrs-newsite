@@ -16,6 +16,7 @@ import {
   type User,
 } from "@/lib/auth";
 import { getChapter, isDatePastInEastern, type Chapter } from "@/lib/chapters";
+import { activeCategoryNames } from "@/lib/categories";
 import {
   getSchoolSras,
   getUserRegistrationInChapter,
@@ -245,7 +246,7 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   const description = text(fd, "description", 2000);
   const domains = list(fd, "domains");
   const methods = list(fd, "methods");
-  const focus = str(fd, "focus");
+  const categoryPreference = str(fd, "focus");
   const focusOther = str(fd, "focusOther", 200);
   const isTeam = bool(fd, "isTeam");
   if (!GRADES.includes(grade as (typeof GRADES)[number])) errors.grade = "Select your grade.";
@@ -272,8 +273,9 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   if (methods.length === 0 || !methods.every((m) => METHODS.includes(m))) {
     errors.methods = "Select at least one experimental methodology.";
   }
-  if (!chapter.categories.includes(focus)) errors.focus = "Select a valid project category.";
-  else if (focus === "Other" && !focusOther) errors.focusOther = "Describe the real-world focus.";
+  const categoryNames = await activeCategoryNames(chapter.slug);
+  if (!categoryNames.includes(categoryPreference)) errors.focus = "Choose a valid research-area preference.";
+  else if (categoryPreference === "Other" && !focusOther) errors.focusOther = "Describe the real-world focus.";
   // Team partner
   let partner:
     | { kind: "existing"; id: string }
@@ -328,17 +330,18 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
     ...partnerCleanup,
     ...accountStatements(plan),
     stmt(
-      `INSERT INTO projects (id, chapter_slug, title, description, domains, methods, focus, focus_other, is_team)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO projects (id, chapter_slug, title, description, domains, methods, focus, focus_other, is_team, category_preference)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       projectId,
       chapter.slug,
       title,
       description,
       JSON.stringify(domains),
       JSON.stringify(methods),
-      focus,
-      focus === "Other" ? focusOther : "",
-      isTeam ? 1 : 0
+      "",
+      categoryPreference === "Other" ? focusOther : "",
+      isTeam ? 1 : 0,
+      categoryPreference
     ),
     stmt(
       `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data)

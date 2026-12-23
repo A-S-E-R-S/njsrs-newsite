@@ -70,6 +70,7 @@ export type ProjectRow = {
   methods: string;
   focus: string;
   focus_other: string;
+  category_preference?: string;
   is_team: number;
   project_code: string | null;
   created_at: string;
@@ -84,6 +85,7 @@ export type Project = {
   methods: string[];
   focus: string;
   focusOther: string;
+  categoryPreference: string;
   isTeam: boolean;
   projectCode: string | null;
 };
@@ -97,13 +99,15 @@ export function toProject(p: ProjectRow): Project {
     methods: parseJSON<string[]>(p.methods, []),
     focus: p.focus,
     focusOther: p.focus_other,
+    categoryPreference: p.category_preference || p.focus,
     isTeam: !!p.is_team,
     projectCode: p.project_code,
   };
 }
 
-export function focusLabel(p: Pick<Project, "focus" | "focusOther">): string {
-  return p.focus === "Other" && p.focusOther ? `Other: ${p.focusOther}` : p.focus;
+export function focusLabel(p: Pick<Project, "focus" | "focusOther" | "categoryPreference">): string {
+  const value = p.focus || p.categoryPreference;
+  return value === "Other" && p.focusOther ? `Other: ${p.focusOther}` : value || "Not assigned yet";
 }
 
 export type School = { id: string; chapter_slug: string; name: string; town: string };

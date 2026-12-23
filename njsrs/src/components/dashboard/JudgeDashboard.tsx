@@ -1,10 +1,12 @@
 import type { Chapter } from "@/lib/chapters";
 import { formatDate } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
+import { listCategories } from "@/lib/categories";
 import { getJudgeSoaSummary, JUDGING_CRITERIA, listJudgeAssignments, listJudgeProjectDocuments, listJudgeTieBreaks, scoreMap } from "@/lib/judging";
 import { listSpecialAwardsForJudge } from "@/lib/awards";
 import type { JudgeData, RegistrationRow } from "@/lib/registrations";
 import { submitJudgeScoreAction, submitTieBreakVoteAction } from "@/app/actions/judging";
+import { requestCategorySwitchAction } from "@/app/actions/categories";
 import { updateJudgeDetailsAction, withdrawAction } from "@/app/actions/dashboard";
 import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
@@ -15,6 +17,7 @@ import DocumentPreview from "@/components/documents/DocumentPreview";
 
 export default async function JudgeDashboard({ reg, chapter }: { reg: RegistrationRow; chapter: Chapter }) {
   const d = parseJSON<Partial<JudgeData>>(reg.data, {});
+  const categories = await listCategories(chapter.slug);
   const assignments = reg.status === "approved" ? await listJudgeAssignments(reg.user_id, chapter.slug) : [];
   const preliminary = await Promise.all(assignments.filter((a) => a.format === "preliminary").map(async (a) => [a.id, await listJudgeProjectDocuments(reg.user_id, a.project_id)] as const));
   const preliminaryDocs = new Map(preliminary);
@@ -80,7 +83,7 @@ export default async function JudgeDashboard({ reg, chapter }: { reg: Registrati
                         <h3 className="mt-1 text-xl font-bold">{assignment.project_code ?? "Project"}: {assignment.project_title}</h3>
                         <p className="mt-1 text-sm font-light">{assignment.project_category}{assignment.room ? ` · ${assignment.room}` : ""}{assignment.session_label ? ` · ${assignment.session_label}` : ""}</p>
                         {soaSummaries.get(assignment.id) && <details className="mt-3 border-2 border-brand-pale bg-strip p-3 text-sm"><summary className="cursor-pointer font-medium text-brand">Review non-identifying SOA summary</summary><div className="mt-3 space-y-3"><p className="text-xs font-light text-ink-soft">This summary contains no names, emails, signatures, or other identifying information. Use it to understand independence, assistance, and safety oversight.</p><div><p className="font-medium">Student contribution</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.student_contribution || "Not provided"}</p></div><div><p className="font-medium">Outside assistance</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.outside_assistance || "Not provided"}</p></div>{soaSummaries.get(assignment.id)?.mentor_involved ? <div><p className="font-medium">Mentor contribution</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.mentor_contribution || "Not provided"}</p></div> : <p className="font-light">No separate mentor reported; the SRA covers that assurance role.</p>}<div><p className="font-medium">AI or generative-tool use</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.ai_disclosure || "Not provided"}</p></div><div><p className="font-medium">Safety and ethical requirements</p><p className="mt-1 whitespace-pre-line font-light">{soaSummaries.get(assignment.id)?.safety_ethics || "Not provided"}</p></div><p className="border-t border-brand-pale pt-2 text-xs font-medium text-ink-soft">SOA status: {soaSummaries.get(assignment.id)?.completed_at ? "Completed" : "In progress"}</p></div></details>}
-                        {isPreliminary ? <div className="mt-3 space-y-1"><p className="text-sm font-medium">Review documents</p>{(preliminaryDocs.get(assignment.id) ?? []).map((doc) => <div key={doc.id} className="text-sm"><span>{doc.name} · {doc.status}</span><DocumentPreview id={doc.id} name={doc.original_name} contentType={doc.content_type} /></div>)}</div> : <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>}
+                        {isPreliminary ? <div className="mt-3 space-y-3"><div><p className="text-sm font-medium">Review documents</p>{(preliminaryDocs.get(assignment.id) ?? []).map((doc) => <div key={doc.id} className="text-sm"><span>{doc.name} · {doc.status}</span><DocumentPreview id={doc.id} name={doc.original_name} contentType={doc.content_type} /></div>)}</div><ActionForm action={requestCategorySwitchAction} className="border-t border-brand-pale pt-3"><input type="hidden" name="chapter" value={chapter.slug} /><input type="hidden" name="projectId" value={assignment.project_id} /><input type="hidden" name="roundId" value={assignment.round_id} /><Field label="Request a category review" hint="The administrator must approve any category change."><Select name="categoryId" required defaultValue=""><option value="">Choose a better-fitting category...</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</Select></Field><Field label="Why might this project fit better there?" required><Textarea name="reason" rows={2} maxLength={2000} required /></Field><SubmitButton className="mt-2">Request category switch</SubmitButton></ActionForm></div> : <a href={`/api/documents/project/${assignment.project_id}`} className="mt-2 inline-block text-sm font-medium text-brand underline">Download presentation file</a>}
                       </div>
                       {assignment.submitted_at && <span className="text-sm font-medium text-green-700">Submitted</span>}
                     </div>

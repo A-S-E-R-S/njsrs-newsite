@@ -6,6 +6,7 @@ import { audit, first, parseJSON, run } from "@/lib/db";
 import { appUrl, partnerInviteEmail, schoolSelectionEmail, sendEmail, statusEmail } from "@/lib/email";
 import { getCurrentUser, issueResetLink, normalizeEmail, rateLimit, type User } from "@/lib/auth";
 import { getChapter } from "@/lib/chapters";
+import { activeCategoryNames } from "@/lib/categories";
 import {
   getUserRegistrationInChapter,
   type JudgeData,
@@ -54,7 +55,7 @@ export async function updateProjectAction(_prev: ActionState, fd: FormData): Pro
   const description = text(fd, "description", 2000);
   const domains = list(fd, "domains");
   const methods = list(fd, "methods");
-  const focus = str(fd, "focus");
+  const categoryPreference = str(fd, "focus");
   const focusOther = str(fd, "focusOther", 200);
   const errors: Record<string, string> = {};
   if (!title) errors.title = "Project title is required.";
@@ -68,19 +69,19 @@ export async function updateProjectAction(_prev: ActionState, fd: FormData): Pro
   if (methods.length === 0 || !methods.every((m) => METHODS.includes(m))) {
     errors.methods = "Select at least one methodology.";
   }
-  if (!chapter.categories.includes(focus)) errors.focus = "Select a valid project category.";
-  else if (focus === "Other" && !focusOther) errors.focusOther = "Describe the real-world focus.";
+  const categoryNames = await activeCategoryNames(chapterSlug);
+  if (!categoryNames.includes(categoryPreference)) errors.focus = "Choose a valid research-area preference.";
+  else if (categoryPreference === "Other" && !focusOther) errors.focusOther = "Describe the real-world focus.";
   if (Object.keys(errors).length) return { error: "Please fix the highlighted fields.", fieldErrors: errors };
 
   await run(
-    `UPDATE projects SET title = ?, description = ?, domains = ?, methods = ?, focus = ?, focus_other = ?,
+    `UPDATE projects SET title = ?, description = ?, domains = ?, methods = ?, category_preference = ?,
      updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
     title,
     description,
     JSON.stringify(domains),
     JSON.stringify(methods),
-    focus,
-    focus === "Other" ? focusOther : "",
+    categoryPreference,
     reg.project_id
   );
   await audit(user.id, chapterSlug, "project.update", reg.project_id);

@@ -1,6 +1,7 @@
 import type { User } from "@/lib/auth";
 import { formatDate, isDatePastInEastern, type Chapter } from "@/lib/chapters";
 import { parseJSON } from "@/lib/db";
+import { listCategories } from "@/lib/categories";
 import {
   focusLabel,
   getProject,
@@ -40,6 +41,7 @@ export default async function StudentDashboard({
   reg: RegistrationRow;
   chapter: Chapter;
 }) {
+  const categories = await listCategories(chapter.slug);
   const data = parseJSON<StudentData>(reg.data, { grade: "", shirtSize: "" });
   const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureArtifacts, signatureContacts, documentUnlocks] = await Promise.all([
     getProject(reg.project_id),
@@ -140,7 +142,7 @@ export default async function StudentDashboard({
           {editable ? (
             <ActionForm action={updateProjectAction} className="space-y-6">
               <input type="hidden" name="chapter" value={chapter.slug} />
-              <ProjectFields defaults={project} categories={chapter.categories} />
+              <ProjectFields defaults={project} categories={categories.map((category) => category.name)} />
               <SubmitButton>Save project</SubmitButton>
               {project.isTeam && (
                 <p className="text-xs font-light text-ink-soft">Changes apply to your whole team.</p>

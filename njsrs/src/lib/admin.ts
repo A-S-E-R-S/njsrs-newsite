@@ -100,6 +100,7 @@ export type AdminListRow = {
   project_methods: string | null;
   project_focus: string | null;
   project_focus_other: string | null;
+  project_category_preference: string | null;
   is_team: number | null;
   fair_selected: number;
 };
@@ -134,7 +135,7 @@ export async function listRegistrations(slug: string, role: Role, f: ListFilters
             r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
             r.project_id, p.title AS project_title, p.description AS project_description,
             p.project_code, p.domains AS project_domains, p.methods AS project_methods,
-            p.focus AS project_focus, p.focus_other AS project_focus_other, p.is_team
+            p.focus AS project_focus, p.focus_other AS project_focus_other, p.category_preference AS project_category_preference, p.is_team
      FROM registrations r
      JOIN users u ON u.id = r.user_id
      LEFT JOIN schools s ON s.id = r.school_id
@@ -154,7 +155,7 @@ export async function getRegistrationForAdmin(slug: string, id: string): Promise
             r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
             r.project_id, p.title AS project_title, p.description AS project_description,
             p.project_code, p.domains AS project_domains, p.methods AS project_methods,
-            p.focus AS project_focus, p.focus_other AS project_focus_other, p.is_team
+            p.focus AS project_focus, p.focus_other AS project_focus_other, p.category_preference AS project_category_preference, p.is_team
      FROM registrations r
      JOIN users u ON u.id = r.user_id
      LEFT JOIN schools s ON s.id = r.school_id

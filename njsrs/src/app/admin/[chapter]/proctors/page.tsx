@@ -1,6 +1,7 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { listJudgingRounds } from "@/lib/judging";
 import { listProctorAssignments, listProctors } from "@/lib/proctors";
+import { listCategories } from "@/lib/categories";
 import { addProctorAction, assignProctorAction, removeProctorAction } from "@/app/actions/proctors";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
@@ -9,9 +10,9 @@ import { Card, Field, Input, Select, dangerButtonClass, smallButtonClass } from 
 
 type Props = { params: Promise<{ chapter: string }> };
 export default async function ProctorsAdminPage({ params }: Props) {
-  const { chapter: slug } = await params; const { chapter } = await requireChapterAdmin(slug);
-  const [proctors, assignments, rounds] = await Promise.all([listProctors(slug), listProctorAssignments(slug), listJudgingRounds(slug)]);
-  const categoryOptions = [...chapter.categories, "__ALL_POSTER__", "__ALL_FINAL__"];
+  const { chapter: slug } = await params; await requireChapterAdmin(slug);
+  const [proctors, assignments, rounds, categories] = await Promise.all([listProctors(slug), listProctorAssignments(slug), listJudgingRounds(slug), listCategories(slug)]);
+  const categoryOptions = [...categories.map((category) => category.name), "__ALL_POSTER__", "__ALL_FINAL__"];
   const categoryLabel = (value: string) => value === "__ALL_POSTER__" ? "All poster judging" : value === "__ALL_FINAL__" ? "Final round (one room)" : value;
   return <div className="space-y-6">
     <Card title="Add a proctor"><p className="mb-4 text-sm font-light">Proctors receive their own login and only see their assigned room, presenter order, Slides links, timing controls, attendance, and judge scoring status.</p><ActionForm action={addProctorAction} className="grid gap-4 sm:grid-cols-3" resetOnSuccess><input type="hidden" name="chapter" value={slug} /><Field label="First name" required><Input name="firstName" required /></Field><Field label="Last name" required><Input name="lastName" required /></Field><Field label="Email" required><Input name="email" type="email" required /></Field><div className="sm:col-span-3"><SubmitButton>Add proctor and send login link</SubmitButton></div></ActionForm></Card>

@@ -1,6 +1,7 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { all } from "@/lib/db";
 import { listJudgingRounds } from "@/lib/judging";
+import { listCategories } from "@/lib/categories";
 import { saveRoomAssignmentAction, toggleCheckInAction } from "@/app/actions/day-of";
 import ActionForm from "@/components/ActionForm";
 import PrintButton from "@/components/admin/PrintButton";
@@ -14,7 +15,7 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const { chapter } = await requireChapterAdmin(slug);
   const like = `%${(query.q ?? "").replace(/[%_]/g, "")}%`;
-  const [people, rounds, rooms, winners, assignments, alerts, presentationLinks] = await Promise.all([
+  const [people, rounds, rooms, winners, assignments, alerts, presentationLinks, categories] = await Promise.all([
     all<{ registration_id: string; role: string; first_name: string; last_name: string; email: string; school_name: string | null; project_code: string | null; project_title: string | null; checked_in_at: string | null; checked_out_at: string | null }>(
       `SELECT r.id AS registration_id, r.role, u.first_name, u.last_name, u.email, s.name AS school_name, p.project_code, p.title AS project_title, ec.checked_in_at, ec.checked_out_at
        FROM registrations r JOIN users u ON u.id = r.user_id LEFT JOIN schools s ON s.id = r.school_id LEFT JOIN projects p ON p.id = r.project_id
@@ -30,9 +31,10 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
       WHERE jr.chapter_slug = ? ORDER BY jr.created_at, a.room, a.session_label, category, judge_name, p.project_code`, slug).catch(() => []),
     all<{ message: string; room: string; category: string; created_at: string }>(`SELECT pa.room, pa.category, pa.message, pa.created_at FROM proctor_alerts pa JOIN proctor_assignments p ON p.id = pa.assignment_id WHERE pa.chapter_slug = ? AND pa.acknowledged_at IS NULL ORDER BY pa.created_at DESC`, slug).catch(() => []),
     all<{ project_code: string | null; project_title: string; source_url: string }>(`SELECT p.project_code, p.title AS project_title, d.source_url FROM documents d JOIN registrations r ON r.id = d.registration_id JOIN projects p ON p.id = r.project_id WHERE d.chapter_slug = ? AND d.source_url IS NOT NULL AND d.status != 'superseded' ORDER BY p.project_code, d.created_at DESC`, slug).catch(() => []),
+    listCategories(slug),
   ]);
   const dayRounds = rounds.filter((round, index) => round.format === "oral" || rounds.findIndex((candidate) => candidate.format === round.format) === index);
-  const roomCategories = (format: string) => format === "oral" ? chapter.categories : [format === "poster" ? "__ALL_POSTER__" : "__ALL_FINAL__"];
+  const roomCategories = (format: string) => format === "oral" ? categories.map((category) => category.name) : [format === "poster" ? "__ALL_POSTER__" : "__ALL_FINAL__"];
   const roomMap = new Map(rooms.map((room) => [`${room.round_id}:${room.category}`, room]));
   return <div className="space-y-6 print:space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">Day-of operations</h2><p className="mt-1 text-sm font-light">Check in participants, configure rooms, and print operational lists.</p></div><PrintButton /></div>

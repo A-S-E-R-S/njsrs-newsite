@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { formatDate, getChapter, isDatePastInEastern } from "@/lib/chapters";
 import { getSchools, getSchoolsWithSras, getUserRegistrationInChapter } from "@/lib/registrations";
+import { listCategories } from "@/lib/categories";
 import { ROLE_LABELS, isRole } from "@/lib/options";
 import { Alert, PageShell, TextLink } from "@/components/ui";
 import StudentForm from "@/components/register/StudentForm";
@@ -74,6 +75,7 @@ export default async function RegisterFormPage({ params }: Props) {
     );
   } else if (role === "student") {
     const schools = await getSchoolsWithSras(chapter.slug);
+    const categories = await listCategories(chapter.slug);
     body = (
       <StudentForm
         chapterSlug={chapter.slug}
@@ -81,7 +83,7 @@ export default async function RegisterFormPage({ params }: Props) {
         contactEmail={chapter.email}
         user={accountUser}
         schools={schools.map((s) => ({ id: s.id, name: s.name, town: s.town }))}
-        categories={chapter.categories}
+        categories={categories.map((category) => category.name)}
       />
     );
   } else if (role === "sra") {

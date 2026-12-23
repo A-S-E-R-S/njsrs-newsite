@@ -41,6 +41,8 @@ import {
 } from "@/components/ui";
 import { listSignatureArtifacts, listSignatureRequests } from "@/lib/signatures";
 import { formatSignatureTimestamp } from "@/lib/signature-format";
+import { listCategories } from "@/lib/categories";
+import { assignProjectCategoryAction } from "@/app/actions/categories";
 
 type Props = { params: Promise<{ chapter: string; id: string }> };
 
@@ -59,6 +61,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
     slug
   );
   const schools = r.role === "judge" ? [] : await getSchools(slug);
+  const categories = r.role === "student" ? await listCategories(slug) : [];
   const base = { chapter: slug, id: r.id };
   const listHref = `/admin/${slug}/${r.role === "sra" ? "sras" : `${r.role}s`}`;
 
@@ -74,6 +77,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
           methods: r.project_methods ?? "[]",
           focus: r.project_focus ?? "",
           focus_other: r.project_focus_other ?? "",
+          category_preference: r.project_category_preference ?? "",
           is_team: r.is_team ?? 0,
           project_code: r.project_code,
         } as ProjectRow)
@@ -162,6 +166,12 @@ export default async function RegistrationDetailPage({ params }: Props) {
                 ["Real-world focus", focusLabel(project)],
               ]}
             />
+            <ActionForm action={assignProjectCategoryAction} className="mt-5 flex flex-wrap items-end gap-3">
+              <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="projectId" value={r.project_id ?? ""} />
+              <label className="text-sm font-medium">Official competition category<Select name="categoryId" required defaultValue={(project.categoryPreference ? categories.find((category) => category.name === project.focus)?.id : null) ?? ""}><option value="">Choose after review</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</Select></label>
+              <SubmitButton className={secondaryButtonClass}>Assign category</SubmitButton>
+              <p className="basis-full text-xs font-light text-ink-soft">Student preference: {project.categoryPreference || "Not provided"}. This assignment controls judging and room placement.</p>
+            </ActionForm>
             <ActionForm action={setProjectCodeAction} className="mt-5 flex flex-wrap items-end gap-3">
               <input type="hidden" name="chapter" value={slug} />
               <input type="hidden" name="id" value={r.id} />

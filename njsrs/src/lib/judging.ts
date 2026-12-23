@@ -66,7 +66,7 @@ export async function listApprovedJudges(slug: string): Promise<JudgeOption[]> {
 
 export async function listApprovedProjects(slug: string): Promise<ProjectOption[]> {
   return all<ProjectOption>(
-    `SELECT p.id, p.title, p.project_code AS code, COALESCE(p.focus_other, p.focus, '') AS category,
+    `SELECT p.id, p.title, p.project_code AS code, COALESCE(NULLIF(p.focus, ''), NULLIF(p.category_preference, ''), '') AS category,
             p.description
      FROM projects p
      WHERE p.chapter_slug = ? AND EXISTS (
@@ -81,7 +81,7 @@ export async function listJudgeAssignments(userId: string, slug: string): Promis
   return all<JudgeAssignment>(
     `SELECT a.id, a.round_id, j.name AS round_name, j.format, a.room, a.session_label, a.order_index,
             u.first_name || ' ' || u.last_name AS judge_name,
-            p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS project_category,
+            p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(NULLIF(p.focus, ''), NULLIF(p.category_preference, ''), '') AS project_category,
             p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice,
             pa.scoring_status, ec.attendance_status AS judge_attendance_status,
             CASE WHEN EXISTS (SELECT 1 FROM registrations sr2 JOIN event_checkins sec2 ON sec2.registration_id = sr2.id AND sec2.chapter_slug = j.chapter_slug WHERE sr2.project_id = p.id AND sr2.role = 'student' AND sec2.attendance_status = 'absent') THEN 'absent' ELSE NULL END AS student_attendance_status
@@ -155,7 +155,7 @@ export async function listRoundAssignments(slug: string, roundId: string): Promi
   return all<JudgeAssignment>(
     `SELECT a.id, a.round_id, j.name AS round_name, j.format, a.room, a.session_label, a.order_index,
             u.first_name || ' ' || u.last_name AS judge_name,
-            p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(p.focus_other, p.focus, '') AS project_category,
+            p.id AS project_id, p.title AS project_title, p.project_code, COALESCE(NULLIF(p.focus, ''), NULLIF(p.category_preference, ''), '') AS project_category,
             p.description AS project_description, s.scores AS score_json, s.comments, s.submitted_at, s.rank_choice, ec.attendance_status
      FROM judge_assignments a
      JOIN judging_rounds j ON j.id = a.round_id

@@ -18,13 +18,14 @@ export type ProjectDefaults = {
   methods: string[];
   focus: string;
   focusOther: string;
+  categoryPreference?: string;
 };
 
 /** Project title, description and classification. Shared by registration and the student dashboard. */
 export default function ProjectFields({ defaults, disabled, categories, onMethodsChange }: { defaults?: ProjectDefaults; disabled?: boolean; categories: string[]; onMethodsChange?: (methods: string[]) => void }) {
   const [description, setDescription] = useState(defaults?.description ?? "");
   const [domains, setDomains] = useState<string[]>(defaults?.domains ?? []);
-  const [focus, setFocus] = useState(defaults?.focus ?? "");
+  const [focus, setFocus] = useState(defaults?.categoryPreference ?? defaults?.focus ?? "");
   const [methods, setMethods] = useState<string[]>(defaults?.methods ?? []);
   const words = wordCount(description);
 
@@ -122,17 +123,18 @@ export default function ProjectFields({ defaults, disabled, categories, onMethod
 
       <FormField
         name="focus"
-        label="Project category"
+        label="Research-area preference"
         required
       >
         <Select name="focus" required value={focus} onChange={(e) => setFocus(e.target.value)} disabled={disabled}>
-          <option value="">Select a focus...</option>
+          <option value="">Choose the area that best matches your project...</option>
           {categories.map((f) => (
             <option key={f} value={f}>
               {f === "Other" ? "Other (please specify)" : f}
             </option>
           ))}
         </Select>
+        <p className="mt-1 text-xs font-light text-ink-soft">This is a preference, not a final category. NJSRS administrators may place your project in a different category after review.</p>
       </FormField>
       {focus === "Other" && (
         <FormField name="focusOther" label="Other focus" required>
