@@ -26,7 +26,14 @@ export async function uploadDocumentAction(_prev: ActionState, fd: FormData): Pr
   if (!requirement) return { error: "That document requirement is no longer active. Refresh the page." };
   const link = typeof fd.get("sourceUrl") === "string" ? String(fd.get("sourceUrl")).trim() : "";
   if (requirement.input_type === "link") {
-    if (!/^https:\/\/(docs\.google\.com|drive\.google\.com)\//i.test(link)) return { error: "Enter a Google Slides or Google Drive link using https://." };
+    let validSlidesUrl = false;
+    try {
+      const url = new URL(link);
+      validSlidesUrl = url.protocol === "https:" && url.hostname.toLowerCase() === "docs.google.com" && /^\/presentation\/d\/[A-Za-z0-9_-]+(?:\/[^\s?]*)?(?:\?[^\s]*)?$/.test(url.pathname + url.search);
+    } catch {
+      validSlidesUrl = false;
+    }
+    if (!validSlidesUrl) return { error: "Enter a Google Slides presentation link in this format: https://docs.google.com/presentation/d/your-file-id/edit" };
   } else {
     const allowed = requirement.allowed_extensions.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
     if (!files.length) return { error: "Choose a file to upload." };

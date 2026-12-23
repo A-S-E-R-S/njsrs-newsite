@@ -70,13 +70,13 @@ export default async function StudentDashboard({
         { label: "Statement of Outside Assistance (SOA), documents, and project selection", date: chapter.registrationDeadline ?? EVENT_DEFAULT_ISO.registration, detail: "All required portal items are due; no exceptions." },
         { label: "School payment", date: chapter.paymentDeadline ?? EVENT_DEFAULT_ISO.payment, detail: "Your SRA manages the school payment." },
         { label: "Fair participants announced", date: chapter.finalistSelectionDate ?? EVENT_DEFAULT_ISO.finalistSelection, detail: "Selected students receive final presentation instructions." },
-        { label: "Finalist Google Slides", date: chapter.presentationDeadline ?? chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Only selected fair participants submit the view-only Google Slides link." },
+        { label: "Finalist Google Slides", date: chapter.presentationDeadline ?? chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Only selected fair participants submit a view-only Google Slides link: docs.google.com/presentation/d/..." },
         { label: "NJSRS fair", date: chapter.eventDate ?? EVENT_DEFAULT_ISO.fair, detail: "Fair day at Millburn High School." },
       ]} />
       <Alert tone={reg.status === "approved" ? "success" : reg.status === "pending" ? "warning" : "error"}>
         {statusText[reg.status]}
       </Alert>
-      {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
+      {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. Submit a Google Slides link through Required files below. Set Share → General access to Anyone with the link → Viewer, then test the link in a private window.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
 
       {feedbackReport && <Card title="Feedback from judging"><p className="mb-4 text-sm font-light">This report was reviewed and released by the NJSRS team. It summarizes the rubric scores and comments submitted by the judging panel.</p><div className="grid gap-4 md:grid-cols-2"><div><h3 className="font-medium text-brand">Strengths</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.strengths}</p></div><div><h3 className="font-medium text-brand">Improvement suggestions</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.improvements}</p></div><div><h3 className="font-medium text-brand">Rubric summary</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.rubric_summary}</p></div>{feedbackReport.judge_comments && <div><h3 className="font-medium text-brand">Judge comments</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.judge_comments}</p></div>}</div></Card>}
 

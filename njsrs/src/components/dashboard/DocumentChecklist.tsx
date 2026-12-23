@@ -37,7 +37,7 @@ export default function DocumentChecklist({
                 <div>
                   <h3 className="font-medium">{requirement.name} {requirement.required ? <span className="text-red-700">*</span> : <span className="font-light text-ink-soft">(if applicable)</span>}</h3>
                   <p className="mt-1 text-sm font-light">{requirement.description}</p>
-                  <p className="mt-1 text-xs text-ink-soft">{requirement.input_type === "link" ? "Google Slides link · Anyone with the link can view" : `${requirement.allowed_extensions.toUpperCase()} · limit ${formatBytes(requirement.max_bytes)}`}{requirement.deadline ? ` · due ${requirement.deadline}` : ""}</p>
+                  <p className="mt-1 text-xs text-ink-soft">{requirement.input_type === "link" ? "Google Slides only · view access required" : `${requirement.allowed_extensions.toUpperCase()} · limit ${formatBytes(requirement.max_bytes)}`}{requirement.deadline ? ` · due ${requirement.deadline}` : ""}</p>
                 </div>
                 {document && <span className={`border px-2 py-1 text-xs font-medium ${document.status === "accepted" ? "border-green-700 bg-green-50 text-green-900" : "border-brand-pale bg-strip text-brand"}`}>{documentStatus(document)}</span>}
               </div>
@@ -47,9 +47,21 @@ export default function DocumentChecklist({
                 <ActionForm action={uploadDocumentAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
                   <input type="hidden" name="chapter" value={chapterSlug} />
                   <input type="hidden" name="requirementId" value={requirement.id} />
-                  {requirement.input_type === "link" ? <Field label="Google Slides link" hint="Nothing is submitted until you click the confirmation button. Use a view-only link: Anyone with the link can view.">
-                    <input name="sourceUrl" type="url" required className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" />
-                  </Field> : <label className="min-w-0 flex-1 text-sm font-medium">Choose files
+                  {requirement.input_type === "link" ? <div className="min-w-0 flex-1">
+                    <label className="block text-sm font-medium" htmlFor={`slides-link-${requirement.id}`}>Google Slides link</label>
+                    <p className="mt-1 text-xs font-light text-ink-soft">Use this format: <span className="font-mono">https://docs.google.com/presentation/d/your-file-id/edit</span></p>
+                    <input id={`slides-link-${requirement.id}`} name="sourceUrl" type="url" required placeholder="https://docs.google.com/presentation/d/.../edit" className="mt-2 block w-full border-2 border-brand-pale px-3 py-2 text-sm" />
+                    <details className="mt-2 text-xs">
+                      <summary className="cursor-pointer font-medium text-brand">How to make the link viewable</summary>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 font-light text-ink-soft">
+                        <li>Open the presentation in Google Slides and click <span className="font-medium">Share</span>.</li>
+                        <li>Under <span className="font-medium">General access</span>, choose <span className="font-medium">Anyone with the link</span>.</li>
+                        <li>Set the permission to <span className="font-medium">Viewer</span>, then click <span className="font-medium">Copy link</span>.</li>
+                        <li>Paste the link here. Test it in a private/incognito window to make sure it opens without your Google account.</li>
+                      </ol>
+                      <p className="mt-2 font-light text-ink-soft">Do not submit a Google Drive folder, Google Doc, PowerPoint file, or an editing-only link. NJSRS cannot review a presentation that requires permission.</p>
+                    </details>
+                  </div> : <label className="min-w-0 flex-1 text-sm font-medium">Choose files
                     <span className="mt-1 block text-xs font-light text-ink-soft">Selecting files only prepares them. Nothing is submitted until you click the confirmation button.</span>
                     <input name="file" type="file" multiple={requirement.max_files > 1} accept={accept} required={!!requirement.required && !document} className="mt-2 block w-full text-sm file:mr-3 file:border-0 file:bg-brand file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-brand-dark" />
                   </label>}
