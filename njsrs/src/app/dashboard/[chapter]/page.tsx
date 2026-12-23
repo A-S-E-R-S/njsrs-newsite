@@ -11,17 +11,19 @@ import SraDashboard from "@/components/dashboard/SraDashboard";
 import JudgeDashboard from "@/components/dashboard/JudgeDashboard";
 import ProctorDashboard from "@/components/dashboard/ProctorDashboard";
 import { getProctorForUser } from "@/lib/proctors";
+import { getVolunteerForUser } from "@/lib/volunteers";
+import VolunteerDashboard from "@/components/dashboard/VolunteerDashboard";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
-type Props = { params: Promise<{ chapter: string }>; searchParams: Promise<{ registered?: string }> };
+type Props = { params: Promise<{ chapter: string }>; searchParams: Promise<{ registered?: string; q?: string }> };
 
 export default async function ChapterDashboardPage({ params, searchParams }: Props) {
   const { chapter: slug } = await params;
   const query = await searchParams;
   const user = await requireVerifiedUser(`/dashboard/${slug}`);
-  const [chapter, reg, proctor] = await Promise.all([getChapter(slug), getUserRegistrationInChapter(user.id, slug), getProctorForUser(user.id, slug)]);
-  if (!chapter || (!reg && !proctor)) notFound();
+  const [chapter, reg, proctor, volunteer] = await Promise.all([getChapter(slug), getUserRegistrationInChapter(user.id, slug), getProctorForUser(user.id, slug), getVolunteerForUser(user.id, slug)]);
+  if (!chapter || (!reg && !proctor && !volunteer)) notFound();
 
   const facts = [
     chapter.eventDate && ["Event", formatDate(chapter.eventDate) + (chapter.eventDetails ? ` · ${chapter.eventDetails}` : "")],
@@ -40,7 +42,7 @@ export default async function ChapterDashboardPage({ params, searchParams }: Pro
       }
       title={
         <span className="flex flex-wrap items-center gap-3">
-          {reg ? `${ROLE_LABELS[reg.role]} Dashboard` : "Proctor Dashboard"} {reg && <StatusBadge status={reg.role === "student" && reg.status === "pending" ? "provisional" : reg.status} />}
+          {reg ? `${ROLE_LABELS[reg.role]} Dashboard` : volunteer ? "Fair-day Volunteer Dashboard" : "Proctor Dashboard"} {reg && <StatusBadge status={reg.role === "student" && reg.status === "pending" ? "provisional" : reg.status} />}
         </span>
       }
       intro="New Jersey Science Research Symposium"
@@ -65,6 +67,7 @@ export default async function ChapterDashboardPage({ params, searchParams }: Pro
         {reg?.role === "sra" && <SraDashboard user={user} reg={reg} chapter={chapter} />}
         {reg?.role === "judge" && <JudgeDashboard reg={reg} chapter={chapter} />}
         {proctor && <ProctorDashboard userId={user.id} chapter={chapter} />}
+        {volunteer && <VolunteerDashboard chapter={chapter} query={query.q ?? ""} />}
       </div>
     </PageShell>
   );

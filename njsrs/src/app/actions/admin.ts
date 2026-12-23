@@ -234,6 +234,7 @@ async function clearOperationalRows(chapter: string): Promise<void> {
   await run("DELETE FROM proctor_alerts WHERE chapter_slug = ?", chapter);
   await run("DELETE FROM proctor_assignments WHERE chapter_slug = ?", chapter);
   await run("DELETE FROM proctors WHERE chapter_slug = ?", chapter);
+  await run("DELETE FROM fair_day_volunteers WHERE chapter_slug = ?", chapter).catch(() => undefined);
   await run("DELETE FROM judging_rounds WHERE chapter_slug = ?", chapter);
   await run("DELETE FROM master_presentations WHERE chapter_slug = ?", chapter);
   await run("DELETE FROM sponsor_inquiries WHERE chapter_slug = ?", chapter);

@@ -62,6 +62,58 @@ export async function createJudgeAssignmentAction(_prev: ActionState, fd: FormDa
   return { message: "Assignment created.", ok: Date.now() };
 }
 
+export async function removeJudgeAssignmentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = await adminForChapter(chapter);
+  if (!ctx) return { error: "You don't have permission to manage judging assignments." };
+  const assignmentId = str(fd, "assignmentId");
+  const assignment = await first<{ project_id: string; judge_registration_id: string }>("SELECT a.project_id, a.judge_registration_id FROM judge_assignments a JOIN judging_rounds r ON r.id = a.round_id WHERE a.id = ? AND r.chapter_slug = ?", assignmentId, chapter);
+  if (!assignment) return { error: "That assignment was not found." };
+  await run("DELETE FROM judge_assignments WHERE id = ?", assignmentId);
+  await audit(ctx.user.id, chapter, "judging.assignment.remove", assignment.project_id, `judge ${assignment.judge_registration_id}`);
+  revalidatePath(`/admin/${chapter}/judging`);
+  return { message: "Assignment removed.", ok: Date.now() };
+}
+
+/** Fill missing main-round assignments with a balanced rotation. Existing assignments are preserved. */
+export async function autoAssignMainRoundAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = await adminForChapter(chapter);
+  if (!ctx) return { error: "You don't have permission to manage judging assignments." };
+  const roundId = str(fd, "roundId");
+  const requested = Math.min(5, Math.max(1, Number(str(fd, "judgesPerProject")) || 3));
+  const round = await first<{ id: string; format: string }>("SELECT id, format FROM judging_rounds WHERE id = ? AND chapter_slug = ?", roundId, chapter);
+  if (!round || !["oral", "poster", "final"].includes(round.format)) return { error: "Choose an oral, poster, or final round." };
+  const judges = await all<{ id: string }>("SELECT id FROM registrations WHERE chapter_slug = ? AND role = 'judge' AND status = 'approved' ORDER BY id", chapter);
+  if (judges.length < requested) return { error: `You requested ${requested} judges per project, but only ${judges.length} approved judges are available.` };
+  const projects = await all<{ id: string; category: string }>(
+    `SELECT DISTINCT p.id, COALESCE(NULLIF(p.focus, ''), NULLIF(p.category_preference, ''), '') AS category
+     FROM projects p JOIN registrations r ON r.project_id = p.id AND r.role = 'student'
+     WHERE p.chapter_slug = ? AND r.status = 'approved' AND r.fair_selected = 1
+     ORDER BY category, p.project_code, p.title`, chapter
+  );
+  if (!projects.length) return { error: "No fair-selected projects are available for this round yet." };
+  const existing = await all<{ project_id: string; judge_registration_id: string; n: number }>("SELECT project_id, judge_registration_id, COUNT(*) OVER (PARTITION BY judge_registration_id) AS n FROM judge_assignments WHERE round_id = ?", roundId);
+  const loads = new Map(judges.map((judge) => [judge.id, 0]));
+  const assigned = new Set(existing.map((item) => `${item.project_id}:${item.judge_registration_id}`));
+  for (const item of existing) loads.set(item.judge_registration_id, Math.max(loads.get(item.judge_registration_id) ?? 0, item.n));
+  let created = 0;
+  for (const project of projects) {
+    const current = new Set(existing.filter((item) => item.project_id === project.id).map((item) => item.judge_registration_id));
+    const candidates = judges.filter((judge) => !current.has(judge.id)).sort((a, b) => (loads.get(a.id) ?? 0) - (loads.get(b.id) ?? 0) || a.id.localeCompare(b.id));
+    const roomCategory = round.format === "poster" ? "__ALL_POSTER__" : round.format === "final" ? "__ALL_FINAL__" : project.category;
+    const room = await first<{ room: string; session_label: string }>("SELECT room, session_label FROM judging_room_assignments WHERE round_id = ? AND category = ?", roundId, roomCategory);
+    for (const judge of candidates.slice(0, Math.max(0, requested - current.size))) {
+      if (assigned.has(`${project.id}:${judge.id}`)) continue;
+      await run("INSERT INTO judge_assignments (id, round_id, judge_registration_id, project_id, room, session_label, order_index) VALUES (?, ?, ?, ?, ?, ?, ?)", newId(), roundId, judge.id, project.id, room?.room ?? "", room?.session_label ?? "", 0);
+      assigned.add(`${project.id}:${judge.id}`); loads.set(judge.id, (loads.get(judge.id) ?? 0) + 1); created++;
+    }
+  }
+  await audit(ctx.user.id, chapter, "judging.assignment.auto", roundId, `${created} assignments; ${requested} judges per project`);
+  revalidatePath(`/admin/${chapter}/judging`);
+  return { message: `${created} assignments created. Existing assignments were preserved.`, ok: Date.now() };
+}
+
 /** Build a balanced asynchronous preliminary-review panel. No rooms, proctors, or event attendance are involved. */
 export async function buildPreliminaryAssignmentsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const chapter = str(fd, "chapter");
