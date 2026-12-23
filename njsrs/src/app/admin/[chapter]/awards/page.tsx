@@ -1,8 +1,11 @@
 import { requireChapterAdmin } from "@/lib/admin";
+import { all, first } from "@/lib/db";
 import { getSponsors, sponsorTierNames } from "@/lib/sponsors";
 import { listAwardWinners, listSpecialAwardJudges, listSpecialAwards } from "@/lib/awards";
 import { listApprovedJudges, listApprovedProjects, listJudgingRounds } from "@/lib/judging";
 import { listFeedbackReports } from "@/lib/feedback";
+import { canvaConnection } from "@/lib/canva";
+import { disconnectCanvaAction, inspectCanvaTemplateAction, createCanvaCertificateBatchAction, syncCanvaCertificateBatchAction } from "@/app/actions/canva";
 import { generateAllFeedbackReportsAction, generateFeedbackReportAction, releaseFeedbackReportAction, saveFeedbackReportAction } from "@/app/actions/feedback";
 import {
   assignSpecialAwardJudgeAction,
@@ -14,6 +17,8 @@ import {
   saveSponsorAction,
   toggleSponsorVisibilityAction,
   saveAwardWinnerAction,
+  removeCanvaTemplateAction,
+  saveCanvaTemplateAction,
 } from "@/app/actions/awards";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
@@ -25,8 +30,8 @@ type Props = { params: Promise<{ chapter: string }> };
 export default async function AwardsAdminPage({ params }: Props) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
-  const [sponsors, awards, judges, awardJudges, winners, projects, rounds, feedbackReports] = await Promise.all([
-    getSponsors(slug, true), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug), listFeedbackReports(slug),
+  const [sponsors, awards, judges, awardJudges, winners, projects, rounds, feedbackReports, canvaTemplate, canvaConnectionRow, canvaBatches] = await Promise.all([
+    getSponsors(slug, true), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug), listFeedbackReports(slug), first<{ template_url: string; template_id: string; template_kind: string; notes: string; dataset_json: string; dataset_checked_at: string | null; dataset_error: string }>("SELECT template_url, template_id, template_kind, notes, dataset_json, dataset_checked_at, dataset_error FROM canva_template_settings WHERE chapter_slug = ? AND active = 1", slug).catch(() => null), canvaConnection(slug), all<{ id: string; status: string; total: number; completed: number; error_message: string; created_at: string }>("SELECT id, status, total, completed, error_message, created_at FROM canva_certificate_batches WHERE chapter_slug = ? ORDER BY created_at DESC LIMIT 10", slug).catch(() => []),
   ]);
   const assigned = (awardId: string) => awardJudges.filter((judge) => judge.award_id === awardId);
 
@@ -139,6 +144,50 @@ export default async function AwardsAdminPage({ params }: Props) {
           ))}
         </div>
         {projects.length > 0 && <ActionForm action={generateFeedbackReportAction} className="mt-5 flex flex-wrap items-end gap-3 border-t-2 border-brand-pale pt-5"><input type="hidden" name="chapter" value={slug} /><Field label="Generate one finalist draft"><Select name="projectId" required defaultValue=""><option value="">Choose a project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.code ?? "Project"} · {project.title}</option>)}</Select></Field><SubmitButton className={smallButtonClass}>Generate draft</SubmitButton></ActionForm>}
+      </Card>
+      <Card title="Canva certificate template">
+        <p className="mb-4 text-sm font-light">Canva setup is optional during registration. You can finish it later, when you are ready to create certificates. NJSRS uses a Canva design or Brand Template link; do not upload a Canva file.</p>
+        <details className="mb-5 border-2 border-brand-pale bg-brand-pale/20 p-4">
+          <summary className="cursor-pointer font-medium text-brand">Show Canva setup instructions</summary>
+          <div className="mt-4 space-y-4 text-sm font-light">
+            <div>
+              <p className="font-medium">1. Create the certificate in Canva</p>
+              <p>Create the design in Canva and add text fields using Bulk Create → Labels. The field names must match these exactly:</p>
+              <code className="mt-2 block whitespace-pre-wrap rounded border border-brand-pale bg-white p-3 text-xs">student_name{`\n`}school_name{`\n`}project_title{`\n`}award_title{`\n`}placement{`\n`}event_date</code>
+              <p className="mt-2">Use your own certificate layout. When ready, publish it as a Brand Template or use an existing Canva design, then copy its share link.</p>
+            </div>
+            <div>
+              <p className="font-medium">2. Connect Canva to NJSRS</p>
+              <p>Save the template link below, then connect the Canva account that owns the design. After authorization, use <span className="font-medium">Check template fields</span> to confirm the fields were found.</p>
+            </div>
+            <div>
+              <p className="font-medium">3. Generate certificates</p>
+              <p>After official winners are recorded, click <span className="font-medium">Create certificate batch</span>. Canva processes the files in the background. Refresh the job until the PDFs are ready, then download the numbered ZIP.</p>
+            </div>
+            <p className="border-l-4 border-brand bg-white px-3 py-2">You do not need to complete any of this now. It can be configured after judging and before certificates are produced.</p>
+            <p className="text-xs text-ink-soft">Canva Autofill supports Brand Templates and existing designs. <a className="underline" href="https://www.canva.dev/docs/apps/rest-apis/autofill-guide/" target="_blank" rel="noreferrer">Read Canva’s Autofill guide</a>.</p>
+          </div>
+        </details>
+        <ActionForm action={saveCanvaTemplateAction} className="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="chapter" value={slug} />
+          <Field label="Canva template/design link" hint="Paste the share link from Canva; do not upload a .canva file."><Input name="templateUrl" type="url" defaultValue={canvaTemplate?.template_url ?? ""} placeholder="https://www.canva.com/design/..." required /></Field>
+          <Field label="Canva template ID" hint="Optional now; required before Autofill is enabled. The site extracts it from most /design/ links."><Input name="templateId" defaultValue={canvaTemplate?.template_id ?? ""} placeholder="Template or design ID" /></Field>
+          <Field label="Reference type"><Select name="templateKind" defaultValue={canvaTemplate?.template_kind ?? "brand_template"}><option value="brand_template">Brand template</option><option value="design">Existing design</option></Select></Field>
+          <Field label="Admin notes"><Input name="notes" defaultValue={canvaTemplate?.notes ?? ""} placeholder="Fields still needed: student_name, award_title..." /></Field>
+          <div className="sm:col-span-2 flex flex-wrap gap-3"><SubmitButton className={secondaryButtonClass}>Save Canva template reference</SubmitButton>{canvaTemplate && <InlineAction action={removeCanvaTemplateAction} fields={{ chapter: slug }} label="Remove reference" className={dangerButtonClass} confirm="Remove the saved Canva template reference?" />}</div>
+        </ActionForm>
+        <p className="mt-4 text-xs font-light text-ink-soft">Current status: {canvaTemplate ? "Reference saved; Canva API Autofill is not enabled yet." : "No Canva template saved."}</p>
+      </Card>
+      <Card title="Canva connection and certificates">
+        <p className="mb-4 text-sm font-light">This section is only needed when you are ready to produce certificates. Connect Canva, verify the template fields, then generate numbered PDF certificates from official winners. Canva jobs run asynchronously, so use “Refresh certificate jobs” while they process.</p>
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          {canvaConnectionRow ? <><span className="text-sm text-green-700">Canva connected</span><ActionForm action={disconnectCanvaAction}><input type="hidden" name="chapter" value={slug} /><SubmitButton className={dangerButtonClass} confirm="Disconnect Canva from this NJSRS event? Existing generated PDFs will remain stored.">Disconnect Canva</SubmitButton></ActionForm></> : <a className={secondaryButtonClass} href={`/api/admin/${slug}/canva/connect`}>Connect Canva</a>}
+          {canvaTemplate?.template_id && canvaConnectionRow && <ActionForm action={inspectCanvaTemplateAction}><input type="hidden" name="chapter" value={slug} /><SubmitButton className={smallButtonClass}>Check template fields</SubmitButton></ActionForm>}
+        </div>
+        {canvaTemplate?.dataset_error && <p className="mb-4 border-l-4 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-900">{canvaTemplate.dataset_error}</p>}
+        {canvaTemplate?.dataset_checked_at && !canvaTemplate.dataset_error && <p className="mb-4 text-xs text-ink-soft">Template fields last checked: {canvaTemplate.dataset_checked_at}. Use the field names from Canva when editing the certificate mapping.</p>}
+        <ActionForm action={createCanvaCertificateBatchAction} className="mb-5"><input type="hidden" name="chapter" value={slug} /><SubmitButton className={secondaryButtonClass} disabled={!canvaConnectionRow || !canvaTemplate?.template_id} confirm="Create a Canva certificate job for every official winner and participant?">Create certificate batch</SubmitButton></ActionForm>
+        <div className="space-y-3">{canvaBatches.length === 0 ? <p className="text-sm font-light">No certificate batches yet.</p> : canvaBatches.map((batch) => <div key={batch.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-3"><div><p className="font-medium">Batch {batch.id.slice(0, 8)} · {batch.completed}/{batch.total} PDFs ready</p><p className={`text-sm ${batch.status === "failed" ? "text-red-700" : batch.status === "ready" ? "text-green-700" : "text-ink-soft"}`}>{batch.status}{batch.error_message ? ` · ${batch.error_message}` : ""}</p></div><div className="flex flex-wrap gap-2"><ActionForm action={syncCanvaCertificateBatchAction}><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="batchId" value={batch.id} /><SubmitButton className={smallButtonClass} disabled={!canvaConnectionRow}>Refresh certificate jobs</SubmitButton></ActionForm>{batch.completed > 0 && <a className={smallButtonClass} href={`/api/admin/${slug}/canva/certificates/${batch.id}`}>Download numbered ZIP</a>}</div></div>)}</div>
       </Card>
       <Card title="Official award winners">
         <p className="mb-5 text-sm font-light">Record the official special, oral, poster, and final winners. These records feed the day-of award sheets and preserve the event results.</p>

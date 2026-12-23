@@ -70,6 +70,7 @@
 
 	 "vars": {
     "APP_URL": "https://njsrs.org",
+    "CANVA_CLIENT_ID": "OC-AaKkBjr9Xemm",
     "EMAIL_FROM": "registration@njsrs.org",
     "EMAIL_FROM_DIRECTOR": "fairdirector@njsrs.org",
     "EMAIL_FROM_NAME": "NJSRS Registration",

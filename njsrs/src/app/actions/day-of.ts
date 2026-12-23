@@ -33,3 +33,18 @@ export async function saveRoomAssignmentAction(_prev: ActionState, fd: FormData)
   revalidatePath(`/admin/${chapter}/judging`);
   return { message: "Room assignment saved." };
 }
+
+export async function saveStudentIdTemplateAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const chapter = str(fd, "chapter");
+  const ctx = await adminForChapter(chapter);
+  if (!ctx) return { error: "You don't have permission to configure student IDs." };
+  const title = str(fd, "title", 120);
+  const subtitle = str(fd, "subtitle", 180);
+  const footer = str(fd, "footer", 240);
+  const logoUrl = str(fd, "logoUrl", 300) || "/njsrs_logo.png";
+  if (!title || !subtitle || !footer) return { error: "ID title, subtitle, and footer are required." };
+  await run("UPDATE chapters SET student_id_title = ?, student_id_subtitle = ?, student_id_footer = ?, student_id_logo_url = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?", title, subtitle, footer, logoUrl, chapter);
+  await audit(ctx.user.id, chapter, "student_id.template.save", null, title);
+  revalidatePath(`/admin/${chapter}/day-of`);
+  return { message: "Student ID template saved." };
+}

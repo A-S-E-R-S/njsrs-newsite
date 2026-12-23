@@ -144,3 +144,32 @@ export async function deleteAwardWinnerAction(_prev: ActionState, fd: FormData):
   refresh(ctx.slug);
   return { message: "Award winner removed." };
 }
+
+export async function saveCanvaTemplateAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await admin(fd);
+  if (!ctx) return DENIED;
+  const url = str(fd, "templateUrl", 500).trim();
+  const templateId = str(fd, "templateId", 200).trim();
+  const kind = str(fd, "templateKind") === "design" ? "design" : "brand_template";
+  if (!url || !/^https:\/\/(www\.)?canva\.com\//i.test(url)) return { error: "Paste a Canva template or design link beginning with https://www.canva.com/. Do not upload a file." };
+  const extracted = templateId || url.match(/\/design\/([A-Za-z0-9_-]+)/i)?.[1] || "";
+  await run(
+    `INSERT INTO canva_template_settings (id, chapter_slug, template_url, template_id, template_kind, notes)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(chapter_slug) DO UPDATE SET template_url = excluded.template_url, template_id = excluded.template_id,
+       template_kind = excluded.template_kind, notes = excluded.notes, active = 1, updated_at = CURRENT_TIMESTAMP`,
+    newId(), ctx.slug, url, extracted, kind, text(fd, "notes", 1000)
+  );
+  await audit(ctx.user.id, ctx.slug, "canva.template.save", ctx.slug, extracted || url);
+  refresh(ctx.slug);
+  return { message: extracted ? "Canva template reference saved." : "Canva link saved. Add the Canva template ID before enabling Autofill.", ok: Date.now() };
+}
+
+export async function removeCanvaTemplateAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await admin(fd);
+  if (!ctx) return DENIED;
+  await run("DELETE FROM canva_template_settings WHERE chapter_slug = ?", ctx.slug);
+  await audit(ctx.user.id, ctx.slug, "canva.template.remove", ctx.slug);
+  refresh(ctx.slug);
+  return { message: "Canva template reference removed." };
+}

@@ -1,8 +1,8 @@
 import { requireChapterAdmin } from "@/lib/admin";
-import { all } from "@/lib/db";
+import { all, first } from "@/lib/db";
 import { listJudgingRounds } from "@/lib/judging";
 import { listCategories } from "@/lib/categories";
-import { saveRoomAssignmentAction, toggleCheckInAction } from "@/app/actions/day-of";
+import { saveRoomAssignmentAction, saveStudentIdTemplateAction, toggleCheckInAction } from "@/app/actions/day-of";
 import ActionForm from "@/components/ActionForm";
 import PrintButton from "@/components/admin/PrintButton";
 import SubmitButton from "@/components/SubmitButton";
@@ -15,7 +15,7 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
   const query = await searchParams;
   const { chapter } = await requireChapterAdmin(slug);
   const like = `%${(query.q ?? "").replace(/[%_]/g, "")}%`;
-  const [people, rounds, rooms, winners, assignments, alerts, presentationLinks, categories] = await Promise.all([
+  const [people, rounds, rooms, winners, assignments, alerts, presentationLinks, categories, idTemplate] = await Promise.all([
     all<{ registration_id: string; role: string; first_name: string; last_name: string; email: string; school_name: string | null; project_code: string | null; project_title: string | null; checked_in_at: string | null; checked_out_at: string | null }>(
       `SELECT r.id AS registration_id, r.role, u.first_name, u.last_name, u.email, s.name AS school_name, p.project_code, p.title AS project_title, ec.checked_in_at, ec.checked_out_at
        FROM registrations r JOIN users u ON u.id = r.user_id LEFT JOIN schools s ON s.id = r.school_id LEFT JOIN projects p ON p.id = r.project_id
@@ -32,6 +32,7 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
     all<{ message: string; room: string; category: string; created_at: string }>(`SELECT pa.room, pa.category, pa.message, pa.created_at FROM proctor_alerts pa JOIN proctor_assignments p ON p.id = pa.assignment_id WHERE pa.chapter_slug = ? AND pa.acknowledged_at IS NULL ORDER BY pa.created_at DESC`, slug).catch(() => []),
     all<{ project_code: string | null; project_title: string; source_url: string }>(`SELECT p.project_code, p.title AS project_title, d.source_url FROM documents d JOIN registrations r ON r.id = d.registration_id JOIN projects p ON p.id = r.project_id WHERE d.chapter_slug = ? AND d.source_url IS NOT NULL AND d.status != 'superseded' ORDER BY p.project_code, d.created_at DESC`, slug).catch(() => []),
     listCategories(slug),
+    first<{ title: string; subtitle: string; footer: string; logoUrl: string }>("SELECT student_id_title AS title, student_id_subtitle AS subtitle, student_id_footer AS footer, student_id_logo_url AS logoUrl FROM chapters WHERE slug = ?", slug),
   ]);
   const dayRounds = rounds.filter((round, index) => round.format === "oral" || rounds.findIndex((candidate) => candidate.format === round.format) === index);
   const roomCategories = (format: string) => format === "oral" ? categories.map((category) => category.name) : [format === "poster" ? "__ALL_POSTER__" : "__ALL_FINAL__"];
@@ -42,6 +43,18 @@ export default async function DayOfAdminPage({ params, searchParams }: Props) {
     <Card title="Check-in and attendance">
       <form className="mb-4 flex flex-wrap items-end gap-3" method="get"><Field label="Search"><Input name="q" defaultValue={query.q} placeholder="Name, school, project, email" /></Field><button className={smallButtonClass} type="submit">Search</button></form>
       <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead className="border-b-2 border-brand-pale text-xs uppercase text-ink-soft"><tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">School / project</th><th className="px-3 py-2">Attendance</th><th className="px-3 py-2">Action</th></tr></thead><tbody>{people.map((person) => <tr key={person.registration_id} className="border-b border-brand-pale"><td className="px-3 py-2"><span className="font-medium">{person.first_name} {person.last_name}</span><span className="block text-xs font-light">{person.email}</span></td><td className="px-3 py-2 capitalize">{person.role}</td><td className="px-3 py-2">{person.school_name ?? "—"}{person.project_title && <span className="block text-xs font-light">{person.project_code ?? "Project"} · {person.project_title}</span>}</td><td className="px-3 py-2">{person.checked_in_at && !person.checked_out_at ? <span className="text-green-700">Checked in</span> : person.checked_out_at ? "Checked out" : "Not checked in"}</td><td className="px-3 py-2"><ActionForm action={toggleCheckInAction} className="flex items-center gap-2"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="registrationId" value={person.registration_id} /><SubmitButton className={smallButtonClass}>{person.checked_in_at && !person.checked_out_at ? "Check out" : "Check in"}</SubmitButton></ActionForm></td></tr>)}</tbody></table></div>
+    </Card>
+    <Card title="Event IDs">
+      <p className="mb-4 text-sm font-light">Print an ID for every active student, SRA, judge, proctor, and fair-day volunteer. Each card has the NJSRS logo, the person&apos;s role, their affiliation, and a clear photo/media waiver notice when applicable.</p>
+      <div className="mb-5 flex flex-wrap gap-3"><a className={smallButtonClass} href={`/api/student-ids/${slug}`} target="_blank" rel="noreferrer">Print all event IDs</a><a className={smallButtonClass} href={`/api/student-ids/${slug}?download=zip`}>Download numbered ID files (.zip)</a></div>
+      <ActionForm action={saveStudentIdTemplateAction} className="grid gap-4 sm:grid-cols-3">
+        <input type="hidden" name="chapter" value={slug} />
+        <Field label="ID title"><Input name="title" defaultValue={idTemplate?.title ?? "NJSRS Student ID"} required /></Field>
+        <Field label="Subtitle"><Input name="subtitle" defaultValue={idTemplate?.subtitle ?? "New Jersey Science Research Symposium"} required /></Field>
+        <Field label="Footer"><Input name="footer" defaultValue={idTemplate?.footer ?? "Please wear this ID during the fair."} required /></Field>
+        <Field label="Logo URL" hint="Default: /njsrs_logo.png"><Input name="logoUrl" defaultValue={idTemplate?.logoUrl ?? "/njsrs_logo.png"} required /></Field>
+        <div className="sm:col-span-3"><SubmitButton className={smallButtonClass}>Save ID template text</SubmitButton></div>
+      </ActionForm>
     </Card>
     <Card title="Room assignments and judge schedules">
       <p className="mb-4 text-sm font-light">Oral categories can use different rooms. Poster judging uses one shared room, and the final round uses one shared room.</p>
