@@ -10,6 +10,7 @@ import {
   removeSpecialAwardJudgeAction,
   saveSpecialAwardAction,
   saveSponsorAction,
+  toggleSponsorVisibilityAction,
   saveAwardWinnerAction,
 } from "@/app/actions/awards";
 import ActionForm from "@/components/ActionForm";
@@ -23,7 +24,7 @@ export default async function AwardsAdminPage({ params }: Props) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
   const [sponsors, awards, judges, awardJudges, winners, projects, rounds] = await Promise.all([
-    getSponsors(slug), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug),
+    getSponsors(slug, true), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug),
   ]);
   const assigned = (awardId: string) => awardJudges.filter((judge) => judge.award_id === awardId);
 
@@ -46,7 +47,7 @@ export default async function AwardsAdminPage({ params }: Props) {
                 <Field label="Notes" className="sm:col-span-2"><Input name="notes" defaultValue={sponsor.notes} maxLength={1000} /></Field>
                 <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4"><SubmitButton className={secondaryButtonClass}>Save sponsor</SubmitButton></div>
               </ActionForm>
-                <InlineAction action={deleteSponsorAction} fields={{ chapter: slug, id: sponsor.id }} label="Remove" className={dangerButtonClass} confirm={`Remove ${sponsor.name} from the public sponsor list?`} />
+                <div className="flex flex-wrap items-center gap-2"><span className={`text-xs font-medium uppercase ${sponsor.active ? "text-green-700" : "text-ink-soft"}`}>{sponsor.active ? "Publicly visible" : "Hidden publicly"}</span><InlineAction action={toggleSponsorVisibilityAction} fields={{ chapter: slug, id: sponsor.id, visible: sponsor.active ? "0" : "1" }} label={sponsor.active ? "Hide publicly" : "Show publicly"} className={sponsor.active ? secondaryButtonClass : smallButtonClass} confirm={sponsor.active ? `Hide ${sponsor.name} from public pages? Its record will be preserved.` : `Show ${sponsor.name} on public pages again?`} /><InlineAction action={deleteSponsorAction} fields={{ chapter: slug, id: sponsor.id }} label="Remove permanently" className={dangerButtonClass} confirm={`Permanently remove ${sponsor.name}? Use Hide publicly if you may need the record later.`} /></div>
               </>
               </div>
           ))}

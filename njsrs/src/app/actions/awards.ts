@@ -31,13 +31,25 @@ export async function saveSponsorAction(_prev: ActionState, fd: FormData): Promi
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
      ON CONFLICT(id) DO UPDATE SET tier = excluded.tier, name = excluded.name, logo = excluded.logo,
        url = excluded.url, amount = excluded.amount, notes = excluded.notes, sort_order = excluded.sort_order,
-       active = 1, updated_at = unixepoch()`,
+       updated_at = unixepoch()`,
     id, ctx.slug, str(fd, "tier", 60) || "Supporter", name, str(fd, "logo", 300), str(fd, "url", 300),
     str(fd, "amount", 100), text(fd, "notes", 1000), Number(str(fd, "sortOrder")) || 0
   );
   await audit(ctx.user.id, ctx.slug, "sponsor.save", id, name);
   refresh(ctx.slug);
   return { message: "Sponsor saved." };
+}
+
+export async function toggleSponsorVisibilityAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const ctx = await admin(fd);
+  if (!ctx) return DENIED;
+  const id = str(fd, "id");
+  const visible = str(fd, "visible") === "1" ? 1 : 0;
+  const res = await run("UPDATE sponsors SET active = ?, updated_at = unixepoch() WHERE id = ? AND chapter_slug = ?", visible, id, ctx.slug);
+  if (!res.meta.changes) return { error: "Sponsor not found." };
+  await audit(ctx.user.id, ctx.slug, visible ? "sponsor.show" : "sponsor.hide", id);
+  refresh(ctx.slug);
+  return { message: visible ? "Sponsor is publicly visible again." : "Sponsor hidden from public pages." };
 }
 
 export async function deleteSponsorAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

@@ -1,6 +1,5 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { all } from "@/lib/db";
-import { getChapter } from "@/lib/chapters";
 import { DocumentRequirement } from "@/lib/documents";
 import { queueMasterPresentationsAction, saveCorrectedMasterPresentationLinkAction, saveDocumentRequirementAction, deleteDocumentRequirementAction } from "@/app/actions/documents-admin";
 import { reviewDocumentAction, unlockDocumentAction } from "@/app/actions/documents-review";
@@ -13,8 +12,7 @@ import DocumentVersionCompare from "@/components/admin/DocumentVersionCompare";
 
 export default async function DocumentsAdminPage({ params }: { params: Promise<{ chapter: string }> }) {
   const { chapter: slug } = await params;
-  await requireChapterAdmin(slug);
-  const chapter = await getChapter(slug);
+  const { chapter } = await requireChapterAdmin(slug);
   const requirements = await all<DocumentRequirement>("SELECT * FROM document_requirements WHERE chapter_slug = ? AND active = 1 ORDER BY sort_order, name", slug).catch(() => []);
   const projectCategories = await all<{ category: string }>("SELECT DISTINCT COALESCE(focus_other, focus, '') AS category FROM projects WHERE chapter_slug = ? AND category IS NOT NULL AND category != '' ORDER BY category", slug).catch(() => []);
   const categories = Array.from(new Set([...(chapter?.categories ?? []), ...projectCategories.map((item) => item.category).filter(Boolean)]));
@@ -35,7 +33,7 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
       <Card title={`Review queue (${reviewQueue.length})`}>
         <p className="mb-5 text-sm font-light">Review student files and Google Slides links here. Returning a document requires feedback so the student knows exactly what to fix.</p>
         {reviewQueue.length === 0 ? <p className="text-sm font-light">Nothing is waiting for review.</p> : <div className="space-y-5">{reviewQueue.map((item) => { const previous = previousVersions.find((version) => version.registration_id === item.registration_id && version.requirement_id === item.requirement_id); return <div key={item.id} className="border-2 border-brand-pale p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{item.name}</p><p className="text-sm font-light">{item.first_name} {item.last_name} · {item.email}</p><p className="mt-1 text-xs text-ink-soft">Last updated: {new Date(`${item.updated_at.replace(" ", "T")}Z`).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET</p><div className="mt-2 flex flex-wrap items-center gap-3">{item.source_url ? <a href={item.source_url} target="_blank" rel="noreferrer" className="text-sm text-brand underline">Open Google Slides link</a> : <div><span className="text-xs text-ink-soft">{item.original_name}</span><DocumentPreview id={item.id} name={item.original_name} contentType={item.content_type} /></div>}{previous && <DocumentVersionCompare current={{ id: item.id, name: item.original_name, contentType: item.content_type, sourceUrl: item.source_url }} previous={{ id: previous.id, name: previous.original_name, contentType: previous.content_type, sourceUrl: previous.source_url }} returnReason={previous.review_notes} studentNote={item.student_comment} />}</div>{item.student_comment && <p className="mt-2 border-l-4 border-brand-pale px-3 py-2 text-sm"><strong className="font-medium">Student&apos;s note:</strong> {item.student_comment}</p>}</div><span className="text-xs font-medium uppercase text-brand">{item.status.replace("_", " ")}</span></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{item.name}</p><p className="text-sm font-light">{item.first_name} {item.last_name} · {item.email}</p><p className="mt-1 text-xs text-ink-soft">Last updated: <Timestamp value={item.updated_at} /> ET</p><div className="mt-2 flex flex-wrap items-center gap-3">{item.source_url ? <a href={item.source_url} target="_blank" rel="noreferrer" className="text-sm text-brand underline">Open Google Slides link</a> : <div><span className="text-xs text-ink-soft">{item.original_name}</span><DocumentPreview id={item.id} name={item.original_name} contentType={item.content_type} /></div>}{previous && <DocumentVersionCompare current={{ id: item.id, name: item.original_name, contentType: item.content_type, sourceUrl: item.source_url }} previous={{ id: previous.id, name: previous.original_name, contentType: previous.content_type, sourceUrl: previous.source_url }} returnReason={previous.review_notes} studentNote={item.student_comment} />}</div>{item.student_comment && <p className="mt-2 border-l-4 border-brand-pale px-3 py-2 text-sm"><strong className="font-medium">Student&apos;s note:</strong> {item.student_comment}</p>}</div><span className="text-xs font-medium uppercase text-brand">{item.status?.replace("_", " ") ?? "unknown"}</span></div>
           <ActionForm action={reviewDocumentAction} className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto]"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={item.id} /><Field label="Decision"><Select name="status" defaultValue={item.status}><option value="under_review">Under review</option><option value="needs_revision">Needs changes</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></Select></Field><Field label="Feedback" hint="Required for Needs changes or Rejected"><Textarea name="reviewNotes" defaultValue={item.review_notes} rows={2} /></Field><div className="flex items-end gap-2"><SubmitButton className={secondaryButtonClass}>Save review</SubmitButton></div></ActionForm>
           <ActionForm action={unlockDocumentAction} className="mt-3"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={item.id} /><SubmitButton className="border-2 border-amber-600 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50" confirm="Unlock only this document requirement for one student correction? Other requirements will remain locked.">Unlock this item for correction</SubmitButton></ActionForm>
         </div>})}</div>}
@@ -43,7 +41,7 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
       </Card>
       {previousVersions.length > 0 && <Card title="Previous versions retained for audit">
         <p className="mb-4 text-sm font-light">Only the newest previous version is retained for each requirement. These files are private and available to administrators if a replacement needs to be compared.</p>
-        <div className="space-y-3">{previousVersions.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-3"><div><p className="font-medium">{item.name}</p><p className="text-sm font-light">{item.first_name} {item.last_name} · {item.original_name}</p><p className="text-xs text-ink-soft">Retained version · {new Date(`${item.updated_at.replace(" ", "T")}Z`).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET</p></div><DocumentPreview id={item.id} name={item.original_name} contentType={item.content_type} /></div>)}</div>
+        <div className="space-y-3">{previousVersions.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-3"><div><p className="font-medium">{item.name}</p><p className="text-sm font-light">{item.first_name} {item.last_name} · {item.original_name}</p><p className="text-xs text-ink-soft">Retained version · <Timestamp value={item.updated_at} /> ET</p></div><DocumentPreview id={item.id} name={item.original_name} contentType={item.content_type} /></div>)}</div>
       </Card>}
       <Card title="Category master presentations">
         <p className="mb-4 text-sm font-light">Queue one placeholder job per category after finalist Google Slides links are accepted. The Google Slides combiner is work in progress; it will not fabricate a deck. After the future integration or your own manual work, edit the corrected master directly in Google Slides and save its link here. Keep sharing set to Anyone with the link can view.</p>
@@ -73,6 +71,14 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
       </Card>
     </div>
   );
+}
+
+function Timestamp({ value }: { value: string | number | null | undefined }) {
+  if (value === null || value === undefined || value === "") return <>Not available</>;
+  const raw = String(value);
+  const date = new Date(/^\d+$/.test(raw) ? Number(raw) * 1000 : `${raw.replace(" ", "T")}Z`);
+  if (Number.isNaN(date.getTime())) return <>Not available</>;
+  return <>{date.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })}</>;
 }
 
 function RequirementForm({ slug, item }: { slug: string; item?: DocumentRequirement }) {
