@@ -68,13 +68,15 @@
 	 */
 	"send_email": [{ "name": "EMAIL" }],
 
-	"vars": {
-		"APP_URL": "https://njsrs.org",
-		"EMAIL_FROM": "registration@njsrs.org",
-		"EMAIL_FROM_REGISTRATION": "registration@njsrs.org",
-		"EMAIL_FROM_DIRECTOR": "fairdirector@njsrs.org",
-		"EMAIL_FROM_NAME": "NJSRS Registration"
-	},
+	 "vars": {
+    "APP_URL": "https://njsrs.org",
+    "EMAIL_FROM": "registration@njsrs.org",
+    "EMAIL_FROM_DIRECTOR": "fairdirector@njsrs.org",
+    "EMAIL_FROM_NAME": "NJSRS Registration",
+    "EMAIL_FROM_REGISTRATION": "registration@njsrs.org",
+    "MASTER_PRESENTATION_SCRIPT_URL": "https://script.google.com/macros/s/AKfycbweoJ5GUsddTg2xTnOULr1kToH_CBvioET0wh8ZqcAwzE4P163Nr1xRVEeAtwr4xq_m/exec",
+    "MASTER_PRESENTATION_SECRET": "EXpkm3fKftSLkHLapLX6Xl6cmFslkl4r1Yk+1dUZk5I="
+  },
 
 	/**
 	 * Custom domain — asers.org must be added to the

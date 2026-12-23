@@ -1,7 +1,7 @@
 import { requireChapterAdmin } from "@/lib/admin";
 import { all } from "@/lib/db";
 import { DocumentRequirement } from "@/lib/documents";
-import { queueMasterPresentationsAction, saveCorrectedMasterPresentationLinkAction, saveDocumentRequirementAction, deleteDocumentRequirementAction } from "@/app/actions/documents-admin";
+import { queueMasterPresentationsAction, runMasterPresentationAction, saveCorrectedMasterPresentationLinkAction, saveDocumentRequirementAction, deleteDocumentRequirementAction } from "@/app/actions/documents-admin";
 import ActionForm from "@/components/ActionForm";
 import InlineAction from "@/components/InlineAction";
 import SubmitButton from "@/components/SubmitButton";
@@ -13,20 +13,24 @@ export default async function DocumentsAdminPage({ params }: { params: Promise<{
   const requirements = await all<DocumentRequirement>("SELECT * FROM document_requirements WHERE chapter_slug = ? AND active = 1 ORDER BY sort_order, name", slug).catch(() => []);
   const projectCategories = await all<{ category: string }>("SELECT DISTINCT COALESCE(focus_other, focus, '') AS category FROM projects WHERE chapter_slug = ? AND category IS NOT NULL AND category != '' ORDER BY category", slug).catch(() => []);
   const categories = Array.from(new Set([...(chapter?.categories ?? []), ...projectCategories.map((item) => item.category).filter(Boolean)]));
-  const masterPresentations = await all<{ id: string; category: string; status: string; source_count: number; corrected_source_url: string | null; updated_at: string }>("SELECT id, category, status, source_count, corrected_source_url, updated_at FROM master_presentations WHERE chapter_slug = ? ORDER BY category", slug).catch(() => []);
+  const masterPresentations = await all<{ id: string; deck_type: string; category: string; status: string; source_count: number; progress: number; progress_message: string; error_message: string; google_presentation_url: string | null; corrected_source_url: string | null; updated_at: string }>("SELECT id, deck_type, category, status, source_count, progress, progress_message, error_message, google_presentation_url, corrected_source_url, updated_at FROM master_presentations WHERE chapter_slug = ? ORDER BY deck_type, category", slug).catch(() => []);
   return (
     <div className="space-y-6">
-      <Card title="Category master presentations">
-        <p className="mb-4 text-sm font-light">Queue one placeholder job per category after finalist Google Slides links are accepted. The Google Slides combiner is work in progress; it will not fabricate a deck. After the future integration or your own manual work, edit the corrected master directly in Google Slides and save its link here. Keep sharing set to Anyone with the link can view.</p>
+      <Card title="Master presentations">
+        <p className="mb-4 text-sm font-light">Prepare one combined Google Slides deck for each oral category or one deck for the final round. Only accepted, viewable finalist links are included. Admins still make the final formatting adjustments in Google Slides.</p>
         <ActionForm action={queueMasterPresentationsAction} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="chapter" value={slug} />
+          <Field label="Deck type"><Select name="deckType" defaultValue="category"><option value="category">Category presentation decks</option><option value="final">Final-round deck</option></Select></Field>
           <Field label="Category"><Select name="category" defaultValue="__ALL__"><option value="__ALL__">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</Select></Field>
-          <SubmitButton confirm="Queue master-presentation preparation for the selected categories? Existing uploaded decks will be preserved.">Queue category deck jobs</SubmitButton>
+          <SubmitButton confirm="Queue master-presentation preparation? Existing manually corrected decks will be preserved.">Queue deck jobs</SubmitButton>
         </ActionForm>
         <div className="mt-5 space-y-4">
-          {masterPresentations.length === 0 ? <p className="text-sm font-light">No category jobs have been queued yet.</p> : masterPresentations.map((master) => <div key={master.id} className="border-2 border-brand-pale p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{master.category}</h3><p className="mt-1 text-sm font-light">{master.source_count} accepted finalist Slides link{master.source_count === 1 ? "" : "s"} found · Updated {master.updated_at}</p></div><span className={`text-sm font-medium ${master.status === "uploaded" ? "text-green-700" : "text-amber-700"}`}>{master.status === "uploaded" ? "Uploaded for manual review" : "Queued · work in progress"}</span></div>
-            {master.corrected_source_url && <p className="mt-2 text-sm">Current corrected deck: <a className="break-all text-brand underline" href={master.corrected_source_url} target="_blank" rel="noreferrer">Open Google Slides</a></p>}
+          {masterPresentations.length === 0 ? <p className="text-sm font-light">No master presentation jobs have been queued yet.</p> : masterPresentations.map((master) => <div key={master.id} className="border-2 border-brand-pale p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{master.deck_type === "final" ? "Final round" : master.category}</h3><p className="mt-1 text-xs uppercase text-ink-soft">{master.deck_type === "final" ? "Single final-round deck" : "Category deck"}</p><p className="mt-1 text-sm font-light">{master.source_count} accepted finalist Slides link{master.source_count === 1 ? "" : "s"} found · Updated {master.updated_at}</p></div><span className={`text-sm font-medium ${master.status === "ready" || master.status === "uploaded" ? "text-green-700" : master.status === "failed" ? "text-red-700" : "text-amber-700"}`}>{master.status === "uploaded" ? "Manual version saved" : master.status === "ready" ? "Generated · review in Google Slides" : master.status === "failed" ? "Failed" : master.status === "running" ? `Running · ${master.progress}%` : "Queued"}</span></div>
+            {master.progress_message && <p className="mt-2 text-sm">{master.progress_message}</p>}
+            {master.error_message && <p className="mt-2 border-l-4 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-900">{master.error_message}</p>}
+            {(master.google_presentation_url || master.corrected_source_url) && <p className="mt-2 text-sm">Current deck: <a className="break-all text-brand underline" href={master.corrected_source_url || master.google_presentation_url || "#"} target="_blank" rel="noreferrer">Open Google Slides</a></p>}
+            <ActionForm action={runMasterPresentationAction} className="mt-4 inline-flex"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="masterId" value={master.id} /><SubmitButton className={secondaryButtonClass} disabled={master.status === "running"} confirm="Run the Google Slides combiner for this job now? It will use the current accepted links.">Run combiner</SubmitButton></ActionForm>
             <ActionForm action={saveCorrectedMasterPresentationLinkAction} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
               <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="masterId" value={master.id} />
               <Field label={master.status === "uploaded" ? "Replace corrected Google Slides link" : "Save corrected Google Slides link"} hint="Use a Google Slides presentation link · Anyone with the link can view"><Input name="sourceUrl" type="url" placeholder="https://docs.google.com/presentation/d/..." required /></Field>
