@@ -16,9 +16,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function StudentForm({ chapterSlug, chapterShortName, contactEmail, user, schools, categories }: {
   chapterSlug: string; chapterShortName: string; contactEmail: string | null; user: AccountUser;
-  schools: { id: string; name: string; town: string }[]; categories: string[];
+  schools: { id: string; name: string; town: string; sras: { registration_id: string; first_name: string; last_name: string; title: string; status: string }[] }[]; categories: string[];
 }) {
   const [isTeam, setIsTeam] = useState(false);
+  const [schoolId, setSchoolId] = useState("");
+  const [sraRegistrationId, setSraRegistrationId] = useState("");
   if (schools.length === 0) return <Alert tone="warning">No schools in {chapterShortName} have a registered Science Research Advisor yet. Ask a teacher at your school to <a className="font-medium underline" href={`/register/${chapterSlug}/sra`}>register as your SRA</a> first, then come back to register.{contactEmail && <> Questions? Email <a className="font-medium underline" href={`mailto:${contactEmail}`}>{contactEmail}</a>.</>}</Alert>;
   return <ActionForm action={registerStudentAction} className="space-y-8" scrollToError>
     <input type="hidden" name="chapter" value={chapterSlug} />
@@ -29,7 +31,8 @@ export default function StudentForm({ chapterSlug, chapterShortName, contactEmai
         <FormField name="grade" label="Grade" required><Select name="grade" required defaultValue=""><option value="">Select grade...</option>{GRADES.map((g) => <option key={g} value={g}>{g}th</option>)}</Select></FormField>
         <FormField name="shirtSize" label="Shirt size" required><Select name="shirtSize" required defaultValue=""><option value="">Select shirt size...</option>{SHIRT_SIZES.map((s) => <option key={s}>{s}</option>)}</Select></FormField>
       </div>
-      <FormField name="schoolId" label="School" required hint="Only schools with a registered SRA are listed. Your SRA does not need to approve your individual registration."><Select name="schoolId" required defaultValue=""><option value="">Select a school...</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}{s.town ? ` (${s.town})` : ""}</option>)}</Select></FormField>
+      <FormField name="schoolId" label="School" required hint="Only schools with a registered SRA are listed."><Select name="schoolId" required value={schoolId} onChange={(event) => { setSchoolId(event.target.value); setSraRegistrationId(""); }}><option value="">Select a school...</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}{s.town ? ` (${s.town})` : ""}</option>)}</Select></FormField>
+      <FormField name="sraRegistrationId" label="Science Research Advisor" required hint="Choose the SRA who should manage this project. Your registration does not require their approval."><Select name="sraRegistrationId" required value={sraRegistrationId} onChange={(event) => setSraRegistrationId(event.target.value)} disabled={!schoolId}><option value="">{schoolId ? "Choose an SRA..." : "Select a school first..."}</option>{schools.find((school) => school.id === schoolId)?.sras.map((sra) => <option key={sra.registration_id} value={sra.registration_id}>{sra.first_name} {sra.last_name}{sra.title ? ` · ${sra.title}` : ""}{sra.status === "pending" ? " · pending NJSRS approval" : ""}</option>)}</Select></FormField>
     </Section>
     <Section title="Team">
       <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="isTeam" checked={isTeam} onChange={(e) => setIsTeam(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />This is a team project (maximum 2 people)</label>

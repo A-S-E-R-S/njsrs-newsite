@@ -103,7 +103,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
                     <Link href={`/admin/${slug}/registrations/${s.registration_id}`} className="text-brand underline">
                       {s.first_name} {s.last_name}
                     </Link>{" "}
-                    ({s.email}) <StatusBadge status={s.status} />
+                    ({s.email}) <StatusBadge status={s.status} />{r.sra_registration_id === s.registration_id && <span className="ml-2 text-xs font-medium text-brand">Selected SRA</span>}
                   </span>
                 )),
               ],

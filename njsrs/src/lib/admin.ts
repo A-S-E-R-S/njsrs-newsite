@@ -90,6 +90,7 @@ export type AdminListRow = {
   email_verified_at: string | null;
   has_password: number;
   school_id: string | null;
+  sra_registration_id: string | null;
   school_name: string | null;
   school_town: string | null;
   project_id: string | null;
@@ -132,7 +133,7 @@ export async function listRegistrations(slug: string, role: Role, f: ListFilters
     `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, COALESCE(s.payment_received, 0) AS school_payment_received, r.soa_completed_at, r.soa_mentor_involved, r.soa_student_contribution, r.soa_mentor_contribution, r.soa_safety_ethics, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
-            r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
+            r.school_id, r.sra_registration_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
             r.project_id, p.title AS project_title, p.description AS project_description,
             p.project_code, p.domains AS project_domains, p.methods AS project_methods,
             p.focus AS project_focus, p.focus_other AS project_focus_other, p.category_preference AS project_category_preference, p.is_team
@@ -152,7 +153,7 @@ export async function getRegistrationForAdmin(slug: string, id: string): Promise
     `SELECT r.id, r.user_id, r.role, r.status, r.data, r.payment_received, COALESCE(s.payment_received, 0) AS school_payment_received, r.soa_completed_at, r.admin_notes, r.created_at,
             u.first_name, u.last_name, u.email, u.phone, u.email_verified_at,
             (u.password_hash IS NOT NULL) AS has_password,
-            r.school_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
+            r.school_id, r.sra_registration_id, r.fair_selected, s.name AS school_name, s.town AS school_town,
             r.project_id, p.title AS project_title, p.description AS project_description,
             p.project_code, p.domains AS project_domains, p.methods AS project_methods,
             p.focus AS project_focus, p.focus_other AS project_focus_other, p.category_preference AS project_category_preference, p.is_team

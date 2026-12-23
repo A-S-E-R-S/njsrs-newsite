@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { formatDate, getChapter, isDatePastInEastern } from "@/lib/chapters";
-import { getSchools, getSchoolsWithSras, getUserRegistrationInChapter } from "@/lib/registrations";
+import { getSchoolSras, getSchools, getSchoolsWithSras, getUserRegistrationInChapter } from "@/lib/registrations";
 import { listCategories } from "@/lib/categories";
 import { ROLE_LABELS, isRole } from "@/lib/options";
 import { Alert, PageShell, TextLink } from "@/components/ui";
@@ -82,18 +82,19 @@ export default async function RegisterFormPage({ params }: Props) {
         chapterShortName={chapter.shortName}
         contactEmail={chapter.email}
         user={accountUser}
-        schools={schools.map((s) => ({ id: s.id, name: s.name, town: s.town }))}
+        schools={schools.map((s) => ({ id: s.id, name: s.name, town: s.town, sras: s.sras }))}
         categories={categories.map((category) => category.name)}
       />
     );
   } else if (role === "sra") {
     const schools = await getSchools(chapter.slug);
+    const schoolsWithSras = await Promise.all(schools.map(async (school) => ({ ...school, sras: await getSchoolSras(school.id) })));
     body = (
       <SraForm
         chapterSlug={chapter.slug}
         chapterName={chapter.name}
         user={accountUser}
-        schools={schools.map((s) => ({ id: s.id, name: s.name, town: s.town }))}
+        schools={schoolsWithSras.map((s) => ({ id: s.id, name: s.name, town: s.town, sras: s.sras }))}
       />
     );
   } else {

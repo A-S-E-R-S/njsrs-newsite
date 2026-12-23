@@ -5,7 +5,7 @@ import ActionForm from "@/components/ActionForm";
 import FormField from "@/components/FormField";
 import SubmitButton from "@/components/SubmitButton";
 import AccountFields, { type AccountUser } from "@/components/register/AccountFields";
-import { Input, Select } from "@/components/ui";
+import { Alert, Input, Select } from "@/components/ui";
 import { registerSraAction } from "@/app/actions/register";
 
 const NEW = "__new__";
@@ -19,7 +19,7 @@ export default function SraForm({
   chapterSlug: string;
   chapterName: string;
   user: AccountUser;
-  schools: { id: string; name: string; town: string }[];
+  schools: { id: string; name: string; town: string; sras: { registration_id: string; first_name: string; last_name: string; title: string; status: string }[] }[];
 }) {
   const [choice, setChoice] = useState(schools.length ? "" : NEW);
 
@@ -44,6 +44,12 @@ export default function SraForm({
         </Select>
       </FormField>
       <input type="hidden" name="schoolId" value={choice === NEW ? "" : choice} />
+
+      {choice !== NEW && choice && (schools.find((school) => school.id === choice)?.sras.length ?? 0) > 0 && (
+        <Alert tone="info">
+          This school already has a registered SRA: {schools.find((school) => school.id === choice)?.sras.map((sra) => `${sra.first_name} ${sra.last_name}`).join(", ")}. You may still register as an additional SRA; multiple SRAs can support the same school. Students will be able to choose which SRA manages their registration.
+        </Alert>
+      )}
 
       {choice === NEW && (
         <div className="grid gap-5 border-l-4 border-brand-pale pl-4 sm:grid-cols-[2fr_1fr]">

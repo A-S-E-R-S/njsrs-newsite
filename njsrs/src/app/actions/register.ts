@@ -18,7 +18,7 @@ import {
 import { getChapter, isDatePastInEastern, type Chapter } from "@/lib/chapters";
 import { activeCategoryNames } from "@/lib/categories";
 import {
-  getSchoolSras,
+  getSchoolSraByRegistration,
   getUserRegistrationInChapter,
   type JudgeData,
   type SraData,
@@ -242,6 +242,7 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   const grade = str(fd, "grade");
   const shirtSize = str(fd, "shirtSize");
   const schoolId = str(fd, "schoolId");
+  const sraRegistrationId = str(fd, "sraRegistrationId");
   const title = str(fd, "title", 200);
   const description = text(fd, "description", 2000);
   const domains = list(fd, "domains");
@@ -260,6 +261,10 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
       )
     : null;
   if (!school) errors.schoolId = "Select your school.";
+  const selectedSra = sraRegistrationId
+    ? await first<{ id: string }>("SELECT id FROM registrations WHERE id = ? AND school_id = ? AND chapter_slug = ? AND role = 'sra' AND status IN ('pending','approved')", sraRegistrationId, schoolId, chapter.slug)
+    : null;
+  if (!selectedSra) errors.sraRegistrationId = "Choose the Science Research Advisor who should manage this project.";
   if (!title) errors.title = "Project title is required.";
   if (!description) errors.description = "Project description is required.";
   else if (wordCount(description) > DESCRIPTION_MAX_WORDS) {
@@ -344,12 +349,13 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
       categoryPreference
     ),
     stmt(
-      `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, project_id, data)
-       VALUES (?, ?, ?, 'student', 'pending', ?, ?, ?)`,
+      `INSERT INTO registrations (id, user_id, chapter_slug, role, status, school_id, sra_registration_id, project_id, data)
+       VALUES (?, ?, ?, 'student', 'pending', ?, ?, ?, ?)`,
       registrationId,
       userId,
       chapter.slug,
       schoolId,
+      sraRegistrationId,
       projectId,
       JSON.stringify({ grade, shirtSize } satisfies StudentData)
     ),
@@ -368,12 +374,13 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
     }
     statements.push(
       stmt(
-        `INSERT INTO registrations (id, user_id, chapter_slug, role, school_id, project_id, data)
-         VALUES (?, ?, ?, 'student', ?, ?, ?)`,
+        `INSERT INTO registrations (id, user_id, chapter_slug, role, school_id, sra_registration_id, project_id, data)
+         VALUES (?, ?, ?, 'student', ?, ?, ?, ?)`,
         newId(),
         partner.id,
         chapter.slug,
         schoolId,
+        sraRegistrationId,
         projectId,
         JSON.stringify(partnerData)
       )
@@ -386,13 +393,14 @@ export async function registerStudentAction(_prev: ActionState, fd: FormData): P
   return finish(plan, statements, chapter, async () => {
     await sendEmail(studentRegistrationStartedEmail(plan.kind === "new" ? plan.email : plan.user.email, plan.kind === "new" ? plan.firstName : plan.user.firstName, chapter.shortName, `${await appUrl()}/dashboard/${chapter.slug}`, chapter.email ?? undefined));
     if (partner) await invitePartner(partner.id, inviter, chapter, title);
-    await notifySras(schoolId, partnerName ? `${inviter} and ${partnerName}` : inviter, chapter);
+    await notifySra(sraRegistrationId, partnerName ? `${inviter} and ${partnerName}` : inviter, chapter);
   });
 }
 
 /** Lets the school's approved SRAs know a student is waiting for them. */
-async function notifySras(schoolId: string, studentNames: string, chapter: Chapter): Promise<void> {
-  const sras = await getSchoolSras(schoolId, true);
+async function notifySra(sraRegistrationId: string, studentNames: string, chapter: Chapter): Promise<void> {
+  const sra = await getSchoolSraByRegistration(sraRegistrationId);
+  const sras = sra ? [sra] : [];
   const url = `${await appUrl()}/dashboard/${chapter.slug}`;
   for (const s of sras) {
     await sendEmail(newStudentForSraEmail(s.email, s.first_name, studentNames, chapter.shortName, url, chapter.email ?? undefined));

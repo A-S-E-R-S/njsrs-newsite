@@ -39,6 +39,7 @@ export type RegistrationRow = {
   role: Role;
   status: Status;
   school_id: string | null;
+  sra_registration_id?: string | null;
   project_id: string | null;
   data: string;
   payment_received: number;
@@ -111,6 +112,7 @@ export function focusLabel(p: Pick<Project, "focus" | "focusOther" | "categoryPr
 }
 
 export type School = { id: string; chapter_slug: string; name: string; town: string };
+export type SchoolWithSras = School & { sras: (Person & { title: string })[] };
 
 export type UserRegistration = RegistrationRow & {
   chapter_name: string;
@@ -145,14 +147,14 @@ export async function getSchools(chapterSlug: string): Promise<School[]> {
 }
 
 /** Schools students may pick: those with at least one non-rejected SRA. */
-export async function getSchoolsWithSras(chapterSlug: string): Promise<School[]> {
-  return all<School>(
+export async function getSchoolsWithSras(chapterSlug: string): Promise<SchoolWithSras[]> {
+  const schools = await all<School>(
     `SELECT s.* FROM schools s WHERE s.chapter_slug = ? AND EXISTS (
        SELECT 1 FROM registrations r WHERE r.school_id = s.id AND r.role = 'sra'
-       AND r.status IN ('pending', 'approved'))
-     ORDER BY s.name`,
+       AND r.status IN ('pending', 'approved')) ORDER BY s.name`,
     chapterSlug
   );
+  return Promise.all(schools.map(async (school) => ({ ...school, sras: await getSchoolSras(school.id) })));
 }
 
 export async function getProject(id: string | null): Promise<Project | null> {
@@ -198,6 +200,14 @@ export async function getSchoolSras(schoolId: string, approvedOnly = false): Pro
   return rows.map(({ data, ...r }) => ({ ...r, title: parseJSON<SraData>(data, { title: "" }).title }));
 }
 
+export async function getSchoolSraByRegistration(registrationId: string): Promise<(Person & { title: string }) | null> {
+  const rows = await all<Person & { data: string }>(`SELECT r.id AS registration_id, u.id AS user_id, u.first_name, u.last_name, u.email, u.phone, r.status, u.email_verified_at, (u.password_hash IS NOT NULL) AS has_password, r.data FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.id = ? AND r.role = 'sra'`, registrationId);
+  const row = rows[0];
+  if (!row) return null;
+  const { data, ...person } = row;
+  return { ...person, title: parseJSON<SraData>(data, { title: "" }).title };
+}
+
 export type StudentListItem = {
   registration_id: string;
   user_id: string;
@@ -227,9 +237,9 @@ const STUDENT_LIST_SQL = `
   LEFT JOIN projects p ON p.id = r.project_id
   LEFT JOIN schools s ON s.id = r.school_id`;
 
-export async function getStudentsAtSchool(schoolId: string): Promise<StudentListItem[]> {
+export async function getStudentsAtSchool(schoolId: string, sraRegistrationId?: string): Promise<StudentListItem[]> {
   return all<StudentListItem>(
-    `${STUDENT_LIST_SQL} WHERE r.school_id = ? AND r.role = 'student' ORDER BY u.last_name, u.first_name`,
-    schoolId
+    `${STUDENT_LIST_SQL} WHERE r.school_id = ? AND r.role = 'student' ${sraRegistrationId ? "AND (r.sra_registration_id = ? OR r.sra_registration_id IS NULL)" : ""} ORDER BY u.last_name, u.first_name`,
+    ...(sraRegistrationId ? [schoolId, sraRegistrationId] : [schoolId])
   );
 }

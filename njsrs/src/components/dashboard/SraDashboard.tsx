@@ -38,7 +38,7 @@ export default async function SraDashboard({
   const data = parseJSON<SraData>(reg.data, { title: "" });
   const [school, students, sras] = await Promise.all([
     reg.school_id ? first<{ name: string; town: string; payment_received: number }>("SELECT name, town, payment_received FROM schools WHERE id = ?", reg.school_id) : null,
-    reg.school_id && reg.status === "approved" ? getStudentsAtSchool(reg.school_id) : Promise.resolve([]),
+    reg.school_id && reg.status === "approved" ? getStudentsAtSchool(reg.school_id, reg.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
   ]);
   // Contact details of other SRAs are only shown once this SRA is approved.
