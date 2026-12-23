@@ -26,7 +26,8 @@ export default function SraForm({
   return (
     <ActionForm action={registerSraAction} className="space-y-6" scrollToError>
       <input type="hidden" name="chapter" value={chapterSlug} />
-      <AccountFields user={user} withPhone />
+      <Alert tone="info">For SRA verification, use your school-issued email address whenever possible. If your school does not provide one, use the email address you check regularly and be prepared to verify your school affiliation.</Alert>
+      <AccountFields user={user} withPhone emailHint="Use your school-issued email address whenever possible. NJSRS uses it to help verify that you are affiliated with the school; avoid a personal email unless your school does not provide one." />
       <FormField name="title" label="Title" required hint="For example: Science Research Teacher, Biology Teacher, Department Chair">
         <Input name="title" required maxLength={120} />
       </FormField>

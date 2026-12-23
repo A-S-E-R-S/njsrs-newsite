@@ -11,10 +11,12 @@ export default function AccountFields({
   user,
   withPhone,
   phoneLabel = "Phone",
+  emailHint = "We recommend a personal email address. School email systems may block our verification emails.",
 }: {
   user: AccountUser;
   withPhone?: boolean;
   phoneLabel?: string;
+  emailHint?: string;
 }) {
   const phone = withPhone ? (
     <FormField name="phone" label={phoneLabel} required>
@@ -51,7 +53,7 @@ export default function AccountFields({
         name="email"
         label="Email"
         required
-        hint="We recommend a personal email address. School email systems may block our verification emails."
+        hint={emailHint}
       >
         <Input name="email" type="email" autoComplete="email" required maxLength={254} />
       </FormField>
