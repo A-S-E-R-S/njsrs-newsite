@@ -686,8 +686,8 @@ export async function deleteSchoolAction(_prev: ActionState, fd: FormData): Prom
   const ctx = await chapterAdmin(fd);
   if (!ctx) return DENIED;
   const id = str(fd, "id");
-  const used = await first<{ n: number }>("SELECT COUNT(*) AS n FROM registrations WHERE school_id = ?", id);
-  if (used?.n) return { error: "This school still has registrations. Merge it into another school instead." };
+  const used = await first<{ n: number }>("SELECT COUNT(*) AS n FROM registrations WHERE school_id = ? AND chapter_slug = ?", id, ctx.slug);
+  if (used?.n) return { error: "This school still has registrations. Merge it into another school instead so registration history is preserved." };
   const res = await run("DELETE FROM schools WHERE id = ? AND chapter_slug = ?", id, ctx.slug);
   if (!res.meta.changes) return { error: "School not found." };
   await audit(ctx.user.id, ctx.slug, "school.delete", id);

@@ -24,9 +24,9 @@ export default async function SchoolsAdminPage({ params }: Props) {
           <thead className="border-b-2 border-brand-pale text-xs uppercase tracking-wide text-ink-soft">
             <tr>
               <th className="px-3 py-2">School</th>
+              <th className="px-3 py-2">Payment</th>
               <th className="px-3 py-2">SRAs</th>
               <th className="px-3 py-2">Students</th>
-              <th className="px-3 py-2">Payment</th>
               <th className="px-3 py-2">Manage</th>
             </tr>
           </thead>
@@ -94,15 +94,16 @@ export default async function SchoolsAdminPage({ params }: Props) {
                           </SubmitButton>
                         </ActionForm>
                       )}
-                      {s.sras === 0 && s.students === 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
                         <InlineAction
                           action={deleteSchoolAction}
                           fields={{ chapter: slug, id: s.id }}
-                          label="Delete"
+                          label="Remove school"
                           className={dangerButtonClass}
-                          confirm={`Delete ${s.name}?`}
+                          confirm={`Remove ${s.name} from this event? This only works when the school has no registrations.`}
                         />
-                      )}
+                        {(s.sras > 0 || s.students > 0) && <span className="text-xs text-ink-soft">Merge it first if registrations are attached.</span>}
+                      </div>
                     </div>
                   </details>
                 </td>
