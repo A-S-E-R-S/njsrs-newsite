@@ -26,8 +26,8 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
   const status = filters.status ?? "needs_review";
   const q = (filters.q ?? "").trim();
   const like = `%${q.replace(/[%_]/g, "")}%`;
-  const documentRows = await all<{ id: string; kind: "document"; name: string; status: string; first_name: string; last_name: string; email: string; registration_id: string; updated_at: string }>(
-    `SELECT d.id, 'document' AS kind, dr.name, d.status, u.first_name, u.last_name, u.email, d.registration_id, d.updated_at
+  const documentRows = await all<{ id: string; kind: "document"; name: string; status: string; first_name: string; last_name: string; email: string; registration_id: string; original_name: string; content_type: string; updated_at: string }>(
+    `SELECT d.id, 'document' AS kind, dr.name, d.status, u.first_name, u.last_name, u.email, d.registration_id, d.original_name, d.content_type, d.updated_at
      FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id JOIN users u ON u.id = d.user_id
      WHERE d.chapter_slug = ? AND d.status != 'superseded'`, slug
   ).catch(() => []);
@@ -51,7 +51,9 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
      WHERE d.chapter_slug = ? AND d.status = 'superseded' ORDER BY d.updated_at DESC LIMIT 100`, slug
   ).catch(() => []);
   const rows = [...documentRows, ...soaRows].filter((row) => {
-    const statusMatch = status === "all" || (status === "needs_review" && (row.kind === "soa" ? ["pending", "under_review", "needs_revision"].includes(row.status) : ["submitted", "under_review", "needs_revision"].includes(row.status))) || row.status === status;
+    const normalizedRowStatus = String(row.status ?? "").toLowerCase();
+    const normalizedFilterStatus = status.toLowerCase();
+    const statusMatch = normalizedFilterStatus === "all" || (normalizedFilterStatus === "needs_review" && (row.kind === "soa" ? ["pending", "under_review", "needs_revision"].includes(normalizedRowStatus) : ["submitted", "under_review", "needs_revision"].includes(normalizedRowStatus))) || normalizedRowStatus === normalizedFilterStatus;
     const searchMatch = !q || `${row.first_name} ${row.last_name} ${row.email} ${row.name}`.toLowerCase().includes(q.toLowerCase());
     return statusMatch && searchMatch;
   }).sort((a, b) => String(b.updated_at ?? "").localeCompare(String(a.updated_at ?? "")));
@@ -68,7 +70,7 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
           {rows.length === 0 ? <p className="text-sm font-light">Nothing matches this filter.</p> : rows.map((row) => (
             <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-4">
               <div><p className="font-medium">{row.name}</p><p className="text-sm font-light">{row.first_name} {row.last_name} · {row.email}</p><p className="mt-1 text-xs text-ink-soft">Last updated: {formatUpdatedAt(row.updated_at)}</p></div>
-              <div className="flex items-center gap-3"><StatusBadge status={row.status === "pending" ? "needs review" : row.status} />{row.kind === "soa" ? <SoaReviewModal chapter={slug} id={row.registration_id} status={row.status} studentContribution={row.student_contribution} outsideAssistance={row.outside_assistance} aiDisclosure={row.ai_disclosure} mentorInvolved={row.mentor_involved} mentorContribution={row.mentor_contribution} safetyEthics={row.safety_ethics} reviewNotes={row.review_notes} /> : <Link href={`/admin/${slug}/documents#${row.id}`} className="text-sm font-medium text-brand underline">Open review</Link>}</div>
+              <div className="flex items-center gap-3"><StatusBadge status={String(row.status ?? "").toLowerCase() === "pending" ? "needs review" : String(row.status ?? "unknown").replace("_", " ")} />{row.kind === "soa" ? <SoaReviewModal chapter={slug} id={row.registration_id} status={row.status} studentContribution={row.student_contribution} outsideAssistance={row.outside_assistance} aiDisclosure={row.ai_disclosure} mentorInvolved={row.mentor_involved} mentorContribution={row.mentor_contribution} safetyEthics={row.safety_ethics} reviewNotes={row.review_notes} /> : <DocumentPreview id={row.id} name={row.original_name} contentType={row.content_type} />}</div>
             </div>
           ))}
         </div>
