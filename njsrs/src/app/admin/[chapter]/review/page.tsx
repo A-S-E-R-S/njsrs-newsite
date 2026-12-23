@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { all } from "@/lib/db";
 import { requireChapterAdmin } from "@/lib/admin";
-import { Card, Select, Field, Input, StatusBadge } from "@/components/ui";
+import { reviewDocumentAction, unlockDocumentAction } from "@/app/actions/documents-review";
+import ActionForm from "@/components/ActionForm";
+import SubmitButton from "@/components/SubmitButton";
+import DocumentPreview from "@/components/documents/DocumentPreview";
+import DocumentVersionCompare from "@/components/admin/DocumentVersionCompare";
+import { Card, Select, Field, Input, Textarea, StatusBadge, secondaryButtonClass } from "@/components/ui";
 import SoaReviewModal from "@/components/admin/SoaReviewModal";
 
 type Props = { params: Promise<{ chapter: string }>; searchParams: Promise<{ status?: string; q?: string }> };
@@ -35,6 +40,16 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
      FROM registrations r JOIN users u ON u.id = r.user_id
      WHERE r.chapter_slug = ? AND r.role = 'student' AND r.soa_completed_at IS NOT NULL`, slug
   ).catch(() => []);
+  const documentReviewRows = await all<{ id: string; requirement_id: string; registration_id: string; name: string; original_name: string; content_type: string; source_url: string | null; status: string; review_notes: string | null; student_comment: string | null; first_name: string; last_name: string; email: string; updated_at: string }>(
+    `SELECT d.id, d.requirement_id, d.registration_id, dr.name, d.original_name, d.content_type, d.source_url, d.status, d.review_notes, d.student_comment, d.updated_at, u.first_name, u.last_name, u.email
+     FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id JOIN users u ON u.id = d.user_id
+     WHERE d.chapter_slug = ? AND d.status NOT IN ('accepted','superseded') ORDER BY d.updated_at DESC`, slug
+  ).catch(() => []);
+  const previousVersions = await all<{ id: string; registration_id: string; requirement_id: string; name: string; original_name: string; content_type: string; source_url: string | null; review_notes: string | null; first_name: string; last_name: string; updated_at: string }>(
+    `SELECT d.id, d.registration_id, d.requirement_id, dr.name, d.original_name, d.content_type, d.source_url, d.review_notes, u.first_name, u.last_name, d.updated_at
+     FROM documents d JOIN document_requirements dr ON dr.id = d.requirement_id JOIN users u ON u.id = d.user_id
+     WHERE d.chapter_slug = ? AND d.status = 'superseded' ORDER BY d.updated_at DESC LIMIT 100`, slug
+  ).catch(() => []);
   const rows = [...documentRows, ...soaRows].filter((row) => {
     const statusMatch = status === "all" || (status === "needs_review" && (row.kind === "soa" ? ["pending", "under_review", "needs_revision"].includes(row.status) : ["submitted", "under_review", "needs_revision"].includes(row.status))) || row.status === status;
     const searchMatch = !q || `${row.first_name} ${row.last_name} ${row.email} ${row.name}`.toLowerCase().includes(q.toLowerCase());
@@ -58,6 +73,18 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
           ))}
         </div>
       </Card>
+      <Card title={`Document review (${documentReviewRows.length})`}>
+        <p className="mb-5 text-sm font-light">Preview files, review Google Slides links, return items with feedback, and unlock one requirement at a time for corrections. Document setup remains under Event setup → Documents.</p>
+        {documentReviewRows.length === 0 ? <p className="text-sm font-light">No documents are waiting for review.</p> : <div className="space-y-5">{documentReviewRows.map((item) => { const previous = previousVersions.find((version) => version.registration_id === item.registration_id && version.requirement_id === item.requirement_id); return <div key={item.id} className="border-2 border-brand-pale p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{item.name}</p><p className="text-sm font-light">{item.first_name} {item.last_name} · {item.email}</p><p className="mt-1 text-xs text-ink-soft">Last updated: {formatUpdatedAt(item.updated_at)}</p><div className="mt-2 flex flex-wrap items-center gap-3">{item.source_url ? <a href={item.source_url} target="_blank" rel="noreferrer" className="text-sm text-brand underline">Open Google Slides link</a> : <div><span className="text-xs text-ink-soft">{item.original_name}</span><DocumentPreview id={item.id} name={item.original_name} contentType={item.content_type} /></div>}{previous && <DocumentVersionCompare current={{ id: item.id, name: item.original_name, contentType: item.content_type, sourceUrl: item.source_url }} previous={{ id: previous.id, name: previous.original_name, contentType: previous.content_type, sourceUrl: previous.source_url }} returnReason={previous.review_notes} studentNote={item.student_comment} />}</div>{item.student_comment && <p className="mt-2 border-l-4 border-brand-pale px-3 py-2 text-sm"><strong className="font-medium">Student&apos;s note:</strong> {item.student_comment}</p>}</div><StatusBadge status={item.status?.replace("_", " ") ?? "unknown"} /></div>
+          <ActionForm action={reviewDocumentAction} className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto]"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={item.id} /><Field label="Decision"><Select name="status" defaultValue={item.status}><option value="under_review">Under review</option><option value="needs_revision">Needs changes</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></Select></Field><Field label="Feedback" hint="Required for Needs changes or Rejected"><Textarea name="reviewNotes" defaultValue={item.review_notes ?? ""} rows={2} /></Field><div className="flex items-end gap-2"><SubmitButton className={secondaryButtonClass}>Save review</SubmitButton></div></ActionForm>
+          <ActionForm action={unlockDocumentAction} className="mt-3"><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={item.id} /><SubmitButton className="border-2 border-amber-600 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50" confirm="Unlock only this document requirement for one student correction? Other requirements will remain locked.">Unlock this item for correction</SubmitButton></ActionForm>
+        </div>; })}</div>}
+      </Card>
+      {previousVersions.length > 0 && <Card title="Previous document versions">
+        <p className="mb-4 text-sm font-light">Only the newest previous version is retained for each requirement. These files are private and available to administrators for comparison.</p>
+        <div className="space-y-3">{previousVersions.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-2 border-brand-pale p-3"><div><p className="font-medium">{item.name}</p><p className="text-sm font-light">{item.first_name} {item.last_name} · {item.original_name}</p><p className="text-xs text-ink-soft">Retained version · {formatUpdatedAt(item.updated_at)}</p></div><DocumentPreview id={item.id} name={item.original_name} contentType={item.content_type} /></div>)}</div>
+      </Card>}
       <Card title="Registration approvals">
         <p className="text-sm font-light">Pending SRA, judge, and student registrations are grouped in the People &amp; registration tabs so approvals, notes, and account details stay together.</p>
         <div className="mt-4 flex flex-wrap gap-4 text-sm"><Link href={`/admin/${slug}/sras?status=pending`} className="text-brand underline">Pending SRAs</Link><Link href={`/admin/${slug}/judges?status=pending`} className="text-brand underline">Pending judges</Link><Link href={`/admin/${slug}/students?status=pending`} className="text-brand underline">Pending students</Link></div>
