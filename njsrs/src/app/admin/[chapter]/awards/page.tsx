@@ -2,6 +2,8 @@ import { requireChapterAdmin } from "@/lib/admin";
 import { getSponsors, sponsorTierNames } from "@/lib/sponsors";
 import { listAwardWinners, listSpecialAwardJudges, listSpecialAwards } from "@/lib/awards";
 import { listApprovedJudges, listApprovedProjects, listJudgingRounds } from "@/lib/judging";
+import { listFeedbackReports } from "@/lib/feedback";
+import { generateAllFeedbackReportsAction, generateFeedbackReportAction, releaseFeedbackReportAction, saveFeedbackReportAction } from "@/app/actions/feedback";
 import {
   assignSpecialAwardJudgeAction,
   deleteAwardWinnerAction,
@@ -23,8 +25,8 @@ type Props = { params: Promise<{ chapter: string }> };
 export default async function AwardsAdminPage({ params }: Props) {
   const { chapter: slug } = await params;
   await requireChapterAdmin(slug);
-  const [sponsors, awards, judges, awardJudges, winners, projects, rounds] = await Promise.all([
-    getSponsors(slug, true), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug),
+  const [sponsors, awards, judges, awardJudges, winners, projects, rounds, feedbackReports] = await Promise.all([
+    getSponsors(slug, true), listSpecialAwards(slug), listApprovedJudges(slug), listSpecialAwardJudges(slug), listAwardWinners(slug), listApprovedProjects(slug), listJudgingRounds(slug), listFeedbackReports(slug),
   ]);
   const assigned = (awardId: string) => awardJudges.filter((judge) => judge.award_id === awardId);
 
@@ -108,6 +110,35 @@ export default async function AwardsAdminPage({ params }: Props) {
           <p className="mt-1 text-sm font-light">The backend can export award and judging-result data as CSV for review. Canva/PDF template generation is not enabled yet.</p>
           <button type="button" disabled className="mt-3 cursor-not-allowed border-2 border-brand-pale px-4 py-2 text-sm font-medium text-ink-soft">Export awards (work in progress)</button>
         </div>
+      </Card>
+      <Card title="Finalist feedback reports">
+        <p className="mb-4 text-sm font-light">Generate a deterministic draft from submitted rubric scores and judge comments. Review and edit every report before releasing it to students.</p>
+        <div className="mb-5 flex flex-wrap gap-3">
+          <ActionForm action={generateAllFeedbackReportsAction}>
+            <input type="hidden" name="chapter" value={slug} />
+            <SubmitButton className={secondaryButtonClass} confirm="Regenerate drafts for every selected finalist? Existing drafts will be replaced, but released reports will remain released.">Generate all finalist drafts</SubmitButton>
+          </ActionForm>
+        </div>
+        <div className="space-y-5">
+          {feedbackReports.length === 0 ? <p className="text-sm font-light">No reports generated yet.</p> : feedbackReports.map((report) => (
+            <div key={report.id} className="border-2 border-brand-pale p-4">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                <div><p className="font-medium">{report.project_code ?? "Project"} · {report.project_title}</p><p className="text-xs uppercase text-ink-soft">{report.status === "released" ? "Released to student" : "Draft · not visible to student"}</p></div>
+                <ActionForm action={releaseFeedbackReportAction}><input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={report.id} /><SubmitButton className={report.status === "released" ? smallButtonClass : secondaryButtonClass} confirm="Release this reviewed feedback report to the finalist student?">{report.status === "released" ? "Release again" : "Release to student"}</SubmitButton></ActionForm>
+              </div>
+              <ActionForm action={saveFeedbackReportAction} className="grid gap-3 lg:grid-cols-2">
+                <input type="hidden" name="chapter" value={slug} /><input type="hidden" name="id" value={report.id} />
+                <Field label="Strengths" hint="One point per line"><Textarea name="strengths" defaultValue={report.strengths} rows={4} /></Field>
+                <Field label="Improvement suggestions" hint="One point per line"><Textarea name="improvements" defaultValue={report.improvements} rows={4} /></Field>
+                <Field label="Rubric summary" hint="Scores and rubric areas"><Textarea name="rubricSummary" defaultValue={report.rubric_summary} rows={5} /></Field>
+                <Field label="Judge comments" hint="Review for privacy and clarity before release"><Textarea name="judgeComments" defaultValue={report.judge_comments} rows={5} /></Field>
+                <Field label="Admin note" className="lg:col-span-2"><Textarea name="adminNote" defaultValue={report.admin_note} rows={2} /></Field>
+                <div className="lg:col-span-2"><SubmitButton className={smallButtonClass}>Save report edits</SubmitButton></div>
+              </ActionForm>
+            </div>
+          ))}
+        </div>
+        {projects.length > 0 && <ActionForm action={generateFeedbackReportAction} className="mt-5 flex flex-wrap items-end gap-3 border-t-2 border-brand-pale pt-5"><input type="hidden" name="chapter" value={slug} /><Field label="Generate one finalist draft"><Select name="projectId" required defaultValue=""><option value="">Choose a project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.code ?? "Project"} · {project.title}</option>)}</Select></Field><SubmitButton className={smallButtonClass}>Generate draft</SubmitButton></ActionForm>}
       </Card>
       <Card title="Official award winners">
         <p className="mb-5 text-sm font-light">Record the official special, oral, poster, and final winners. These records feed the day-of award sheets and preserve the event results.</p>

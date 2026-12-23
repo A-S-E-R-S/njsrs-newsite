@@ -22,6 +22,7 @@ import DocumentChecklist from "@/components/dashboard/DocumentChecklist";
 import { listDocumentRequirements, listUserDocuments } from "@/lib/documents";
 import { documentConditionApplies } from "@/lib/options";
 import { listSignatureArtifacts, listSignatureRequests } from "@/lib/signatures";
+import { getReleasedFeedbackReport } from "@/lib/feedback";
 import StudentCompliancePanel, { PhotoReleasePanel } from "@/components/dashboard/StudentCompliancePanel";
 
 const statusText = {
@@ -43,7 +44,7 @@ export default async function StudentDashboard({
 }) {
   const categories = await listCategories(chapter.slug);
   const data = parseJSON<StudentData>(reg.data, { grade: "", shirtSize: "" });
-  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureArtifacts, signatureContacts, documentUnlocks] = await Promise.all([
+  const [project, teammates, sras, school, requirements, documents, signatureRequests, signatureArtifacts, signatureContacts, documentUnlocks, feedbackReport] = await Promise.all([
     getProject(reg.project_id),
     reg.project_id ? getTeammates(reg.project_id, user.id) : Promise.resolve([]),
     reg.school_id ? getSchoolSras(reg.school_id) : Promise.resolve([]),
@@ -54,6 +55,7 @@ export default async function StudentDashboard({
     listSignatureArtifacts(reg.id).catch(() => []),
     first<{ soa_student_signature: string | null; soa_student_contribution: string | null; soa_outside_assistance: string | null; soa_ai_disclosure: string | null; soa_safety_ethics: string | null; soa_parent_name: string | null; soa_parent_email: string | null; soa_teacher_name: string | null; soa_teacher_email: string | null; soa_mentor_name: string | null; soa_mentor_email: string | null; soa_mentor_contribution: string | null }>("SELECT soa_student_signature, soa_student_contribution, soa_outside_assistance, soa_ai_disclosure, soa_safety_ethics, soa_parent_name, soa_parent_email, soa_teacher_name, soa_teacher_email, soa_mentor_name, soa_mentor_email, soa_mentor_contribution FROM registrations WHERE id = ?", reg.id).catch(() => null),
     first<{ requirement_ids: string }>("SELECT GROUP_CONCAT(requirement_id) AS requirement_ids FROM document_edit_unlocks WHERE registration_id = ?", reg.id).catch(() => null),
+    reg.project_id ? getReleasedFeedbackReport(chapter.slug, reg.project_id).catch(() => null) : Promise.resolve(null),
   ]);
   const active = reg.status !== "withdrawn" && reg.status !== "rejected";
   const editable = active && chapter.regOpen.student;
@@ -75,6 +77,8 @@ export default async function StudentDashboard({
         {statusText[reg.status]}
       </Alert>
       {reg.fair_selected ? <Alert tone="success">Your project has been selected for the fair. The final-round Google Slides link is now due through the Required files section below.</Alert> : <Alert tone="info">Final presentation slides are not due at registration. NJSRS will request a Google Slides link only if your project is selected for the fair.</Alert>}
+
+      {feedbackReport && <Card title="Feedback from judging"><p className="mb-4 text-sm font-light">This report was reviewed and released by the NJSRS team. It summarizes the rubric scores and comments submitted by the judging panel.</p><div className="grid gap-4 md:grid-cols-2"><div><h3 className="font-medium text-brand">Strengths</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.strengths}</p></div><div><h3 className="font-medium text-brand">Improvement suggestions</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.improvements}</p></div><div><h3 className="font-medium text-brand">Rubric summary</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.rubric_summary}</p></div>{feedbackReport.judge_comments && <div><h3 className="font-medium text-brand">Judge comments</h3><p className="mt-1 whitespace-pre-line text-sm font-light">{feedbackReport.judge_comments}</p></div>}</div></Card>}
 
       {active && <StudentCompliancePanel chapter={chapter.slug} requests={signatureRequests} artifacts={signatureArtifacts} mentorInvolved={Boolean(reg.soa_mentor_involved)} soaReviewStatus={reg.soa_review_status} soaReviewNotes={reg.soa_review_notes} soaEditUnlocked={Boolean(reg.soa_edit_unlocked)} soaDeadlinePassed={isDatePastInEastern(chapter.registrationDeadline)} saved={signatureContacts ?? undefined} />}
 
