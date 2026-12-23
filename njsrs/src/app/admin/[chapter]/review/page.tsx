@@ -6,8 +6,11 @@ import SoaReviewModal from "@/components/admin/SoaReviewModal";
 
 type Props = { params: Promise<{ chapter: string }>; searchParams: Promise<{ status?: string; q?: string }> };
 
-function formatUpdatedAt(value: string) {
-  const date = new Date(`${value.replace(" ", "T")}Z`);
+function formatUpdatedAt(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === "") return "Not available";
+  const raw = String(value);
+  const date = new Date(/^\d+$/.test(raw) ? Number(raw) * 1000 : `${raw.replace(" ", "T")}Z`);
+  if (Number.isNaN(date.getTime())) return "Not available";
   return date.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }) + " ET";
 }
 
@@ -36,7 +39,7 @@ export default async function ReviewQueuePage({ params, searchParams }: Props) {
     const statusMatch = status === "all" || (status === "needs_review" && (row.kind === "soa" ? ["pending", "under_review", "needs_revision"].includes(row.status) : ["submitted", "under_review", "needs_revision"].includes(row.status))) || row.status === status;
     const searchMatch = !q || `${row.first_name} ${row.last_name} ${row.email} ${row.name}`.toLowerCase().includes(q.toLowerCase());
     return statusMatch && searchMatch;
-  }).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }).sort((a, b) => String(b.updated_at ?? "").localeCompare(String(a.updated_at ?? "")));
   return (
     <div className="space-y-6">
       <Card title="Review queue">
